@@ -1,6 +1,7 @@
 // Plan coordinates in a west-up projection. Smooth an independent set of
 // apex, entry and exit points, then resample by horizontal distance in metres.
 import { CatmullRomCurve3, Vector3 } from 'three'
+import { applyElevation } from './elevation.js'
 export const length = 4048 * 1.609344
 export const wrap = s => ((s%length)+length)%length
 export const clamp = (n,a,b)=> Math.max(a,Math.min(n,b))
@@ -33,23 +34,7 @@ export const turns = [
  const index=plan.reduce((best,q,j)=>q.distanceToSquared(p)<at(best).distanceToSquared(p)?j:best,0)
  return {s:index*length/N,name,n:i+1}
 })
-// Height anchors, feet above the low point in Kettle Bottoms.
-const heights=[160,157,135,110,101,65,105,100,50,40,10,0,0,35,50]
-const anchors=heights.map((h,i)=>[i?turns[i-1].s:0,h*.3048])
-anchors.push([length-170,157*.3048],[length,160*.3048])
-function elevation(s){
- const i=anchors.findIndex(a=>a[0]>s)
- const [a,b]=anchors[i-1], [c,d]=anchors[i],t=(s-a)/(c-a)
- // Monotone Hermite interpolation avoids abrupt changes of grade at crests.
- function slope(j){
-   if(!j||j===anchors.length-1)return 0
-   const [x,y]=anchors[j], [l,h]=anchors[j-1], [r,k]=anchors[j+1]
-   const u=(y-h)/(x-l),v=(k-y)/(r-x)
-   return u*v<=0?0:2*u*v/(u+v)
- }
- return lerp(b,d,t*t*(3-2*t))+(c-a)*t*(1-t)*((1-t)*slope(i-1)-t*slope(i))
-}
-plan.forEach((p,i)=>p.y=elevation(i*length/N))
+applyElevation(plan,turns,length)
 const points=plan.map((p,i)=>{
  const dir=at(i+3).clone().sub(at(i-3)).normalize()
  const right=new Vector3(-dir.z,0,dir.x).normalize()
@@ -66,3 +51,4 @@ export function mapPoint(s){
  const {x,z}=sample(s).p
  return [+(x/scale+630).toFixed(1),+(z/scale+944).toFixed(1)]
 }
+export const mapPosition=p=>[p.x/scale+630,p.z/scale+944]

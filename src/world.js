@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {sample,length,turns,wrap,clamp} from './course.js'
+import {landscape,groundAt,margin,pitDistance,pitBarrier,pitOuter,pitApron} from './terrain.js'
+import {facilities} from './facilities.js'
 import {object,paint,box,sign,bake,place,random} from './graphics.js'
 
 function surfaces(){
@@ -12,7 +14,7 @@ function surfaces(){
        let v=rand()*17+rand()*17-17
        if(grass)v+=(u<.5?8:0)+Math.sin(t*80+u*40)*3
        else v+=10*Math.abs(2*u-1)+Math.sin(u*84)*1.5-14*(Math.exp(-((u-.36)**2)/.002)+Math.exp(-((u-.64)**2)/.002))
-       const rgb=grass?[112,140,62]:[83,85,88]
+       const rgb=grass?[127,148,67]:[98,98,101]
        data.data.set([...rgb.map(a=>a+v),255],i*4)
      }
      c.putImageData(data,0,0)
@@ -61,26 +63,11 @@ function treeMap(seed){
    }
  })
 }
-function forest(scene){
- const rand=random(889),groups=[[],[],[]]
- for(let s=0;s<length;s+=6){
-   let frame=sample(s)
-   for(let side of [-1,1]){
-     const open=s<440||s>5910||Math.abs(s-turns[4].s)<170
-     for(let row=0;row<3;row++){
-       const lateral=(21+row*18+rand()*16+(open?26:0))
-       if(lateral*Math.abs(frame.k)>.99&&side*frame.k>0)continue
-       const p=frame.p.clone().addScaledVector(frame.right,lateral*side)
-       const h=11+rand()*10+row*3
-       p.y+=h*.5-1.5+row*1.5
-       if(row===1||row===2){
-         const bush=p.clone()
-         bush.y=frame.p.y+rand()*2
-         groups[Math.floor(rand()*3)].push({p:bush,h:10+rand()*7,tint:.42+rand()*.35})
-       }
-       groups[Math.floor(rand()*3)].push({p,h,tint:.67+rand()*.43})
-     }
-   }
+function forest(scene,trees){
+ const groups=[[],[],[]]
+ for(const {x,z,h,tint} of trees){
+   const p=new T.Vector3(x,groundAt(x,z)+h*.5-.55,z)
+   groups[Math.floor(h*13)%3].push({p,h,tint})
  }
  groups.forEach((trees,i)=>{
    const material=new T.MeshBasicMaterial({map:treeMap(409+i),alphaTest:.38,side:T.DoubleSide})
@@ -89,7 +76,9 @@ function forest(scene){
      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
        vec3 center = instanceMatrix[3].xyz;
        vec3 side = vec3(viewMatrix[0].x, 0., viewMatrix[2].x);
-       vec3 pos = center + side * position.x * instanceMatrix[0].x + vec3(0.,position.y * instanceMatrix[1].y,0.);
+       vec3 pos = center + side * position.x * instanceMatrix[0].x +
+         mix(vec3(0.,1.,0.), vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y),
+           smoothstep(.26,.86,viewMatrix[1].z)) * position.y * instanceMatrix[1].y;
        vec4 mvPosition = viewMatrix * vec4(pos,1.);
        gl_Position = projectionMatrix * mvPosition;
      `)
@@ -107,7 +96,7 @@ function track(scene){
  const solid=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})
  const white=solid(0xfff8eb),red=solid(0xd82b1e),yellow=solid(0xffc427),wall=solid(0xbbbaba),rail=solid(0x727778),sand=solid(0xc3a27b)
  const N=3240,ds=length/N
- const bridges=[126,1710,turns[5].s-67,turns[8].s-68,length-245]
+ const bridges=[length-292,1530,2594,3432,4145]
  const shade=paint(512,512,(ctx,w,h)=>{
    const randomDapple=random(662)
    ctx.fillStyle='white';ctx.fillRect(0,0,w,h)
@@ -134,43 +123,78 @@ function track(scene){
       diffuseColor.rgb *= mix(vec3(1.),d,scale*.42);`)
    }
  }
- const bank=d=>2+1.6*Math.sin(d*.021)+.7*Math.sin(d*.08)
+
  const shadow=d=>bridges.some(b=>Math.abs(d-b-3)<3.8)?.52:1
  for(let base=0;base<N;base+=81){
    const batches=new Map()
    for(let i=base;i<base+81;i++){
      const s=i*ds,a=sample(s),b=sample((i+1)*ds)
      const lightA=shadow(s),lightB=shadow(s+ds)
-     function strip(material,x,y,u,v,repeat=12,span=1){
+     function strip(material,x,y,u,v,repeat=12,span=1,x2=x,u2=u){
        if(!batches.has(material))batches.set(material,{p:[],tex:[],idx:[],rgb:[]})
        const {p,tex,idx,rgb}=batches.get(material),n=p.length/3
-       for(const [f,off,h] of [[a,x,y],[a,u,v],[b,x,y],[b,u,v]]){
-         const far=Math.abs(off)>20
-         const shading=(f===a?lightA:lightB)*(far?.56:material===wall?(i%3===0?.91:1):1)
+       for(const [f,off,h] of [[a,x,y],[a,u,v],[b,x2,y],[b,u2,v]]){
+         const shading=(f===a?lightA:lightB)*(material===wall?(i%3===0?.91:1):1)
          rgb.push(shading,shading,shading)
-         const offset=off*f.k>0?Math.sign(off)*Math.min(Math.abs(off),.85/Math.abs(f.k)):off
-         p.push(f.p.x+f.right.x*offset,f.p.y+h+(far?bank(f===a?s:s+ds):0),f.p.z+f.right.z*offset)
+         const X=f.p.x+f.right.x*off,Z=f.p.z+f.right.z*off
+         p.push(X,f.p.y+h,Z)
        }
        tex.push(0,s/repeat,span,s/repeat,0,(s+ds)/repeat,span,(s+ds)/repeat)
        idx.push(n,n+1,n+2,n+1,n+3,n+2)
      }
+     const d=pitDistance(s),lane=pitApron(d),wallOn=pitBarrier(d)
+     const color=i%4<2?red:yellow
      strip(road,-6.55,0,6.55,0)
-     const pit=s<295||s>6040
+     if(lane){
+       const w=pitOuter(d),v=pitOuter(d+ds)
+       strip(road,6.53,.002,w,.002,12,1,6.53,v)
+       strip(white,w-.26,.025,w-.08,.025,12,1,v-.26,v-.08)
+       if(d> -451&&d< -397){
+         const apex=7+Math.min(3.5,(d+451)*.06)
+         strip(grass,6.58,.018,apex,.018,12,1,6.58,apex+ds*.06)
+       }
+       if(wallOn){
+         strip(wall,7.6,0,7.6,1.05)
+         strip(wall,8.04,0,8.04,1.05)
+         strip(white,7.6,1.05,8.04,1.05)
+         strip(white,9,.027,9.14,.027)
+         strip(white,16,.025,16.16,.025)
+         if(d>-210&&d<275&&i%6===0){
+           const line=batches.get(white)
+           strip(white,16,.024,20.45,.024)
+           // Narrow transverse stall stripe rather than a full track segment.
+           for(let j=line.p.length-6;j<line.p.length;j++)line.p[j]=line.p[j-6]+(line.p[j]-line.p[j-6])*.073
+         }
+       }
+     }
      for(const side of [-1,1]){
-       const width=pit?7.8:12
-       const edge=side*width
-       const curb=Math.abs(a.k)>.003||Math.abs(sample(s-23).k)>.005||Math.abs(sample(s+23).k)>.005
-       strip(white,6.18*side,.022,6.37*side,.022)
-       if(curb)strip(i%4<2?red:yellow,side*6.38,.05,side*7.55,.1)
-       const runoff=a.k*side<-.008
-       strip(pit?road:runoff?sand:grass,side*6.54,-.01,edge,-.01)
-       strip(grass,edge,-.05,side*34,-.17,16,3)
-       strip(grass,side*34,-.17,side*66,3,30,6)
-       strip(wall,edge,0,edge,1)
-       strip(white,edge,1,edge+side*.33,1)
-       strip(rail,edge-side*.02,0,edge-side*.02,.19)
-       if(pit||i%408<96||runoff){
-         strip(fence,edge,1,edge,3.7,2.7,1)
+
+       const curb=side*a.k>.004||sample(s-64).k*side<-.007&&Math.abs(a.k)<.006
+
+       strip(side>0&&lane&&!wallOn?yellow:white,6.18*side,.022,6.37*side,.022)
+       if(curb)strip(color,side*6.38,.044,side*7.51,.09)
+       const verge=lane&&side>0
+       const w=margin(s,side),v=margin(s+ds,side)
+       const x=side*(verge?pitOuter(d):6.54),x2=side*(verge?pitOuter(d+ds):6.54)
+       const edge=side*(verge?Math.max(w,pitOuter(d)+.26):w)
+       const end=side*(verge?Math.max(v,pitOuter(d+ds)+.26):v)
+       const gravel=!verge&&[
+         [645,810,-1],[1115,1243,-1],[2298,2416,1],[2614,2724,1],[2890,3000,-1],
+         [3260,3371,1],[3500,3912,-1],[5140,5260,-1],[5794,5930,-1]
+       ].some(([from,to,dir])=>dir===side&&s>=from&&s<to)
+       if(gravel){
+         strip(road,x,-.009,side*11,-.01,12,1,x2,side*11)
+         strip(sand,side*11,-.01,edge,0,12,1,side*11,end)
+       }else strip(grass,x,-.01,edge,0,14,Math.abs(edge-x)/12,x2,end)
+       // The lower lip overlaps the continuous elevation mesh.
+       strip(grass,edge,0,edge,-1.45,12,1,end,end)
+       if(verge&&!wallOn)continue
+       strip(wall,edge,-1.06,edge,1,12,1,end,end)
+       strip(white,edge,1,edge+side*.33,1,12,1,end,end+side*.33)
+       strip(wall,edge+side*.33,-.56,edge+side*.33,1,12,1,end+side*.33,end+side*.33)
+       strip(rail,edge-side*.02,0,edge-side*.02,.16,12,1,end-side*.02,end-side*.02)
+       if(!verge&&(s>1730&&s<2390||s>3080&&s<3320&&side>0||s>5190&&s<5580||s<330&&side<0||gravel)){
+         strip(fence,edge,1,edge,3.7,2.7,1,end,end)
        }
      }
    }
@@ -185,13 +209,13 @@ function track(scene){
  }
 }
 export function world(scene){
- const rand=random(424)
+
  scene.background=new T.Color(0xd9e6ec)
- scene.fog=new T.FogExp2(0xd9e5e9,.0039)
+ scene.fog=new T.FogExp2(0xd9e5e9,.0026)
  scene.add(new T.HemisphereLight(0xfffaff,0xb6ad99,1.85))
  const sun=new T.DirectionalLight(0xffecd2,2.09)
  sun.position.set(-100,120,-60);scene.add(sun)
- const sky=object(scene,new T.SphereGeometry(760,48,24),new T.ShaderMaterial({
+ const sky=object(scene,new T.SphereGeometry(5500,48,24),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,
    vertexShader:'varying vec3 d;void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
    fragmentShader:`varying vec3 d;
@@ -209,35 +233,24 @@ export function world(scene){
      #include <colorspace_fragment>
    }`
  }))
- track(scene);forest(scene)
+ forest(scene,landscape(scene));track(scene)
  function station(s){
    const g=new T.Group()
    place(g,sample(s));scene.add(g);return g
  }
- function bridge(s,label,color,ink='#ffffff'){
-   const g=station(s)
-   for(const side of [-1,1])box(g,0x88898c,side*10.8,3,0,1.8,7,4)
-   box(g,0x474952,0,6.6,0,25,2.46,4)
-   sign(g,label,ink,color,0,6.63,2.02,24.9,2.52)
-   box(g,0xd7d6d0,0,7.95,0,25,.18,4.1)
-   bake(g)
- }
- bridge(126,'ROAD  AMERICA','#151a22')
- bridge(1710,'S A R G E N T O','#e5aa19','#181917')
- bridge(turns[5].s-67,'CORVETTE','#1e242c')
- bridge(turns[8].s-68,'CAROUSEL','#1264a5')
- bridge(length-245,'ELKHART  LAKE','#005a41')
+ facilities(scene,station)
  for(const i of [0,2,4,5,7,10,11,13]){
    const {s}=turns[i],side=-Math.sign(sample(s).k)
    for(let j=1;j<=(i===5?3:5);j++){
      const g=station(s-42-j*30.48)
-     const x=side*9.4
+     const x=side*Math.min(9.4,margin(s-42-j*30.48,side)-1.3)
      box(g,0x717679,x,.65,-.1,.12,1.3,.12)
      sign(g,String(j),'#111318','#fffdf1',x,1.8,0,1.55,1.67)
    }
  }
  for(let i=0;i<14;i++){
    const t=turns[i],g=station(t.s-12)
+   box(g,0x6b6e65,-Math.sign(sample(t.s).k)*9.6,.62,-.1,.1,1.3,.1)
    sign(g,'T'+t.n,'white','#006345',-Math.sign(sample(t.s).k)*9.6,1.42,0,2.12,1.16)
  }
  // Grid boxes and timing stripe.
@@ -250,31 +263,5 @@ export function world(scene){
    for(const side of [-1,1])box(start,0xffffff,x+1.44*side,.023,i*8-2.24,.12,.02,1.23)
  }
  bake(start)
- function stand(s,side,pit){
-   const g=station(s)
-   if(pit){
-     box(g,0xdddcd7,side*19,4,0,9,9,29)
-     box(g,0x354c5c,side*14.39,6,0,.35,3.31,29)
-     box(g,0xf4f0ee,side*18,8.8,0,11.5,.59,30)
-     for(let i=-13;i<15;i+=4)box(g,0x313841,side*14.4,1.73,i,.32,3.7,3.58)
-     for(let i=-14;i<=14;i+=3)box(g,0xfffcee,side*14.1,6,i,.38,4,.19)
-   }else{
-     for(let j=0;j<10;j++){
-       const x=side*(15+j*.91),y=1+j*.53
-       box(g,0xb8babe,x,y/2,0,1,y,29)
-       for(let k=-14;k<14;k+=.74)if(rand()>.34){
-         box(g,[0xe74f20,0x213967,0xfffafa,0x2e302e,0xdaa028][rand()*5|0],x,y+.33,k,.39,.68,.39)
-         box(g,0xc89573,x,y+.788,k,.22,.25,.22)
-       }
-     }
-     for(let z of [-13,0,13])box(g,0x333941,side*22,5,z,.18,10,.18)
-     box(g,0x434c57,side*19,9.75,0,13,.31,30).rotation.z=side*.12
-   }
-   bake(g)
- }
- for(let i=-4;i<7;i++){
-   stand(i*30,-1,false);stand(i*30,1,true)
- }
- for(const i of [0,4,7,11,13])stand(turns[i].s-58,-Math.sign(sample(turns[i].s).k),false)
  return sky
 }

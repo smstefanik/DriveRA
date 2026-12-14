@@ -2,11 +2,51 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Session, target, format } from '../src/racing.js'
 import { length, turns, sample } from '../src/course.js'
-test('course closes smoothly with 14 apexes and 160 feet of relief',()=>{
+import { drivingView } from '../src/camera.js'
+
+function grade(s){
+ const {dir}=sample(s)
+ return dir.y/Math.hypot(dir.x,dir.z)
+}
+test('course closes smoothly with 14 apexes and a 160 ft drop to Kettle Bottoms',()=>{
  assert.equal(turns.length,14)
  assert.ok(sample(length-.001).p.distanceTo(sample(0).p)<.002)
- assert.ok(Math.abs(sample(0).p.y-sample(turns[11].s).p.y-48.768)<.01)
+ let low=0
+ for(let s=0;s<length;s++){
+   if(sample(s).p.y<sample(low).p.y)low=s
+   assert.ok(Math.abs(grade(s)-grade(s-1))<.002)
+ }
+ assert.ok(low>turns[10].s&&low<turns[11].s)
+ assert.ok(Math.abs(sample(0).p.y-sample(low).p.y-160*.3048)<.01)
  assert.equal(turns.map(t=>Math.sign(sample(t.s).k)).join(','),'1,1,1,1,-1,-1,1,-1,1,1,1,1,-1,1')
+})
+test('the major climbs and descents occur in the correct parts of the lap',()=>{
+ const [one,,three,,five,six,seven,eight,,ten,,twelve,thirteen,fourteen]=turns.map(t=>t.s)
+ const rise=(a,b)=>sample(b).p.y-sample(a).p.y
+ assert.ok(rise(one,three)<-12)
+ assert.ok(grade(five-150)<-.04)
+ assert.ok(Math.abs(grade(five))<.01)
+ assert.ok(rise(five,six)>12&&rise(five,six)<14)
+ assert.ok(grade(five+160)>.085&&grade(five+160)<.10)
+ assert.ok(Math.abs(grade(six))<.01)
+ assert.ok(rise(seven,eight)<-12&&rise(eight,ten)<-7)
+ assert.ok(rise(twelve,thirteen)>10)
+ assert.ok(grade(fourteen+375)>.11&&grade(fourteen+375)<.13)
+})
+test('both cameras track part of the slope and stay continuous over the stripe',()=>{
+ for(const cockpit of [true,false])for(const aspect of [16/9,9/16]){
+   const view=s=>drivingView({player:{s,x:0,side:0,v:55}},cockpit,aspect)
+   function pitch(s){
+     const {pos,aim}=view(s)
+     const d=aim.sub(pos)
+     return d.y/Math.hypot(d.x,d.z)
+   }
+   const difference=pitch(2520)-pitch(926)
+   const slopeChange=grade(2520)-grade(926)
+   assert.ok(difference>slopeChange*.25&&difference<slopeChange*.6)
+   assert.ok(view(length-.001).pos.distanceTo(view(0).pos)<.002)
+   assert.ok(Math.abs(pitch(length-.001)-pitch(0))<.00001)
+ }
 })
 test('time trial continues across the line and keeps last lap',()=>{
  const s=new Session(false)
@@ -31,4 +71,33 @@ for(const skilled of [false,true])test(skilled?'steering and braking can win':'f
  assert.equal(game.splits.length,3)
  assert.equal(game.rank,skilled?1:8)
  assert.ok(game.splits.every(lap=>lap>70&&lap<140))
+})
+
+test('pit request guides the car past the wall and over the timing line exactly once',()=>{
+ for(const race of [false,true]){
+   const game=new Session(race),p=game.player
+   game.togglePit()
+   for(let i=0;i<18000&&p.s<length+580;i++){
+     game.update(.01,{gas:true,steer:game.inPit?-1:0})
+     const d=p.s-length
+     if(d>=-398&&d<348){
+       assert.ok(game.inPit)
+       assert.ok(p.x>9.4&&p.x<19.4)
+       assert.ok(p.v<=22.6)
+     }
+   }
+   assert.ok(p.s>=length+580)
+   assert.equal(game.lap,2)
+   assert.equal(game.inPit,false)
+   assert.equal(game.pitRequested,false)
+   assert.ok(Math.abs(p.x)<6)
+ }
+})
+test('a cancelled pit request leaves the car on the racing surface',()=>{
+ const game=new Session(false)
+ game.player.s=length-650
+ game.togglePit();game.togglePit()
+ for(let i=0;i<1200;i++)game.update(.01,{gas:true,steer:0})
+ assert.equal(game.inPit,false)
+ assert.ok(game.player.s>length)
 })

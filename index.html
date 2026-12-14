@@ -20,6 +20,7 @@
 <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
 <symbol id="chev" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
 <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="flightIcon" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></symbol>
 <symbol id="track" viewBox="-55 -8 1400 1020"><path id="path"/></symbol>
 </svg>
 <canvas id="view"></canvas>
@@ -35,11 +36,12 @@
 <section id="setup">
 <div class="location"><svg><use href="#pin"/></svg>Elkhart Lake, Wisconsin</div>
 <h1>Road<br><em>America</em></h1>
-<div class="stats">4.048 miles<i></i>14 turns<i></i>160 ft elevation</div>
+<div class="stats">4.048 miles<i></i>14 turns<i></i>160 ft drop</div>
 <div class="label">Game mode</div>
 <div class="modes">
 <button id="race" aria-pressed="true"><svg><use href="#flag"/></svg><span>Race<small>3 laps · 7 rivals</small></span></button>
 <button id="trial" aria-pressed="false"><svg><use href="#watch"/></svg><span>Time Trial<small id="pb">Unlimited laps</small></span></button>
+<button id="fly" aria-pressed="false"><svg><use href="#flightIcon"/></svg><span>Free Flight<small>Explore track</small></span></button>
 </div>
 <button class="start" id="start"><span>Start Race</span><svg viewBox="0 0 34 24"><path d="m4 3 9 9-9 9m13-18 9 9-9 9" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
 </section>
@@ -55,7 +57,7 @@
 <div>Lap<strong id="lap"></strong></div>
 <div>Lap time<strong id="time"></strong></div>
 </div>
-<nav><button id="cam" aria-label="Change camera"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="Pause"><svg><use href="#pause"/></svg></button></nav>
+<nav><button id="pit" aria-label="Request pit lane" aria-pressed="false">Pit</button><button id="cam" aria-label="Change camera"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="Pause"><svg><use href="#pause"/></svg></button></nav>
 </div>
 <div id="record"></div>
 <div id="hint"></div>
@@ -66,6 +68,18 @@
 <div><button data-key="ArrowLeft" aria-label="Steer left"><svg style="transform:rotate(180deg)"><use href="#chev"/></svg></button><button data-key="ArrowRight" aria-label="Steer right"><svg><use href="#chev"/></svg></button></div>
 <div><button data-key="ArrowDown">Brake</button><button data-key="ArrowUp">Gas</button></div>
 </div>
+</section>
+<section id="flight" hidden>
+<div class="top">
+<div class="flightPanel"><svg><use href="#flightIcon"/></svg><span>Free Flight</span>
+<select id="jump" aria-label="Jump to a viewpoint"><option disabled value="">Jump to…</option><option value="pits">Pit straight</option><option value="overview">Whole circuit</option></select></div>
+<nav><button id="exitFly">Exit<span> flight</span></button></nav>
+</div>
+<div id="flightMap"><svg viewBox="-100 -60 1500 1100"><use href="#track"/><path id="pointer" d="M0 -89 54 58 0 31 -54 58Z"/></svg><div id="altitude"></div></div>
+<div id="keys">WASD &nbsp; Move &nbsp; · &nbsp; Drag or arrows &nbsp; Look &nbsp; · &nbsp; Q / E &nbsp; Down / Up &nbsp; · &nbsp; Shift &nbsp; Boost &nbsp; · &nbsp; H &nbsp; Hide</div>
+<div id="flyTouch"><div id="stick" aria-label="Move"><i></i></div>
+<div class="flightButtons"><button id="boost" aria-pressed="false">Fast</button><button data-key="KeyE" aria-label="Fly up">↑</button><button data-key="KeyQ" aria-label="Fly down">↓</button></div>
+<div id="swipe">Drag to look</div></div>
 </section>
 <dialog id="panel"></dialog>
 <script src="drive.js"></script>
