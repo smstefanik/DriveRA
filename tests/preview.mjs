@@ -30,7 +30,7 @@ for (const s of [-68,580,1460,2290,2400,2630,3620,4910,5690,5920,6120]){
  await page.evaluate((s)=>window.demo(s,s===580||s===4910),s)
  await snap('road'+s)
 }
-for(const s of [926,2415,2520,2600,3050,5510,6120,6215,6300]){
+for(const s of [926,2415,2520,2600,3050,5510,5625,5690,5770,6120,6215,6300]){
  for(const cockpit of [true,false]){
    await page.evaluate(([s,c])=>window.demo(s,c),[s,cockpit])
    await snap((cockpit?'cockpit':'chase')+s)

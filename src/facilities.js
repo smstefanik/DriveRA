@@ -3,6 +3,16 @@ import {groundAt,margin} from './terrain.js'
 import {sample,length} from './course.js'
 import {box,bake,sign,random,rod} from './graphics.js'
 
+// World-space building centres, footprint, height and optional roof colour.
+export const buildings=[
+ [521,-34,86,13,6],[558,-370,32,23,8],
+ [524,-331,20,12,5,0x315b43],[22,-81,34,21,7],
+ [-45,-74,21,14,4,0x8d4531],[-218,-165,32,49,7],
+ [-278,-48,37,14,5],[367,-415,27,16,6,0x496e47],
+ [722,-181,27,14,5],[714,-272,28,19,6],
+ ...Array.from({length:8},(_,i)=>[-99-i*11,48,8,11,4,0x875742])
+]
+
 export function facilities(scene,station){
  const rand=random(12321),steel=0x616672,concrete=0xb8b6ae,glass=0x294052,white=0xf0efed,black=0x23262a
  const colors=[0xf5f4e8,0x304a7b,0xc73621,0xf39718,0x393741,0x427574,0xe8e7e1]
@@ -132,12 +142,7 @@ export function facilities(scene,station){
    block(x,y+h,z,w+1,.58,l+1,roof)
    for(let i=0;i<w-5;i+=9)block(x-w/2+i+4,y+1.47,z+l*.5,5.8,3.2,.22,steel)
  }
- building(521,-34,86,13,6);building(558,-370,32,23,8)
- building(524,-331,20,12,5,0x315b43);building(22,-81,34,21,7)
- building(-45,-74,21,14,4,0x8d4531);building(-218,-165,32,49,7)
- building(-278,-48,37,14,5);building(367,-415,27,16,6,0x496e47)
- building(683,-181,27,14,5);building(714,-272,28,19,6)
- for(let i=0;i<8;i++)building(-99-i*11,48,8,11,4,0x875742)
+ for(const args of buildings)building(...args)
  function tent(x,z,color){
    const y=groundAt(x,z)
    for(const a of [-2.4,2.4])for(const b of [-2.4,2.4])block(x+a,y+1.02,z+b,.09,3.35,.09,steel)
