@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e">
+<title>DriveRA • Road America</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg">
+<symbol id="sound" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 10l5 5m-5 0 5-5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+<symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2.5"/><path d="M5 9h.2M8.5 9h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M5 12h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2m3.3 0h.2M8 15.3h8"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M3 22V3m0 1c7-5 11 4 18-1v12c-7 5-11-4-18 1"/><path fill="currentColor" stroke="none" d="M3 4q2-1.5 4.5-1.2v4L3 8zm4.5 2.8L12 8v4l-4.5-1.2zM3 12l4.5-1.2v4L3 16zm9-8 4.5 1v4L12 8zm4.5 5L21 7v4l-4.5 2zM12 12l4.5 1v4L12 16z"/></symbol>
+<symbol id="watch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.2"/><path d="M12 14l3-4M10 2h4m-2 0v3m6 3 2-2"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="track" viewBox="-55 -8 1400 1020"><path id="path"/></symbol>
+</svg>
+<canvas id="view"></canvas>
+<main id="menu">
+<header>
+<div class="brand"><svg viewBox="0 0 50 30"><path fill="currentColor" stroke="none" d="M0 29 16 1h8L8 29zm12 0L28 1h8L20 29zm12 0L40 1h10L34 29z"/></svg>DRIVE<em>RA</em></div>
+<nav>
+<button id="controls"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
+<button class="sound" aria-label="Mute audio"><svg><use href="#sound"/></svg></button>
+<button id="full" aria-label="Toggle fullscreen"><svg><use href="#expand"/></svg></button>
+</nav>
+</header>
+<section id="setup">
+<div class="location"><svg><use href="#pin"/></svg>Elkhart Lake, Wisconsin</div>
+<h1>Road<br><em>America</em></h1>
+<div class="stats">4.048 miles<i></i>14 turns<i></i>160 ft elevation</div>
+<div class="label">Game mode</div>
+<div class="modes">
+<button id="race" aria-pressed="true"><svg><use href="#flag"/></svg><span>Race<small>3 laps · 7 rivals</small></span></button>
+<button id="trial" aria-pressed="false"><svg><use href="#watch"/></svg><span>Time Trial<small id="pb">Unlimited laps</small></span></button>
+</div>
+<button class="start" id="start"><span>Start Race</span><svg viewBox="0 0 34 24"><path d="m4 3 9 9-9 9m13-18 9 9-9 9" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
+</section>
+<footer>
+<div class="driver"><div class="number">81</div><div>Oscar Piastri<small>McLaren Formula 1 Team</small></div></div>
+<div class="circuit"><svg viewBox="-55 -8 1400 1020"><use href="#track"/><circle cx="630" cy="944" r="44"/></svg></div>
+</footer>
+</main>
+<section id="hud" hidden>
+<div class="top">
+<div class="readouts">
+<div id="placeBox">Pos<strong id="place"></strong></div>
+<div>Lap<strong id="lap"></strong></div>
+<div>Lap time<strong id="time"></strong></div>
+</div>
+<nav><button id="cam" aria-label="Change camera"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="Pause"><svg><use href="#pause"/></svg></button></nav>
+</div>
+<div id="record"></div>
+<div id="hint"></div>
+<div id="center"></div>
+<div id="map"><svg viewBox="-55 -8 1400 1020"><use href="#track"/><g id="dots"></g><circle id="me" r="46"/></svg></div>
+<div id="dash"><span id="gear"></span><strong id="speed"></strong> MPH<div><i id="rpm"></i></div></div>
+<div id="touch">
+<div><button data-key="ArrowLeft" aria-label="Steer left"><svg style="transform:rotate(180deg)"><use href="#chev"/></svg></button><button data-key="ArrowRight" aria-label="Steer right"><svg><use href="#chev"/></svg></button></div>
+<div><button data-key="ArrowDown">Brake</button><button data-key="ArrowUp">Gas</button></div>
+</div>
+</section>
+<dialog id="panel"></dialog>
+<script src="drive.js"></script>
+</body>
+</html>

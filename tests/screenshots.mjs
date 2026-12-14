@@ -1,0 +1,22 @@
+import {chromium} from 'playwright-core'
+const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+try{
+const page=await browser.newPage({viewport:{width:1440,height:900}})
+page.on('console',m=>console.log(m.type(),m.text().slice(0,1000)))
+page.on('pageerror',e=>console.error(e.message))
+await page.goto(new URL('../DriveRA.html',import.meta.url).href)
+const snap=async name=>page.screenshot({path:'/tmp/'+name+'.jpg',quality:88})
+await page.evaluate(()=>document.fonts.ready)
+await snap('menu')
+await page.setViewportSize({width:393,height:852});await snap('mobile')
+await page.setViewportSize({width:1280,height:720})
+await page.click('#start')
+await page.waitForTimeout(2500)
+await snap('race')
+await page.keyboard.down('w')
+await page.waitForTimeout(3200)
+await page.keyboard.press('c');await page.waitForTimeout(550)
+await snap('cockpit')
+await page.keyboard.press('Escape');await page.waitForTimeout(400)
+console.log(await page.locator('body').innerText())
+}finally{await browser.close()}
