@@ -301,7 +301,7 @@ if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound'))resume();else if(phase!=='finished')closePanel()}
 window.addEventListener('keydown',e=>{
- if($('garage').open)return
+ if($('garage').open||e.target===$('venue'))return
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey)return
  if(phase==='flying'){
    if(e.code==='Escape')return menu()
