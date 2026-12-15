@@ -4,7 +4,7 @@ import {finish,grain,group,line,emblem,chrome,round,seal,alloy,disc,ring,sides,b
 
 export const cladding=finish('Textured graphite',0x454951,.62,.09)
 export const tempoVinyl=grain('Burgundy vinyl',0x74212c,.62)
-export const crownVinyl=finish('Light gray vinyl',0xc2bfb9,.64)
+export const crownVinyl=finish('Light gray vinyl',0xaba8a2,.64)
 export const blue=finish('Slate blue',0x30465a,.65)
 export const wood=finish('Walnut',0xffffff,.32,.07,{clearcoat:.75,map:paint(512,128,c=>{
  const rnd=random(66)

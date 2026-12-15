@@ -10,8 +10,8 @@ const cloth=grain('Gray upholstery',0x72767b,.81)
 const tempoCloth=grain('Burgundy cloth',0x912b38,.86)
 const tempoDash=grain('Dark red dash pad',0x5c1822,.79)
 const graphite=grain('Graphite cloth',0x424854,.83)
-const velour=grain('Light gray velour',0xd3d0cb,.85)
-const crownDash=grain('Warm gray dash pad',0xaba9a3,.78)
+const velour=grain('Light gray velour',0xbcb9b4,.85)
+const crownDash=grain('Warm gray dash pad',0x989690,.78)
 function seating(root,spec,v,eye){
  const {id,width}=spec,ford=id==='crown',van=id==='odyssey',element=id==='element'
  const low=id==='camry'||id==='prizm'||id==='tempo',coupe=id==='tempo'
