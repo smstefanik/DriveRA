@@ -100,23 +100,27 @@ export function tireTrails(scene){
    const m=dust[cursor++%dust.length]
    m.position.copy(q.point)
    m.position.y+=.16
-   m.material.color.set(q.kind==='grass'?0xb5905e:0xdec49c)
+   m.material.color.set(q.kind==='rubber'?0xf2f5ff:q.kind==='grass'?0xb5905e:0xdec49c)
    m.visible=true
    m.userData={age:0,drift:Math.random()*2-1,lift:.6+Math.random(),power:clamp(v/28,.2,1)}
  }
- let owner,previous=[]
+ let owner,previous=[],smokeAt=0
  return (session,dt)=>{
    if(owner!==session){
      owner=session
+     smokeAt=0
      previous=[]
      geometry.setDrawRange(0,0)
      next=0
      for(const m of dust)m.visible=false
    }
    const {player:p}=session
-   if(session.inPit||!p||p.v<.5)previous=[]
+   const smoke=p?.burnout&&session.time>=smokeAt
+   if(smoke)smokeAt=session.time+.04
+   if(!p||(!p.burnout&&(session.inPit||p.v<.5)))previous=[]
    else for(const side of [-1,1]){
      const q=patch(session,side),a=previous[(side+1)/2]
+     if(smoke)puff(q,28*p.burnout)
      const distance=a?.point.distanceTo(q.point)??Infinity
      if(distance<.32)continue
      previous[(side+1)/2]=q

@@ -1,7 +1,7 @@
 import {strikeMarkers} from './markers.js'
 import {rearSlip} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
-import {enterPit,pitStep} from './pit.js'
+import {enterPit,pitStep,rivalPit,pitPenalty} from './pit.js'
 import {pitDistance,isGravel,margin} from './terrain.js'
 import {length,wrap,clamp,sample,gridOffset,roadEdge} from './course.js'
 const n=1800,step=length/n
@@ -95,14 +95,16 @@ function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
 }
 
 export class Session {
- constructor(race,spec=formula,difficulty='normal'){
+ constructor(race,spec=formula,difficulty='normal',random=Math.random){
+   this.random=random
+   this.penalty=0;this.requiredStop=false
    this.brokenMarkers=new Map()
    this.difficulty=difficulty
    this.spec=spec
    this.target=!spec.year?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
    this.race=race
    this.pitRequested=false;this.inPit=false
-   this.service=0;this.serviced=false;this.stops=0
+   this.service=0;this.serviced=false;this.stops=0;this.delay=0;this.lastStop=0
    this.player=driver(race?-64:0,race?gridOffset:0,1)
    this.bots=race?Array.from({length:7},(_,i)=>driver(-(i+1)*8,i%2?gridOffset:-gridOffset,.962-i*.024)):[]
    this.time=0;this.splits=[];this.lapStart=0;this.last=0;this.flash=''
@@ -128,18 +130,41 @@ export class Session {
    const angle=Math.asin(clamp(p.side/Math.max(p.v,.1),-.95,.95))
    const power=(.65+.35*surface.grip)*spec.power*(1-.79*(p.v/spec.top)**2)*(1-.32*p.damage)
    const decel=surface.grip*(road?13*spec.braking:30+5*p.v/93)*(1-.22*p.wear)
+   const before=p.v
    const accel=p.crash?-12:gas?power:input.brake?-decel:road?-1.15-p.v*.02:-3.7-p.v*.035
    p.v=clamp(p.v+(accel-dir.y*10)*dt,0,spec.top*(1-.195*p.damage))
    p.steer+=((p.crash?0:input.steer)-p.steer)*(1-Math.exp(-dt*9))
    if(this.inPit){
      p.surface=''
      p.slip=p.skid=0
-     pitStep(this,d,dt)
+     pitStep(this,d,dt,input,before)
    }else drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle)
-   const forward=this.inPit?p.v:Math.sqrt(Math.max(0,p.v*p.v-p.side*p.side))
+   const forward=this.inPit?(p.reverse?-p.v:p.v):Math.sqrt(Math.max(0,p.v*p.v-p.side*p.side))
    p.s+=forward*dt/clamp(1-p.x*k,.75,1.35)
    if(!this.inPit)strikeMarkers(this)
+   this.advanceBots(dt,this.time)
+   if(prev<0&&p.s>=0)this.lapStart=this.time-dt*p.s/(p.s-prev)
+   if(p.s>=this.lap*length){
+     const crossing=this.time-dt*(p.s-this.lap*length)/(p.s-prev)
+     this.last=crossing-this.lapStart
+     this.splits.push(this.last);this.lapStart=crossing
+     if(this.race&&this.splits.length===2&&!this.requiredStop)this.penalty=pitPenalty
+     if(this.race&&this.splits.length===3){
+       p.finish=crossing+this.penalty
+       // Resolve the field through the adjusted finish without making the
+       // driver wait out the penalty or adding it to the raw lap splits.
+       for(let now=this.time;now<p.finish;){
+         const step=Math.min(.02,p.finish-now)
+         now+=step
+         this.advanceBots(step,now)
+       }
+     }
+   }
+ }
+ advanceBots(dt,now){
+   const p=this.player,spec=this.spec,road=!!spec.year,d=pitDistance(p.s)
    for(const [i,b] of this.bots.entries()){
+     if(rivalPit(b,i,dt,spec))continue
      const gap=b.s-p.s
      const pace=b.pace+clamp(-gap*.00011,-.045,.055)
      const max=this.target(b.s)*pace
@@ -150,7 +175,7 @@ export class Session {
      const bound=roadEdge(b.s)-rival.width/2-.07
      let aim=(i%2?2.25:-2.25)+Math.sin(b.s*.01+i*1.1)*.93
      for(const other of [p,...this.bots]){
-       if(other===b)continue
+       if(other===b||other.inPit||other===p&&(this.inPit||this.ended))continue
        const distance=other.s-b.s
        if(distance>0&&distance<19&&Math.abs(other.x-b.x)<2.42){
          aim=clamp(other.x+(b.x>=other.x?3:-3),-bound,bound)
@@ -159,7 +184,8 @@ export class Session {
      }
      b.x+=clamp(aim-b.x,-3.8*dt,3.8*dt)
      b.s+=b.v*dt
-     if(b.s>=3*length&&!b.finish)b.finish=this.time-(b.s-3*length)/b.v
+     if(b.s>=3*length&&!b.finish)b.finish=now-(b.s-3*length)/b.v
+     if(this.ended)continue
      const dx=p.x-b.x,ds=wrap(p.s-b.s+length/2)-length/2
      const clearance=(spec.width+rival.width)/2+.04
      if(!(this.inPit&&d>=-530&&d<=512)&&Math.abs(dx)<clearance-.02&&Math.abs(ds)<(spec.length+rival.length)/2-.16){
@@ -169,13 +195,6 @@ export class Session {
        p.x=b.x+side*clearance
        if(ds<0&&p.v>b.v)p.v=Math.max(b.v,p.v-4)
      }
-   }
-   if(prev<0&&p.s>=0)this.lapStart=this.time-dt*p.s/(p.s-prev)
-   if(p.s>=this.lap*length){
-     const crossing=this.time-dt*(p.s-this.lap*length)/(p.s-prev)
-     this.last=crossing-this.lapStart
-     this.splits.push(this.last);this.lapStart=crossing
-     if(this.race&&this.splits.length===3)p.finish=crossing
    }
  }
 }

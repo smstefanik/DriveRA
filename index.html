@@ -41,7 +41,7 @@
 <div class="stats">4.048 miles<i></i>14 turns<i></i>172 ft drop</div>
 <div class="label">Game mode</div>
 <div class="modes">
-<button id="race" aria-pressed="true"><svg><use href="#flag"/></svg><span>Race<small>3 laps · 7 rivals</small></span></button>
+<button id="race" aria-pressed="true"><svg><use href="#flag"/></svg><span>Race<small>3 laps · Pit lap 2</small></span></button>
 <button id="trial" aria-pressed="false"><svg><use href="#watch"/></svg><span>Time Trial<small id="pb">Unlimited laps</small></span></button>
 <button id="fly" aria-pressed="false"><svg><use href="#flightIcon"/></svg><span>Free Flight<small>Explore track</small></span></button>
 </div>
@@ -77,6 +77,9 @@
 <div id="hint"></div>
 <div id="lights" hidden aria-label="Race start lights"><i></i><i></i><i></i><i></i><i></i></div>
 <div id="center"></div>
+<aside id="radio" hidden role="status">
+<div><i></i> Team radio <svg viewBox="0 0 60 20" aria-hidden="true"><path d="M2 8v4m5-8v12m5-10v8m5-12v16m5-9v2m5-6v10m5-12v14m5-10v6m5-11v16m5-12v8m5-10v12m5-8v4"/></svg></div>
+<strong>Box box box!</strong><span></span></aside>
 <div id="service" hidden><b id="task"></b><span id="stopTime"></span><div><i></i></div></div>
 <div id="map"><svg viewBox="-55 -8 1400 1020"><use href="#track"/><g id="dots"></g><circle id="me" r="46"/></svg></div>
 <div id="dash"><span id="gear"></span><strong id="speed"></strong> MPH<div><i id="rpm"></i></div><aside id="condition"></aside></div>

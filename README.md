@@ -70,9 +70,13 @@ Watch the tire and damage percentages by the speedometer. Hard impacts with a ba
 
 ### Pit lane
 
+In a race, **complete a stop on lap 2**. Team radio calls “Box box box!” early in the lap and again before pit entry. Missing the stop adds 60 seconds to your race time and can change your finishing position. A stop on a different lap does not count. The seven rivals pit on lap 2 too. Time trials have no required stop.
+
 Press **B** or tap **Pit** anywhere on the lap to book the next stop. Repeat to cancel before entry. You can also steer right across the pit entry line after Turn 14 without booking. Requests after the split carry over to the next entry. Both Race and Time Trial allow repeat visits.
 
-Keep accelerating. The assist guides you into the lane, applies a 50 mph limit and stops at your pit board. The marshal waves you in. A trackside camera shows the crew lifting the car, changing four tires and lowering it. Service takes about 4.2 seconds and clears damage. Accelerate on the green board to leave. The camera returns to your selected driving view. The pit lane crosses the timing line and counts the lap.
+The lane assist guides you to the crew and limits speed to 70 mph. You control the final stop. Brake when prompted and bring the white pointer to rest in the green band. If you stop short, ease forward. If you overshoot, release the gas and hold **S**, **↓** or **Brake / R** to back up. Release the brake in the green band to stop.
+
+The timer starts when the car stops on its marks. A tire change and damage repair normally take 4.20 seconds. A tire fitting problem has a 15% chance of adding 1–3 seconds. Accelerate on the green **GO** light for an automatic burnout as you leave the box. The pit lane crosses the timing line and counts the lap.
 
 ## Local server and testing
 

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {boxAt} from './pit.js'
+import {boxAt,pitMph} from './pit.js'
 import {groundAt,margin,pitWall} from './terrain.js'
 import {sample,length} from './course.js'
 import {box,bake,sign,random,rod} from './graphics.js'
@@ -132,7 +132,7 @@ export function facilities(scene,station){
    const g=station(d)
    box(g,0xf78911,pitWall+.22,.59,0,.74,1.18,2.5)
    box(g,steel,20.8,1.9,0,.22,3.8,.22)
-   sign(g,d<0?'PIT IN    50':'PIT OUT','#fff','#00653b',20.8,3.24,.2,4.4,1.38)
+   sign(g,d<0?'PIT IN    '+pitMph:'PIT OUT','#fff','#00653b',20.8,3.24,.2,4.4,1.38)
    bake(g)
  }
  const entry=station(-541)

@@ -3,10 +3,18 @@ import assert from 'node:assert/strict'
 import { Session, target, format } from '../src/racing.js'
 import { vehicles } from '../src/vehicles.js'
 import { length, turns, sample, roadEdge, lineOffset, gridOffset } from '../src/course.js'
-import { boxAt,boxX,serviceTime } from '../src/pit.js'
+import { boxAt,boxX,serviceTime,pitLimit } from '../src/pit.js'
 import { buildings } from '../src/facilities.js'
 import { margin, pitApron, pitDistance, pitOuter } from '../src/terrain.js'
 import { drivingView } from '../src/camera.js'
+
+// Test driver requests the required stop and brakes on the HUD cue.
+function driveInput(game,input){
+ if(game.race&&game.lap===2&&!game.inPit&&!game.pitRequested&&game.player.s>2*length-1100)game.togglePit()
+ if(!game.inPit)return input
+ const brake=!game.serviced&&boxAt-pitDistance(game.player.s)<2.5
+ return {steer:0,gas:!brake,brake}
+}
 
 function grade(s){
  const {dir}=sample(s)
@@ -76,7 +84,7 @@ test('time trial continues across the line and keeps last lap',()=>{
  assert.equal(format(102.456),'1:42.456')
 })
 for(const skilled of [false,true])test(skilled?'steering and braking can win':'full throttle alone loses',()=>{
- const game=new Session(true)
+ const game=new Session(true,vehicles[0],'normal',()=>.5)
  let steer=0,brake=false
  for(let i=0;i<100000&&!game.ended;i++){
    const p=game.player
@@ -85,9 +93,10 @@ for(const skilled of [false,true])test(skilled?'steering and braking can win':'f
      steer=Math.abs(correction)>1.6?Math.sign(correction):0
      brake=p.v>target(p.s+12)+1
    }
-   game.update(.01,{steer,gas:true,brake})
+   game.update(.01,skilled?driveInput(game,{steer,gas:true,brake}):{steer,gas:true,brake})
  }
  assert.equal(game.splits.length,3)
+ assert.equal(game.penalty,skilled?0:60)
  assert.equal(game.rank,skilled?1:8)
  assert.ok(game.splits.every(lap=>lap>70&&lap<(skilled?140:350)))
  if(!skilled)assert.ok(game.player.damage>0)
@@ -98,12 +107,12 @@ test('pit request guides the car past the wall and over the timing line exactly 
    const game=new Session(race),p=game.player
    game.togglePit()
    for(let i=0;i<36000&&p.s<length+580;i++){
-     game.update(.01,{gas:true,steer:game.inPit?-1:0})
+     game.update(.01,{...driveInput(game,{gas:true}),steer:game.inPit?-1:0})
      const d=p.s-length
      if(d>=-398&&d<348){
        assert.ok(game.inPit)
        assert.ok(p.x>9.4&&p.x<19.4)
-       assert.ok(p.v<=22.6)
+       assert.ok(p.v<=pitLimit+.25)
      }
    }
    assert.equal(game.stops,1)
@@ -125,14 +134,14 @@ test('a cancelled pit request leaves the car on the racing surface',()=>{
 
 test('manual entry and late requests get a full stationary tire change and repair',()=>{
  for(const manual of [true,false]){
-   const game=new Session(false),p=game.player
+   const game=new Session(false,vehicles[0],'normal',()=>.5),p=game.player
    Object.assign(p,{s:length-518,v:41,x:manual?7:0,steer:manual?1:0,wear:.7,damage:.4})
    if(!manual)game.togglePit()
    game.update(.01,{gas:true,steer:manual?1:0})
    assert.ok(game.inPit)
    let held=0
    for(let i=0;i<3000&&!game.stops;i++){
-     game.update(.01,{gas:true,steer:1})
+     game.update(.01,{...driveInput(game,{gas:true}),steer:1})
      if(game.service){
        held+=.01
        assert.equal(p.v,0)
@@ -194,7 +203,7 @@ test('the painted width varies smoothly and the driving surface follows the pave
  }
 })
 for(const spec of vehicles.filter(v=>v.year))test(spec.name+' can race, brake and pit on the narrower course',()=>{
- const race=new Session(true,spec),p=race.player
+ const race=new Session(true,spec,'normal',()=>.5),p=race.player
  let brake=false,steer=0
  for(let i=0;i<90000&&!race.ended;i++){
    if(i%17===0){
@@ -202,7 +211,7 @@ for(const spec of vehicles.filter(v=>v.year))test(spec.name+' can race, brake an
      const correction=sample(p.s+12).k*p.v*p.v*.32-p.x*.9
      steer=Math.abs(correction)>1.6?Math.sign(correction):0
    }
-   race.update(.01,{gas:true,steer,brake})
+   race.update(.01,driveInput(race,{gas:true,steer,brake}))
    assert.ok(p.v<=spec.top)
  }
  assert.equal(race.splits.length,3)
@@ -210,7 +219,7 @@ for(const spec of vehicles.filter(v=>v.year))test(spec.name+' can race, brake an
  const trial=new Session(false,spec)
  Object.assign(trial.player,{s:length-630,v:40,wear:.5})
  trial.togglePit()
- for(let i=0;i<8000&&trial.player.s<length+580;i++)trial.update(.01,{gas:true,steer:0})
+ for(let i=0;i<8000&&trial.player.s<length+580;i++)trial.update(.01,driveInput(trial,{gas:true,steer:0}))
  assert.equal(trial.stops,1)
  assert.equal(trial.inPit,false)
  assert.equal(trial.lap,2)

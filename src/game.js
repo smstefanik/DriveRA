@@ -5,7 +5,7 @@ import {Session,gear,revs,format} from './racing.js'
 import {Flight} from './flight.js'
 import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
-import {boxAt,serviceTime} from "./pit.js"
+import {boxAt,serviceTime,crewTime,pitMph,tolerance,pitPenalty} from './pit.js'
 import {beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
@@ -135,7 +135,7 @@ function controls(){
  show('Controls',[
   ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
- '<p>Press B or tap Pit anytime to book the next stop. Or steer right into the marked lane after Turn 14. Keep accelerating. The crew guides you in, changes all four tires and repairs damage. Wait for the green board.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
+ '<p>Press B or tap Pit anytime to book the next stop. Or steer right into the marked lane after Turn 14. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. If you pass them, hold S / ↓ or Brake to reverse and release to stop. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
  handlingPicker()
 }
@@ -200,10 +200,27 @@ function finish(){
  phase='finished';engine(0,false,false);clear()
  show(session.rank===1?'Race won':'Race complete',
  '<div class="row">Position<em>'+session.rank+' / 8</em></div>'+session.splits.map((t,i)=>'<div class="row">Lap '+(i+1)+'<span>'+format(t)+'</span></div>').join('')+
+ (session.penalty?'<div class="row">Missed lap 2 stop<em>+'+session.penalty+' s</em></div>':'')+
  '<div class="row">Race time<em>'+format(session.player.finish)+'</em></div>',
  [['Race again',start,'start'],['Main menu',menu]])
 }
 function camera(){cockpit=!cockpit}
+function updateRadio(){
+ const radio=$('radio')
+ const left=2*length-session.player.s
+ const elapsed=session.time-session.lapStart
+ const call=session.race&&session.lap===2&&!session.inPit&&!session.requiredStop&&
+   (elapsed<6||left<1350&&left>480)
+ const missed=session.penalty&&elapsed<6
+ radio.hidden=!call&&!missed
+ if(radio.hidden)return
+ radio.classList.toggle('penalty',!!missed)
+ const text=missed?'+'+pitPenalty+' s penalty':'Box box box!'
+ if(radio.querySelector('strong').textContent!==text)radio.querySelector('strong').textContent=text
+ const detail=missed?'Missed lap 2 stop':session.pitRequested?'Pit confirmed · Stop on the marks':'Lap 2 · Press B or tap Pit'
+ if(radio.querySelector('span').textContent!==detail)radio.querySelector('span').textContent=detail
+}
+
 function updateHUD(){
  const p=session.player
  $('speed').textContent=Math.round(p.v*2.23694)
@@ -213,6 +230,7 @@ function updateHUD(){
  $('hud').classList.toggle('openSeat',cockpit&&!selected.year&&!p.crash)
  if(session.free){
    $('lights').hidden=true
+   $('radio').hidden=true
    $('service').hidden=true
    $('hud').classList.remove('working')
    return
@@ -221,7 +239,9 @@ function updateHUD(){
  $('place').innerHTML=session.rank+'<em> / 8</em>'
  $('lap').innerHTML=(session.ended?3:session.lap)+(session.race?'<em> / 3</em>':'')
  $('time').textContent=format(lapTime())
- $('record').textContent=(session.last?'Last '+format(session.last)+'  ':'')+(!session.race&&best?'Best '+format(best):'')
+ const due=session.race&&session.lap===2&&!session.requiredStop
+ const status=session.penalty?'+'+session.penalty+' s penalty   ':due?'Pit due · +60 s if missed   ':''
+ $('record').textContent=status+(session.last?'Last '+format(session.last)+'  ':'')+(!session.race&&best?'Best '+format(best):'')
  const direction=sample(t.s).k>0?'↱':'↰'
  let msg=direction+'  '+(t.name.startsWith('Turn ')?t.name:'T'+t.n+' · '+t.name)+(distance<length/2?'  /  '+Math.round(distance*3.28084)+' ft':'')
  const warn=p.v>session.target(p.s+15)*(1-.09*p.wear)+1||!!p.surface||p.cooldown>0
@@ -235,19 +255,37 @@ function updateHUD(){
  $('pit').setAttribute('aria-label',session.inPit?'In pit lane':session.pitRequested?'Cancel pit request':'Request pit lane')
  $('pit').setAttribute('aria-pressed',session.inPit||session.pitRequested)
  $('pit').disabled=session.inPit
+ const remaining=boxAt-d
+ const docking=session.inPit&&!session.serviced&&remaining<45
+ const released=session.inPit&&session.serviced&&remaining> -36
  const service=session.service
+ const brake=$('hud').querySelector('[data-key="ArrowDown"]')
+ brake.textContent=docking&&remaining< -tolerance?'Brake / R':'Brake'
  if(session.inPit){
-   msg=d< -398?'Pit entry':d>348?'Pit exit  /  Merge':session.serviced?(d<boxAt+26?'GO  /  Fresh tires':'Pit lane  /  50 mph'):
-     service?'STOP  /  Hold': 'Box '+(selected.number||81)+'  /  '+Math.max(0,Math.round((boxAt-d)*3.28084))+' ft'
+   msg=d< -398?'Pit entry':d>348?'Pit exit  /  Merge':released?'GO  /  Fresh tires':
+     service?'Pit stop  /  Hold':docking?'Box '+(selected.number||81)+'  /  Stop on marks':
+     'Pit lane  /  '+pitMph+' mph'+(session.serviced?'':'  /  '+Math.round(remaining*3.28084)+' ft')
  }else if(!warn&&session.pitRequested&&d< -480&&d> -900)msg='Pit booked  /  Next entry'
  else if(!warn&&d>=-732&&d< -480)msg='Pit lane  /  B or tap Pit'
  $('hint').textContent=msg;$('hint').classList.toggle('warn',warn&&!session.inPit)
- $('service').hidden=!service
+ updateRadio()
+ const panel=$('service')
+ panel.hidden=!docking&&!released
  $('hud').classList.toggle('working',!!service)
- if(service){
-   $('task').textContent=service<.6?'Jacks up':service<1.7?'Wheels off':service<3?'New tires':service<3.7?'Tightening':'Clear'
-   $('stopTime').textContent=service.toFixed(2)+' s'
-   $('service').querySelector('i').style.transform='scaleX('+service/serviceTime+')'
+ if(!panel.hidden){
+   const t=crewTime(session)
+   const problem=session.delay&&service>=2.6&&service<2.6+session.delay
+   const past=remaining< -tolerance
+   const stop=!past&&remaining<10&&remaining<=tolerance+p.v*p.v/20
+   panel.className=released?'go':service?'hold':stop||past?'braking':'approach'
+   $('task').textContent=released?'GO':service?
+     (problem?'Tire stuck':t<.6?'Jacks up':t<1.7?'Wheels off':t<3?'New tires':t<3.7?'Tightening':'Lowering'):
+     p.reverse?(past?'Reversing':'Release brake'):past?'Hold brake to reverse':p.v<.1?'Roll forward':stop?'Brake now':'To marks'
+   $('stopTime').textContent=service||released?(service||session.lastStop).toFixed(2)+' s':
+     (Math.abs(remaining)*3.28084).toFixed(1)+' ft'
+   const bar=panel.querySelector('i')
+   bar.style.transform=service||released?'scaleX('+(released?1:t/serviceTime)+')':
+     'translateX('+Math.max(-48,Math.min(48,-remaining*4))+'%)'
  }
  $('lights').hidden=!(session.race&&count>0)
  if(!$('lights').hidden)Array.from($('lights').children).forEach((lamp,i)=>lamp.classList.toggle('on',count<=delay+4-i))
@@ -286,7 +324,7 @@ function loop(now){
  if(sound&&session.brokenCount>broken)glassBreak()
  if(sound&&(session.player.cooldown>oldHit||session.brokenMarkers?.size>markers))impact()
  if(sound&&session.stops>stops)beep(true)
- engine(session.player.v*formula.top/selected.top,(session.player.reverse?input.brake:input.gas)&&!session.player.braking&&!session.service&&!session.player.crash,sound)
+ engine(Math.max(session.player.v*formula.top/selected.top,21*(session.player.burnout||0)),(session.player.reverse?input.brake:input.gas)&&!session.player.braking&&!session.service&&!session.player.crash,sound)
  updateHUD();render(session,cockpit,dt)
  if(session.ended)finish()
 }

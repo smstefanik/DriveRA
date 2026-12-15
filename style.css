@@ -308,3 +308,37 @@ dialog a{color:inherit}
 #hud:has(.readouts[hidden]) nav{margin-left:auto}
 #hud.openSeat:has(#condition[hidden]) #dash{display:none}
 @media(max-aspect-ratio:1/1){.location{top:12%}h1{top:18%}}
+
+/* Team radio and pit-box guidance */
+#radio{position:absolute;right:var(--pad);top:calc(4% + 65px);padding:10px 18px 13px;border-left:5px solid var(--orange);background:linear-gradient(105deg,#121622fa,#090b10ed);border-radius:0 12px 3px 0;box-shadow:0 4px 18px #0006;pointer-events:none}
+#radio div{display:flex;align-items:center;gap:7px;font:13px Heavy;text-transform:uppercase;letter-spacing:.13em;color:#ccd2df}
+#radio div i,#service.go b:before,#service.hold b:before{display:inline-block;content:"";width:.68em;height:.68em;border-radius:50%;background:#ff443b;box-shadow:0 0 10px #ff342b}
+#radio svg{width:55px;height:18px;margin-left:auto;color:var(--orange)}
+#radio strong{font:32px/1.18 Display;text-transform:uppercase;margin:4px 0}
+#radio span{font:15px Body;color:#e2e5ed}
+#radio.penalty{border-color:#ff443b}
+@media(prefers-reduced-motion:no-preference){
+ #radio:not([hidden]) strong{animation:radioFlash .64s ease-in-out 4}
+ #radio svg{animation:radioWave .45s ease-in-out infinite alternate}
+}
+@keyframes radioFlash{50%{color:var(--orange)}}
+@keyframes radioWave{to{transform:scaleY(.38)}}
+#service{width:min(328px,88vw)}
+#service b:before{margin-right:.55em}
+#service.go{border-color:#47ed99;background:#062d20f5}
+#service.go b:before{background:#47ff94;box-shadow:0 0 14px #30ff79}
+#service.go i{background:#47ff94}
+#service.go span{color:#6dffa9}
+#service.braking{background:#ae231af5}
+#service.braking span{color:white}
+#service:is(.braking,.approach) div{background:linear-gradient(90deg,#ffffff50 45%,#59ffa5 45% 55%,#ffffff50 55%)}
+#service:is(.braking,.approach) i{background:linear-gradient(90deg,transparent 49%,white 49% 51%,transparent 51%);height:14px;position:relative;top:-5px}
+@media(max-width:980px),(max-height:580px){
+ #radio{top:calc(4% + 52px);padding:6px 11px 8px}
+ #radio strong{font-size:23px}
+ #radio span,#radio div{font-size:12px}
+}
+@media(max-width:690px){
+ #radio{top:calc(4% + 132px)}
+ #hud:has(#service:not([hidden])) #dash{bottom:calc(6% + 140px)}
+}

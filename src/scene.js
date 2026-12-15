@@ -194,7 +194,8 @@ function buildScene(renderer,free){
      root.rotateZ(-clamp(frame.k*d.v*d.v*.00062,-.055,.055))
      for(const t of wheels){
        t.rotation.order='YXZ'
-       t.rotation.x-=dt*(d.reverse?-1:1)*d.v/t.position.y
+       const spin=t.position.z>0&&d.burnout?24*d.burnout:0
+       t.rotation.x-=dt*((d.reverse?-1:1)*d.v+spin)/t.position.y
        if(t.position.z<0)t.rotation.y=i||session.inPit?-frame.k*2.8:-d.steer*Math.min(.42,65*session.spec.base/Math.max(1,d.v*d.v))
      }
    })

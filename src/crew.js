@@ -2,7 +2,7 @@ import * as T from 'three'
 import {box,oval,rod,bake,sign,place} from './graphics.js'
 import {sample} from './course.js'
 import {smooth,pitDistance} from './terrain.js'
-import {boxAt,boxX} from './pit.js'
+import {boxAt,boxX,crewTime} from './pit.js'
 
 const orange=0xff7000,black=0x11151f,gray=0x404650
 // Local +Z faces the car. The marshal's right arm can wave drivers in.
@@ -78,25 +78,26 @@ export function pitCrew(scene,player,spec){
  })
  return game=>{
    if(game.flight){bay.visible=false;return}
-   const p=game.player,d=pitDistance(p.s)-boxAt,t=game.service
+   const p=game.player,d=pitDistance(p.s)-boxAt,t=crewTime(game)
    bay.visible=game.inPit&&Math.abs(d)<175
    if(!bay.visible){
      for(const {wheel,x,z} of workers)wheel.position.set(x,wheel.position.y,z)
      return
    }
    const release=game.serviced?smooth(d/5):0
-   const clear=game.serviced?1:smooth((t-3.15)/.85)
+   const clear=game.serviced?1:t?smooth((t-3.15)/.85):smooth((d+.65)/1.35)
    marshal.g.position.set(.63+1.96*clear,0,-4.4)
    marshal.arm.rotation.z=clear?1.15:t?.64:Math.sin(game.time*7)*.85+.44
    pole.position.set(2.58*clear,0,-4)
-   board.forEach((m,i)=>m.visible=i===(clear>.95?2:t?1:0))
+   board.forEach((m,i)=>m.visible=i===(game.serviced?2:t||d> -3?1:0))
    const lift=smooth((t-.08)/.44)*(1-smooth((t-3.1)/.46))
    player.root.position.y+=lift*.14
    pad.position.y=.08+lift*.14
    jack.position.x=2.57*smooth((clear-.32)/.68)
    jack.position.z=(game.spec.year?2.54-game.spec.length/2:0)-.58*(1-smooth(t/.25)+smooth((t-3.41)/.25))
-   for(const {crew,spare,wheel,x,z,side} of workers){
-     const out=smooth((t-.65)/.74),swap=game.serviced?1:smooth((t-1.39)/.84),on=smooth((t-2.23)/.78)
+   for(const [i,{crew,spare,wheel,x,z,side}] of workers.entries()){
+     const wheelTime=i===game.troubleWheel?t:game.service
+     const out=smooth((t-.65)/.74),swap=game.serviced?1:smooth((t-1.39)/.84),on=smooth((wheelTime-2.23)/.78)
      const pull=out-on
      crew.g.position.set(side*(1.64+.58*pull+.66*clear),0,z+.06)
      crew.body.rotation.x=.32+.19*pull-.24*clear
