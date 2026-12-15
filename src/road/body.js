@@ -196,5 +196,5 @@ export function touringCar(spec){
  bake(g)
  sculpt(spec,g,windows)
  const dash=interior(root,spec,v)
- return {root,wheels,dash,plate:endPanels.plate,hide:[windows],brake(on){endPanels.brake(on);stop.emissive.setHex(on?0xff1812:0x410001)}}
+ return {root,wheels,dash,plate:endPanels.plate,hide:[windows],brake(on,reversing){endPanels.brake(on,reversing);stop.emissive.setHex(on?0xff1812:0x410001)}}
 }

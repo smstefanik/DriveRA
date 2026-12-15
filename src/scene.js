@@ -186,7 +186,7 @@ function buildScene(renderer,free){
      }
      const frame=free?lotFrame(d,session.spec):sample(d.s,d.x)
      place(root,frame)
-     brake(rearLight(session,d))
+     brake(rearLight(session,d),d.reverse&&d.v>0)
      if(i)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
      else if(!free)root.rotateY(-chassisHeading(d))
      if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))

@@ -194,5 +194,5 @@ export function streetCar(spec,detail=true){
  box(cab,lamp,0,roof-.021,b+.065,.35,.024,.026)
  bake(g);bake(cab)
  sculpt(spec,g,cab)
- return {root,wheels,hide:[cab],brake(on){panels.brake(on);lamp.color.setHex(on?0xff3024:0x881420)}}
+ return {root,wheels,hide:[cab],brake(on,reversing){panels.brake(on,reversing);lamp.color.setHex(on?0xff3024:0x881420)}}
 }

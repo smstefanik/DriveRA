@@ -1,3 +1,4 @@
+import {rearLamps} from './lamps.js'
 import {paint} from '../graphics.js'
 import {steps,mix,sheet,sides} from '../passat/parts.js'
 import {finishEnds,layout} from './skins.js'
@@ -66,5 +67,5 @@ export function ends(g,spec,body,{edge,bow,section,detail=true,plate=wisconsinPl
      for(let j=0;j<=cols;j++)uv.setXY(i*(cols+1)+j,mix(1-margin/1254,margin/1254,j/cols),1-mix(start,end,t)/layout[id][3])
    })
  }
- return {plate,brake(on){m.emissive.setHex(on?0xff2424:0x420000)}}
+ return {plate,brake:rearLamps(m,id,0x420000)}
 }

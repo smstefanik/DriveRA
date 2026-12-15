@@ -181,5 +181,5 @@ export function passat(spec,detail=true){
  bake(g)
  sculpt(spec,g,windows)
  const dash=cabin(root,spec,detail,stop)
- return {root,wheels,hide:[windows],dash,plate:endPanels.plate,brake(on){endPanels.brake(on);stop.emissive.setHex(on?0xff1010:0x570105)}}
+ return {root,wheels,hide:[windows],dash,plate:endPanels.plate,brake(on,reversing){endPanels.brake(on,reversing);stop.emissive.setHex(on?0xff1010:0x570105)}}
 }

@@ -1,3 +1,4 @@
+import {rearLamps} from '../road/lamps.js'
 import * as T from 'three'
 import {bake,box,groundShadow,oval} from '../graphics.js'
 import {sides,steps,sheet,mix,group,line,finish,round,chrome,seal,black} from '../passat/parts.js'
@@ -224,14 +225,15 @@ export function atlas(spec,detail){
  const body=bodyPaint()
  const stop=finish('High stop lamp',0x880710,.26)
  const face=fasciaMaterial()
+ const lamps=rearLamps(face,spec.id,0x180000)
  groundShadow(root,spec)
  ends(g,face,body,detail)
  const wheels=flanks(root,g,spec,body,detail)
  greenhouse(g,windows,body,stop,detail)
  bake(g)
  const dash=detail?atlasInterior(root,spec,cabin):null
- return {root,wheels,dash,hide:[windows],brake(on){
-   face.emissive.setHex(on?0xff1006:0x180000)
+ return {root,wheels,dash,hide:[windows],brake(on,reversing){
+   lamps(on,reversing)
    stop.emissive.setHex(on?0xff1307:0x320000)
  }}
 }
