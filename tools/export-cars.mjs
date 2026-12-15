@@ -30,7 +30,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
    }
    root.remove(root.getObjectByName('Ground shadow'))
    root.traverse(node=>{
-     if(['Wisconsin Road America HURYDW','Wisconsin GETOCRZR','Wisconsin FOO'].includes(node.material?.map?.name)){
+     if(node.material?.map?.name===(spec.plate?'Wisconsin '+spec.plate:'Wisconsin Road America HURYDW')){
        window.plate=node.material.map.image.toDataURL('image/png').split(',')[1]
      }
      if(node.isMesh&&!node.geometry.index)node.geometry=mergeVertices(node.geometry,.00001)
