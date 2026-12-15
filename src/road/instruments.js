@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {paint,object,box,bake,rod} from '../graphics.js'
 import {finish,sides,group,round,line,disc,ring,chrome,alloy,seal,black,leather,decal} from '../passat/parts.js'
-import {badge,wood,blue,crownVinyl} from './trim.js'
+import {badge,wood,blue,crownVinyl,tempoVinyl} from './trim.js'
 import {gauges,steering} from '../passat/instruments.js'
 
 const pointer=new T.MeshBasicMaterial({color:0xff572a})
@@ -124,6 +124,7 @@ export function instruments(dash,id){
 }
 
 function sedanInstruments(dash,id){
+ const rim=id==='tempo'?tempoVinyl:leather
  const prizm=id==='prizm',central=prizm||id==='tempo',ink=prizm?'#ffefd4':central?'#c2f6db':'#eff4e6'
  const cluster=group(dash,'Analog instruments')
  cluster.position.set(0,-.266,-.754)
@@ -172,23 +173,23 @@ function sedanInstruments(dash,id){
  bake(cluster)
  const column=group(dash,'Column'),wheel=group(column,'Steering wheel')
  column.position.set(0,-.307,-.566);column.rotation.x=-.205
- ring(wheel,leather,0,0,0,.184,central?.015:.018)
+ ring(wheel,rim,0,0,0,.184,central?.015:.018)
  ring(wheel,seal,0,0,.009,.17,.0017)
  disc(column,black,0,-.023,-.089,.047,.125)
  for(const s of sides){
    rod(column,black,[0,0,-.089],[s*.206,.032,-.079],.009)
    round(column,black,s*.193,.031,-.079,.066,.024,.026,.01).rotation.z=s*.151
-   round(wheel,leather,s*.126,.002,0,.119,central?.059:.048,.042,.018).rotation.z=s*(central?.065:.173)
+   round(wheel,rim,s*.126,.002,0,.119,central?.059:.048,.042,.018).rotation.z=s*(central?.065:.173)
    if(central){
      round(wheel,black,s*.134,.001,.019,.048,.039,.009,.004)
-     for(const y of [-.009,.009])box(wheel,leather,s*.134,y,.024,.041,.014,.005)
+     for(const y of [-.009,.009])box(wheel,rim,s*.134,y,.024,.041,.014,.005)
    }else{
-     line(wheel,leather,[[s*.053,-.046,0],[s*.048,-.099,.002],[s*.026,-.173,0]],.02)
+     line(wheel,rim,[[s*.053,-.046,0],[s*.048,-.099,.002],[s*.026,-.173,0]],.02)
    }
  }
- round(wheel,leather,0,-.007,.01,central?.211:.181,central?.122:.137,.059,central?.015:.029)
+ round(wheel,rim,0,-.007,.01,central?.211:.181,central?.122:.137,.059,central?.015:.029)
  round(wheel,black,0,-.005,.04,central?.182:.166,central?.099:.111,.009,.004)
- round(wheel,leather,0,-.005,.044,central?.178:.162,central?.095:.107,.009,.004)
+ round(wheel,rim,0,-.005,.044,central?.178:.162,central?.095:.107,.009,.004)
  badge(wheel,id,0,0,.052,central?.036:.029)
  bake(wheel);bake(column)
  return {wheel,update(gear,mph,rpm){

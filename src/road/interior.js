@@ -4,19 +4,21 @@ import {driverEye} from '../vehicles.js'
 import {steps,sides,group,sheet,round,ring,line,disc,chrome,alloy,black,seal,leather,dashSkin,piano,decal,grain} from '../passat/parts.js'
 import {driverView,vents} from '../passat/cabin.js'
 import {instruments} from './instruments.js'
-import {wood,blue,crownVinyl} from './trim.js'
+import {wood,blue,crownVinyl,tempoVinyl} from './trim.js'
 
 const cloth=grain('Gray upholstery',0x72767b,.81)
+const tempoCloth=grain('Burgundy cloth',0x912b38,.86)
+const tempoDash=grain('Dark red dash pad',0x5c1822,.79)
 const graphite=grain('Graphite cloth',0x424854,.83)
 const velour=grain('Light gray velour',0xd3d0cb,.85)
 const crownDash=grain('Warm gray dash pad',0xaba9a3,.78)
 function seating(root,spec,v,eye){
  const {id,width}=spec,ford=id==='crown',van=id==='odyssey',element=id==='element'
  const low=id==='camry'||id==='prizm'||id==='tempo',coupe=id==='tempo'
- const interior=group(root,'Upholstery'),fabric=ford?velour:coupe?graphite:low||element||van?cloth:leather
+ const interior=group(root,'Upholstery'),fabric=ford?velour:coupe?tempoCloth:low||element||van?cloth:leather
  const w=width/2-.107,offset=eye.y-1.23
  const rows=low?[.205,id==='prizm'?.91:coupe?.957:1.026]:ford?[.206,1.136]:element?[.186,1.111]:van?[.011,.927,1.826]:[.191,1.097,1.91]
- box(interior,seal,0,.274,.274,w*2,.072,3.44)
+ box(interior,coupe?tempoDash:seal,0,.274,.274,w*2,.072,3.44)
  for(const [i,z] of rows.entries()){
    const y=offset+.466+(i?.026:0)
    const bench=ford||low&&i===1||i===2||i===1&&id==='atlas'
@@ -47,7 +49,7 @@ function seating(root,spec,v,eye){
      if(low){
        for(let j=-2;j<=2;j++){
          const xx=x+j*.057
-         line(interior,dashSkin,[[xx,y+.101,z-.122],[xx,y+.4,z-.071],[xx,y+.539,z-.053]],.0026)
+         line(interior,coupe?tempoDash:dashSkin,[[xx,y+.101,z-.122],[xx,y+.4,z-.071],[xx,y+.539,z-.053]],.0026)
        }
      }
      if((ford||coupe)&&i)continue
@@ -56,26 +58,26 @@ function seating(root,spec,v,eye){
    }
  }
  for(const s of sides){
-   round(interior,ford?crownVinyl:dashSkin,s*w,v.cowl-.322,.125,.096,.632,2.48,.046)
+   round(interior,ford?crownVinyl:coupe?tempoVinyl:dashSkin,s*w,v.cowl-.322,.125,.096,.632,2.48,.046)
    round(interior,fabric,s*(w-.036),v.cowl-.289,.108,.147,.098,1.914,.041)
    for(const z of coupe?[-.34]:[-.5,.715]){
-     round(interior,ford?wood:low?graphite:alloy,s*(w-.053),v.cowl-.099,z,.026,.054,.954,.01)
+     round(interior,ford?wood:coupe?tempoDash:low?graphite:alloy,s*(w-.053),v.cowl-.099,z,.026,.054,.954,.01)
      round(interior,seal,s*(w-.069),v.cowl-.151,z-.146,.027,.068,.221,.012)
      round(interior,chrome,s*(w-.089),v.cowl-.146,z-.146,.021,.024,.149,.01)
    }
  }
  if(low){
    const shelf=v.tail-.04
-   round(interior,dashSkin,0,shelf,1.323,1.287,.047,.43,.022)
+   round(interior,coupe?tempoCloth:dashSkin,0,shelf,1.323,1.287,.047,.43,.022)
    for(const s of sides)disc(interior,black,s*.465,shelf+.026,1.332,.083,.008).rotation.x=0
  }
  if(!ford&&!element){
-   round(interior,leather,0,.484+offset,.053,.243,.233,.52,.054)
-   round(interior,black,0,.481+offset,-.421,.254,.193,.524,.039)
+   round(interior,coupe?tempoVinyl:leather,0,.484+offset,.053,.243,.233,.52,.054)
+   round(interior,coupe?tempoDash:black,0,.481+offset,-.421,.254,.193,.524,.039)
    if(!van){
      round(interior,alloy,0,.586+offset,-.389,.173,.022,.206,.011)
      rod(interior,chrome,[0,.592+offset,-.377],[0,.699+offset,-.391],.018)
-     round(interior,leather,0,.711+offset,-.391,.072,.071,.092,.035)
+     round(interior,coupe?tempoVinyl:leather,0,.711+offset,-.391,.072,.071,.092,.035)
    }
  }
  bake(interior)
@@ -93,7 +95,7 @@ function centreStack(dash,id,center){
  g.position.set(center,-.322,-.64)
  if(id==='tempo'||id==='camry'||id==='prizm'){
    const tempo=id==='tempo'
-   round(g,tempo?graphite:dashSkin,0,-.108,0,.325,.359,.079,tempo?.012:.032)
+   round(g,tempo?tempoVinyl:dashSkin,0,-.108,0,.325,.359,.079,tempo?.012:.032)
    for(const s of sides){
      const x=s*.078
      round(g,seal,x,.006,.041,.137,.07,.017,.008)
@@ -179,7 +181,8 @@ export function interior(root,spec,v){
  dash.position.copy(eye)
  seating(root,spec,v,eye)
  const low=id==='tempo'||id==='camry'||id==='prizm'
- const upper=ford?crownDash:id==='tempo'?graphite:dashSkin,strip=low?graphite:ford?wood:element?blue:alloy
+ const upper=ford?crownDash:id==='tempo'?tempoDash:dashSkin
+ const strip=id==='tempo'?tempoVinyl:low?graphite:ford?wood:element?blue:alloy
  sheet(dash,upper,steps(44,t=>{
    const x=w*(t*2-1)+center
    const rise=.112*Math.exp(-((x/.241)**6))
@@ -205,7 +208,7 @@ export function interior(root,spec,v){
    const x=center+s*w*.43
    line(dash,seal,[[x-.238,-.273,-depth*.89],[x,-.269,-depth*.89],[x+.238,-.273,-depth*.89]],.006)
  }
- round(dash,ford?velour:seal,center,roof+.007,(header+v.b-eye.z)/2,w*v.roof*1.96,.034,v.b-v.a,.016)
+ round(dash,ford?velour:id==='tempo'?tempoCloth:seal,center,roof+.007,(header+v.b-eye.z)/2,w*v.roof*1.96,.034,v.b-v.a,.016)
  line(dash,upper,[[center-w*v.roof,roof,header],[center,roof+.018,header],[center+w*v.roof,roof,header]],.027)
  if(element)circularVent(dash,-.308,-.324,-.604)
  else if(low){
