@@ -1,5 +1,9 @@
+import {roadRival,formula} from './vehicles.js'
+import {streetCar,roadDash} from './street.js'
+import {pitCrew} from './crew.js'
+import {smooth} from './terrain.js'
 import * as T from 'three'
-import {drivingView} from './camera.js'
+import {drivingView,chassisHeading} from './camera.js'
 import {world} from './world.js'
 import {gear,revs} from './racing.js'
 import {buildCar,cockpitWheel} from './car.js'
@@ -9,12 +13,33 @@ export function createScene(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.08,5800)
  const sky=world(scene)
- const cars=[0xff7700,0xde1824,0x1c479f,0x00a98f,0xededf3,0x6f36c9,0x168ad1,0xd42439].map((c,i)=>buildCar(c,!i))
- for(let car of cars)scene.add(car.root)
- const player=cars[0],wheel=cockpitWheel()
- player.root.add(wheel.group)
+ const colors=[0xde1824,0x1c479f,0x00a98f,0xededf3,0x6f36c9,0x168ad1,0xd42439]
+ const players=new Map(),fields=new Map()
+ let cars=[],player,wheel,crew,active
+ function selectCar(spec){
+   if(active===spec)return
+   for(const car of cars)car.root.visible=false
+   if(crew)crew({flight:true})
+   active=spec
+   const street=spec!==formula
+   if(!players.has(spec)){
+     const car=street?streetCar(spec):buildCar(formula.color,true)
+     const dash=street?roadDash(car,spec):cockpitWheel()
+     if(!street)car.root.add(dash.group)
+     scene.add(car.root)
+     players.set(spec,{car,dash,team:pitCrew(scene,car)})
+   }
+   const entry=players.get(spec)
+   player=entry.car;wheel=entry.dash;crew=entry.team
+   if(!fields.has(street)){
+     const rivals=colors.map((color,i)=>street?streetCar({...roadRival(i),color}):buildCar(color))
+     rivals.forEach(car=>scene.add(car.root))
+     fields.set(street,rivals)
+   }
+   cars=[player,...fields.get(street)]
+ }
  // Hide sections well beyond the fog to save draw calls on long straights.
- const sections=scene.children.filter(child=>child.isGroup||child.isMesh&&!child.isInstancedMesh&&child!==sky).filter(child=>!child.userData.ground&&!cars.some(c=>c.root===child)).map(child=>{
+ const sections=scene.children.filter(child=>child.isGroup||child.isMesh&&!child.isInstancedMesh&&child!==sky).filter(child=>!child.userData.ground).map(child=>{
    const center=child.position.clone()
    if(child.isMesh){
      if(!child.geometry.boundingSphere)child.geometry.computeBoundingSphere()
@@ -22,6 +47,12 @@ export function createScene(canvas){
    }
    return {child,center}
  })
+ const sparks=new T.Group()
+ scene.add(sparks)
+ for(let i=0;i<24;i++){
+   const spark=new T.Mesh(new T.BoxGeometry(.033,.033,.19),new T.MeshBasicMaterial({color:i%3?0xffc14e:0xfffadb}))
+   sparks.add(spark)
+ }
  let w,h
  return (session,cockpit,dt)=>{
    if(w!==innerWidth||h!==innerHeight){
@@ -31,6 +62,8 @@ export function createScene(canvas){
    }
    const flying=!!session.flight
    if(flying){
+     if(crew)crew(session)
+     sparks.visible=false
      for(const car of cars)car.root.visible=false
      camera.position.copy(session.position)
      camera.rotation.set(session.pitch,session.yaw,0,'YXZ')
@@ -42,27 +75,57 @@ export function createScene(canvas){
      renderer.render(scene,camera)
      return
    }
+   selectCar(session.spec)
    scene.fog.density=.00245
    camera.near=cockpit?.08:.22
    const p=session.player
-   cars.forEach(({root,wheels},i)=>{
+   const seat=cockpit&&!session.service&&!p.crash
+   cars.forEach(({root,wheels,brake},i)=>{
      const d=i?session.bots[i-1]:p
      root.visible=!!d&&Math.abs(wrap(d.s-p.s+length/2)-length/2)<450
      if(!root.visible)return
      const frame=sample(d.s,d.x)
      place(root,frame)
-     if(i||!cockpit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
+     brake(d.braking)
+     if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))
+     else if(i||session.inPit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
+     else root.rotateY(-chassisHeading(d))
      root.rotateZ(-clamp(frame.k*d.v*d.v*.00062,-.055,.055))
      for(const t of wheels){
        t.rotation.order='YXZ'
-       t.rotation.x-=dt*d.v/.37
-       if(t.position.z<0)t.rotation.y=-d.steer*.2-frame.k*2.8
+       t.rotation.x-=dt*d.v/t.position.y
+       if(t.position.z<0)t.rotation.y=i||session.inPit?-frame.k*2.8:-d.steer*Math.min(.42,65*session.spec.base/Math.max(1,d.v*d.v))
      }
    })
-   wheel.group.visible=cockpit
+   crew(session)
+   sparks.visible=p.cooldown>1.02
+   if(sparks.visible){
+     place(sparks,sample(p.s,p.x))
+     const t=1.6-p.cooldown
+     sparks.children.forEach((m,j)=>{
+       m.position.set(p.impactSide*(.95-t*(j%7)),.23+t*(1+j%5)-5*t*t,t*(4+j*.47)+Math.sin(j))
+       m.rotation.x=.14*(j%5)-t
+       m.scale.setScalar(1-t/.59)
+     })
+   }
+   wheel.group.visible=seat
    if(cockpit)wheel.update(gear(p.v),Math.round(p.v*2.23694),revs(p.v),p.steer)
-   player.hide.forEach(m=>m.visible=!cockpit)
-   const {pos,aim,fov}=drivingView(session,cockpit,camera.aspect)
+   player.hide.forEach(m=>m.visible=!seat)
+   let {pos,aim,fov}=drivingView(session,seat,camera.aspect)
+   if(seat){
+     // Keep the eye attached to the rolling chassis while the horizon stays level.
+     const delta=player.root.localToWorld(wheel.eye.clone()).sub(pos)
+     pos.add(delta);aim.add(delta)
+   }
+   if(session.service){
+     const f=sample(p.s,p.x)
+     pos=f.p.clone().addScaledVector(f.right,-6.55).addScaledVector(f.dir,-3.85)
+     pos.y+=3.75
+     aim=f.p;aim.y+=.65
+     fov=Math.max(49,2*Math.atan(.56/camera.aspect)*180/Math.PI)
+   }else if(p.cooldown>1.2){
+     pos.y+=.12*(p.cooldown-1.2)*Math.sin(p.cooldown*78)
+   }
    camera.position.copy(pos)
    for(const section of sections)section.child.visible=section.center.distanceToSquared(pos)<660**2
    camera.lookAt(aim)

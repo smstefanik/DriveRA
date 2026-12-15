@@ -1,13 +1,13 @@
 # DriveRA development guide
 
-DriveRA is a local, single-player browser game set at Road America in Elkhart Lake, Wisconsin. The next proposed phase is a graphics overhaul. The playable baseline includes the lidar-derived lap profile and a fix for a building that crossed the approach to Turn 14. Nothing has been published.
+DriveRA is a local, single-player browser game set at Road America in Elkhart Lake, Wisconsin. The current build includes a garage menu, five-column race lights, the original engine audio, tire wear, collisions and animated service stops. Nothing has been published.
 
 ## What to preserve
 
-- Keep the driving approachable. The car follows the circuit heading, shifts automatically and has generous grip. Steering chooses a line and counters drift. Braking and steering should reward skill.
-- Keep unlimited time trials, three-lap races with seven AI opponents, assisted pit entry and exit, and car-free exploration. The pit lane is a drive-through with a 50 mph limiter.
+- Keep adjustable steering assistance and automatic gears for keyboard and touch. Reward braking before turn-in, tire management and clean racing. Use the full runoff to the barriers. Hard impacts trigger a spin and damage.
+- Keep unlimited time trials, three-lap races with seven AI opponents, assisted pit entry and exit, and car-free exploration. Allow requests at any time and manual entry after Turn 14. The pit lane has a 50 mph limiter and a 4.2-second tire and repair stop.
 - Support keyboard and mobile touch, switchable cockpit and chase cameras, and Free Flight with jumps to all 14 turns. Preserve the offline HTML build.
-- Prioritize recognizable terrain, sightlines, braking boards and landmarks. The player car is a modern, McLaren-inspired number 81. Oscar Piastri is the displayed driver name. The helmet is generic.
+- Prioritize recognizable terrain, sightlines, braking boards and landmarks. Garage offers the modern McLaren-inspired number 81 and seven road cars. The selected vehicle sets cockpit height, braking references, collision size and rival pace. Oscar Piastri is the displayed driver name. The helmet is generic.
 
 ## Run and verify
 
@@ -28,19 +28,19 @@ All module paths below are relative to [src](src/). The game uses JavaScript mod
 
 | Area | Entry points and responsibilities |
 | --- | --- |
-| Game loop | `game.js` handles menus, input, HUD, sound and animation frames. Driving updates use steps of at most 10 ms. Best lap and sound use `ra-best` and `ra-audio` in local storage. |
-| Simulation | `racing.js` owns the driving session, AI, timing and pit assist. `flight.js` owns independent movement and ground clearance. |
+| Game loop | `game.js` handles menus, input, HUD, sound and animation frames. Driving updates use steps of at most 10 ms. Storage keys are `ra-handling`, `ra-car`, `ra-audio`, `ra-best` for Formula and `ra-best-<id>` for road cars. |
+| Simulation | `racing.js` owns the driving session, AI, timing, grip and collisions. `pit.js` handles pit entry, docking and service. `crew.js` uses the service timer for crew movement and wheel changes. `flight.js` owns independent movement and ground clearance. |
 | Circuit | `course.js` builds the horizontal plan and minimap. `elevation.js` applies the profile before computing surface directions. `sample(s, offset)` takes metres along the lap and metres to the right. It returns position, forward and right vectors, and curvature. |
 | Scenery | `terrain.js` computes terrain, runoff widths, pit boundaries and tree locations. `world.js` renders the road, barriers, vegetation, sky and lighting. `facilities.js` places buildings, bridges, stands, crowds and pit equipment. |
-| Rendering | `scene.js` manages the renderer, visibility, cars and camera selection. `camera.js` follows 45% of the grade in cockpit and 32% in chase over a 36 m window. This lets the road rise in the frame. `car.js` builds the car and wheel. `graphics.js` provides shared mesh and texture helpers. |
+| Rendering | `scene.js` manages the renderer, visibility, cars and camera selection. `camera.js` follows 45% of the grade in cockpit and 32% in chase over a 36 m window. This lets the road rise in the frame. `car.js` builds the Formula car and wheel. `street.js` builds the road models and dashboard from `vehicles.js`. `graphics.js` provides shared mesh and texture helpers. |
 
-Edit `index.html`, `style.css`, assets and source modules. [bundle.js](bundle.js) uses esbuild to produce `drive.js` and embeds the script, styles, fonts and artwork into `DriveRA.html`. Commit both generated outputs with changes that affect them. New external assets need an offline packaging path and may need an update to the file allowlist in `server.js`.
+Edit `index.html`, `style.css`, assets and source modules. [bundle.js](bundle.js) uses esbuild to produce `drive.js` and embeds the script, styles, fonts and artwork into `DriveRA.html`. Commit both generated outputs with changes that affect them. New external assets need an offline packaging path and may need an update to the file allowlist in `server.js`. See [artwork notes](ART.md) for the garage render. Use `node tests/pit.mjs` and `node tests/audio.mjs` to check pit visuals and engine audio.
 
 ## Track data and known limits
 
 The horizontal plan and minimap derive from Will Pittenger’s circuit outline. The elevation comes from four USGS 3DEP one-metre lidar tiles sampled along the OpenStreetMap main loop through the Kink. See [sources, licenses and reproduction steps](README.md#circuit-and-credits).
 
-[The CSV](data/road-america-elevation.csv) contains 6,438 readings at roughly one-metre intervals. [The generator](tools/elevation.py) exports every other smoothed height to `src/road-heights.js`. The mapped centreline is about 6,438 m long. The game’s 4.048-mile plan is about 6,515 m. Distance offsets align the turns while preserving vertical scale. If the plan changes, recheck these offsets, sign positions and scenery.
+[The CSV](data/road-america-elevation.csv) contains 6,438 readings at roughly one-metre intervals. [The generator](tools/elevation.py) exports every other smoothed height to `src/road-heights.js`. The mapped centreline is about 6,438 m long. The game’s 4.048-mile plan is about 6,515 m. Distance offsets align the turns while preserving vertical scale. The same offsets align the aerial width estimates. Keep the line markings, curbs, pit entry, AI and grass detection tied to `lineOffset` and `roadEdge`. If the plan changes, recheck these offsets, sign positions and scenery.
 
 The profile estimates a 172 ft drop from the timing stripe to Kettle Bottoms and 175 ft of total relief. The circuit notes quote 160 ft. The game preserves the lidar values. Coverage predates the 2022 repave. Surrounding terrain and structures are modeled separately.
 

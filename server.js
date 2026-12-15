@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-const mime = {html:'text/html', js:'text/javascript', css:'text/css',png:'image/png',woff2:'font/woff2'}
+const mime = {html:'text/html', js:'text/javascript', css:'text/css',jpg:'image/jpeg',png:'image/png',woff2:'font/woff2'}
 createServer(async (req,res)=>{
   const file = req.url.split('?')[0].slice(1) || 'index.html'
   try {

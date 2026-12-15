@@ -1,17 +1,70 @@
+import {vehicles,formula} from './vehicles.js'
 import {createScene} from './scene.js'
-import {Session,gear,revs,format,target} from './racing.js'
+import {Session,gear,revs,format} from './racing.js'
 import {Flight} from './flight.js'
 import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
-import {beep,initSound,engine} from './sound.js'
+import {boxAt,serviceTime} from "./pit.js"
+import {beep,impact,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
 const panel=$('panel')
-let mode='race',sound=true,best=0,cockpit=false,render,session,phase='menu',count=0,last=0
+let mode='race',sound=true,best=0,cockpit=false,render,session,phase='menu',count=0,last=0,delay=0
 const held=new Set(),fingers=new Map()
 function clear(){held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
-try{best=Number(localStorage.getItem('ra-best'))||0;sound=localStorage.getItem('ra-audio')!=='off'}catch{}
+const assists={
+ easy:'Strong steering help smooths out turns and catches slides.',
+ normal:'Light cornering help. Steer through bends and brake before turning.',
+ hard:'No steering help. Unwind the wheel on exit and countersteer to catch slides.'
+}
+let difficulty='normal'
+let selected=formula,preview
+const bestKey=()=>selected===formula?'ra-best':'ra-best-'+selected.id
+try{
+ const level=localStorage.getItem('ra-handling')
+ if(Object.hasOwn(assists,level))difficulty=level
+ const saved=localStorage.getItem('ra-car')
+ selected=vehicles.find(car=>car.id===(saved==='escort'?'tempo':saved))||formula
+ sound=localStorage.getItem('ra-audio')!=='off'
+}catch{}
+function selectVehicle(spec){
+ selected=spec
+ best=0
+ try{best=Number(localStorage.getItem(bestKey()))||0}catch{}
+ $('menu').dataset.car=spec.id
+ $('modelYear').textContent=spec.year||'81'
+ $('driverName').textContent=spec.year?spec.name:'Oscar Piastri'
+ $('driverInfo').textContent=spec.year?spec.paint+' · '+spec.type:'McLaren Formula 1 Team'
+ refresh()
+}
+function showVehicle(spec){
+ preview=spec
+ $('carPreview').dataset.car=spec.id
+ $('carYear').textContent=spec.year||'No. 81'
+ $('carName').textContent=spec.name
+ $('carFinish').textContent=spec.paint+'  ·  '+spec.type
+ for(const button of $('carOptions').children)button.setAttribute('aria-pressed',button.dataset.id===spec.id)
+}
+for(const spec of vehicles){
+ const option=document.createElement('button')
+ option.dataset.id=spec.id
+ option.innerHTML='<i></i><span>'+spec.name+'</span><small>'+(spec.year||'#81')+'</small>'
+ option.firstElementChild.style.backgroundColor='#'+spec.color.toString(16).padStart(6,'0')
+ option.onclick=()=>showVehicle(spec)
+ $('carOptions').append(option)
+}
+$('garageBtn').onclick=()=>{
+ showVehicle(selected)
+ $('garage').showModal()
+ $('carOptions').querySelector('[aria-pressed=true]').focus()
+}
+$('closeGarage').onclick=()=>$('garage').close()
+$('chooseCar').onclick=()=>{
+ selectVehicle(preview)
+ save('ra-car',selected.id)
+ $('garage').close()
+}
 function save(k,v){try{localStorage.setItem(k,v)}catch{}}
 function refresh(){
  for(const k of ['race','trial','fly'])$(k).setAttribute('aria-pressed',mode===k)
@@ -39,12 +92,37 @@ function show(title,body,actions){
  panel.scrollTop=0
  refresh()
 }
+function handlingPicker(){
+ const group=document.createElement('fieldset')
+ group.id='handling'
+ group.innerHTML='<legend>Driving difficulty</legend><div></div><p aria-live="polite"></p>'
+ const row=group.querySelector('div')
+ function update(){
+   for(const button of row.children)button.setAttribute('aria-pressed',button.value===difficulty)
+   group.querySelector('p').textContent=assists[difficulty]
+ }
+ for(const level of Object.keys(assists)){
+   const button=document.createElement('button')
+   button.value=level
+   button.textContent=level[0].toUpperCase()+level.slice(1)
+   button.onclick=()=>{
+     difficulty=level
+     if(phase==='paused')session.difficulty=level
+     save('ra-handling',level)
+     update()
+   }
+   row.append(button)
+ }
+ update()
+ panel.querySelector('h2').after(group)
+}
 function controls(){
  show('Controls',[
   ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
- '<p>Use Pit before the split after Turn 14, then keep accelerating. The entry, 50 mph limiter and exit are assisted.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Steering assist follows the road. Tap to hold your line and brake when the red cue appears. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
+ '<p>Press B or tap Pit anytime to book the next stop. Or steer right into the marked lane after Turn 14. Keep accelerating. The crew guides you in, changes all four tires and repairs damage. Wait for the green board.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
+ handlingPicker()
 }
 function lapTime(){
  return session.player.s<0?0:session.time-session.lapStart
@@ -75,10 +153,11 @@ function start(){
        fly(0);last=performance.now()
        return
      }
-     session=new Session(mode==='race')
+     session=new Session(mode==='race',selected,difficulty)
      $('placeBox').hidden=!session.race
      $('dots').innerHTML=session.bots.map(()=>'<circle r="30"/>').join('')
-     count=3.2;phase='running'
+     delay=1+Math.random()*1.8
+     count=session.race?4.5+delay:3.2;phase='running'
      render(session,cockpit,0);updateHUD()
      $('menu').hidden=true;$('hud').hidden=false
      last=performance.now()
@@ -91,6 +170,7 @@ function start(){
 function pauseMenu(){
  show('Paused','<p>'+(session.race?'Race':'Time Trial')+' &nbsp; / &nbsp; Lap '+session.lap+' &nbsp; / &nbsp; '+format(lapTime())+'</p>',[
  ['Resume',resume,'start'],['Restart',start],['Controls',controls],['Sound',toggleSound,'sound'],['Main menu',menu]])
+ handlingPicker()
 }
 function pause(){
  if(phase!=='running')return
@@ -114,24 +194,42 @@ function updateHUD(){
  $('time').textContent=format(lapTime())
  $('record').textContent=(session.last?'Last '+format(session.last)+'  ':'')+(!session.race&&best?'Best '+format(best):'')
  $('speed').textContent=Math.round(p.v*2.23694)
- $('gear').textContent=gear(p.v)
- $('rpm').style.transform='scaleX('+revs(p.v)+')'
+ const engineSpeed=p.v*formula.top/selected.top
+ $('gear').textContent=gear(engineSpeed)
+ $('rpm').style.transform='scaleX('+revs(engineSpeed)+')'
  const direction=sample(t.s).k>0?'↱':'↰'
  let msg=direction+'  '+(t.name.startsWith('Turn ')?t.name:'T'+t.n+' · '+t.name)+(distance<length/2?'  /  '+Math.round(distance*3.28084)+' ft':'')
- const warn=p.v>target(p.s+12)+1||Math.abs(p.x)>6.65
- if(warn)msg=Math.abs(p.x)>6.65?'OFF TRACK':direction+'  BRAKE   /   T'+t.n
+ const warn=p.v>session.target(p.s+15)*(1-.09*p.wear)+1||!!p.surface||p.cooldown>0
+ if(warn)msg=p.surface?p.surface+'  /  LOW GRIP':direction+'  BRAKE   /   T'+t.n
+ if(p.cooldown>0)msg=p.crash?'SPIN  /  Recovering': 'Contact  /  '+Math.round(p.damage*100)+'% damage'
+ $('condition').textContent='Tires '+Math.round(100-p.wear*100)+'%'+(p.damage?'   DMG '+Math.round(p.damage*100)+'%':'')
+ $('condition').classList.toggle('worn',p.wear>.6||p.damage>.2)
  const d=pitDistance(p.s)
  const label=session.inPit?'In pit':session.pitRequested?'Pit ✓':'Pit'
  $('pit').textContent=label
- $('pit').setAttribute('aria-label',session.pitRequested?'Cancel pit request':'Request pit lane')
+ $('pit').setAttribute('aria-label',session.inPit?'In pit lane':session.pitRequested?'Cancel pit request':'Request pit lane')
  $('pit').setAttribute('aria-pressed',session.inPit||session.pitRequested)
  $('pit').disabled=session.inPit
- if(session.inPit)msg=d< -398?'Pit entry':d<348?'Pit lane  /  50 mph':'Pit exit  /  Merge'
- else if(!warn&&d>=-732&&d< -543)msg=session.pitRequested?'Pit entry requested':'Pit lane  /  B or tap Pit'
+ const service=session.service
+ if(session.inPit){
+   msg=d< -398?'Pit entry':d>348?'Pit exit  /  Merge':session.serviced?(d<boxAt+26?'GO  /  Fresh tires':'Pit lane  /  50 mph'):
+     service?'STOP  /  Hold': 'Box 81  /  '+Math.max(0,Math.round((boxAt-d)*3.28084))+' ft'
+ }else if(!warn&&session.pitRequested&&d< -480&&d> -900)msg='Pit booked  /  Next entry'
+ else if(!warn&&d>=-732&&d< -480)msg='Pit lane  /  B or tap Pit'
  $('hint').textContent=msg;$('hint').classList.toggle('warn',warn&&!session.inPit)
- $('center').textContent=count>0?Math.min(3,Math.ceil(count)):count>-.82?'GO!':session.flash&&session.time-session.lapStart<1.8?session.flash:''
+ $('service').hidden=!service
+ $('hud').classList.toggle('working',!!service)
+ if(service){
+   $('task').textContent=service<.6?'Jacks up':service<1.7?'Wheels off':service<3?'New tires':service<3.7?'Tightening':'Clear'
+   $('stopTime').textContent=service.toFixed(2)+' s'
+   $('service').querySelector('i').style.transform='scaleX('+service/serviceTime+')'
+ }
+ $('lights').hidden=!(session.race&&count>0)
+ if(!$('lights').hidden)Array.from($('lights').children).forEach((lamp,i)=>lamp.classList.toggle('on',count<=delay+4-i))
+ $('center').textContent=count>0?(session.race?'':Math.min(3,Math.ceil(count))):count>-.82?'GO!':session.flash&&session.time-session.lapStart<1.8?session.flash:''
  function dot(el,d){
-   const [x,y]=mapPosition(sample(d.s,d.x).p)
+   // The race map shows lap progress. Only Free Flight needs lateral position.
+   const [x,y]=mapPoint(d.s)
    el.setAttribute('cx',x);el.setAttribute('cy',y)
  }
  dot($('me'),p);session.bots.forEach((d,i)=>dot($('dots').children[i],d))
@@ -144,7 +242,9 @@ function loop(now){
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
  const input={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')}
  const prev=count;count-=dt
- if(sound&&prev>0&&Math.ceil(prev)!==Math.ceil(count))beep(count<=0)
+ const tick=v=>session.race?Math.max(0,Math.ceil(v-delay)):Math.ceil(v)
+ if(sound&&prev>0&&(count<=0||tick(prev)!==tick(count)))beep(count<=0)
+ const oldHit=session.player.cooldown,stops=session.stops
  const laps=session.lap
  let remaining=Math.min(dt,-count)
  while(remaining>0){
@@ -154,14 +254,16 @@ function loop(now){
  }
  if(session.lap>laps&&!session.race){
    const pb=!best||session.last<best
-   if(pb){best=session.last;save('ra-best',best)}
+   if(pb){best=session.last;save(bestKey(),best)}
    session.flash=pb?'New best!':'Lap '+laps+' complete'
  }
- engine(session.player.v,input.gas,sound)
+ if(sound&&session.player.cooldown>oldHit)impact()
+ if(sound&&session.stops>stops)beep(true)
+ engine(session.player.v*formula.top/selected.top,input.gas&&!input.brake&&!session.service&&!session.player.crash,sound)
  updateHUD();render(session,cockpit,dt)
  if(session.ended)finish()
 }
-$('path').setAttribute('d','M'+Array.from({length:420},(_,i)=>mapPoint(i*length/420)).join('L')+'Z')
+$('track').setAttribute('d','M'+Array.from({length:1300},(_,i)=>mapPoint(i*length/1300)).join('L')+'Z')
 $('start').onclick=start
 $('controls').onclick=controls
 $('cam').onclick=camera
@@ -172,6 +274,7 @@ if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound'))resume();else if(phase!=='finished')closePanel()}
 window.addEventListener('keydown',e=>{
+ if($('garage').open)return
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey)return
  if(phase==='flying'){
    if(e.code==='Escape')return menu()
@@ -248,4 +351,4 @@ function fly(dt){
  $('altitude').textContent=Math.round(session.altitude*3.28084)+' ft AGL'
  render(session,false,dt)
 }
-refresh();requestAnimationFrame(loop)
+selectVehicle(selected);requestAnimationFrame(loop)

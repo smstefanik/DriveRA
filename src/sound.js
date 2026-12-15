@@ -1,5 +1,5 @@
 import {gear,revs} from './racing.js'
-let ctx,gain,tones
+let ctx,gain,tones,noise
 export function initSound(){
  if(!window.AudioContext)return
  if(!ctx){
@@ -9,8 +9,21 @@ export function initSound(){
    tones=['sawtooth','triangle','sine'].map(type=>{
      const o=ctx.createOscillator();o.type=type;o.connect(filter);o.start();return o
    })
+   noise=ctx.createBuffer(1,ctx.sampleRate*.45,ctx.sampleRate)
+   const samples=noise.getChannelData(0)
+   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
  }
  ctx.resume().catch(()=>{})
+}
+export function impact(){
+ if(!ctx)return
+ const hit=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter()
+ hit.buffer=noise;f.type='lowpass'
+ f.frequency.setValueAtTime(2300,ctx.currentTime)
+ f.frequency.exponentialRampToValueAtTime(95,ctx.currentTime+.35)
+ g.gain.setValueAtTime(.38,ctx.currentTime)
+ g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.41)
+ hit.connect(f);f.connect(g);g.connect(ctx.destination);hit.start()
 }
 export function beep(high){
  if(!ctx)return

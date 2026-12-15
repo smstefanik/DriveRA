@@ -1,14 +1,19 @@
-import {pitCenter,pitDistance,smooth,margin} from './terrain.js'
-import {length,wrap,clamp,sample,lerp} from './course.js'
+import {formula,roadRival} from './vehicles.js'
+import {enterPit,pitStep} from './pit.js'
+import {pitDistance,isGravel,margin} from './terrain.js'
+import {length,wrap,clamp,sample,gridOffset,roadEdge} from './course.js'
 const n=1800,step=length/n
 // Local speed references from apex radius. Propagate braking distances
 // backwards so the drivers prepare for changes in curvature before turn-in.
-const limits=Array.from({length:n},(_,i)=>{
- const curve=Math.abs(sample(i*step).k)
- return Math.min(91,Math.sqrt(54/(curve+.0001)))
-})
-for(let i=n*2-1;i>=0;i--)limits[i%n]=Math.min(limits[i%n],Math.sqrt(limits[(i+1)%n]**2+step*44))
-export const target=s=>limits[Math.floor(wrap(s)/step)%n]
+function speedProfile(maxSpeed,grip,braking){
+ const limits=Array.from({length:n},(_,i)=>{
+   const curve=Math.abs(sample(i*step).k)
+   return Math.min(maxSpeed,Math.sqrt(grip/(curve+.0001)))
+ })
+ for(let i=n*2-1;i>=0;i--)limits[i%n]=Math.min(limits[i%n],Math.sqrt(limits[(i+1)%n]**2+step*2*braking))
+ return s=>limits[Math.floor(wrap(s)/step)%n]
+}
+export const target=speedProfile(91,54,22)
 export const gear=v=>1+[22,32,43,53,63,74,84].filter(x=>v>x).length
 export function revs(v){
  const g=gear(v)
@@ -19,14 +24,86 @@ export function format(t){
  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
 }
 function driver(s,x,pace){
- return {s,x,pace,v:0,side:0,steer:0,finish:0}
+ return {s,x,pace,v:0,side:0,slip:0,steer:0,finish:0,braking:false,wear:0,damage:0,crash:0,cooldown:0,surface:''}
 }
+function contact(p,side,severity){
+ if(p.cooldown>0)return
+ p.impactSide=side
+ p.cooldown=1.6
+ p.damage=clamp(p.damage+severity*.27,0,1)
+ p.wear=clamp(p.wear+severity*.07,0,1)
+ p.v*=1-.66*severity
+ p.side=-side*Math.min(p.v*.65,3+severity*6)
+ p.slip=0
+ p.crash=severity>.55?1.35:0
+}
+
+const handling={
+ easy:{follow:.9,stability:5,slide:.23},
+ normal:{follow:.6,stability:4.5,slide:.65},
+ hard:{follow:0,stability:0,slide:1}
+}
+
+function surfaceGrip(p,spec){
+ const abs=Math.abs(p.x),edgeX=roadEdge(p.s)
+ // Blend the contact patches over the car's width, including the gravel lip.
+ const coverage=start=>clamp(.5+(abs-start)/spec.width,0,1)
+ const loose=coverage(edgeX)
+ const gravel=loose&&isGravel(wrap(p.s),Math.sign(p.x))?coverage(11):0
+ p.surface=gravel>.5?'Gravel':loose>.5?'Grass':''
+ return {loose,gravel,grip:1-.48*loose-.18*gravel}
+}
+
+function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
+ const {loose,gravel}=surface
+ const traction=(1-.19*p.wear)*surface.grip
+ const road=spec!==formula,v=p.v
+ const grip=(road?12*spec.grip+.0009*v*v:31+.009*v*v)*traction
+ // Track-relative velocity. Subtract the rotation of the road from the
+ // actual change in travel direction. With no assist a straight wheel
+ // keeps the world heading through a bend.
+ const load=k*v*v*Math.cos(angle)/clamp(1-p.x*k,.75,1.35)
+ const lock=Math.min(v*v*.42/spec.base,road?15:assist.follow?37+.004*v*v:40+.009*v*v)
+ const help=assist.follow*load-assist.stability*p.side
+ const demand=clamp(p.steer*lock+help,-lock,lock)
+ // Front saturation widens the line. Braking unloads the rear axle,
+ // allowing the body to rotate past the velocity vector until caught.
+ const front=grip*(brake?.84:gas?.93:1)
+ const rear=grip*(brake?.58:gas?.89:1)
+ const turn=clamp(demand,-front,front)
+ const imbalance=Math.sign(turn)*Math.max(0,Math.abs(turn)-rear)
+ const rotation=imbalance/Math.max(v,6)*assist.slide
+ const counter=p.steer*p.slip<0?Math.abs(p.steer):0
+ p.slip=clamp(p.slip+dt*(rotation-(1.7+counter*7+assist.stability)*p.slip),-.38,.38)
+ const lateral=clamp(turn+v*p.slip*1.8,-grip,grip)
+ const excess=Math.max(0,Math.abs(demand)-front)
+ const drag=(loose*.35+gravel*.48)*Math.max(0,v-4)
+ p.v=Math.max(0,v-dt*(drag+excess*.09+Math.abs(p.slip)*v*.35))
+ const travel=clamp(angle+(lateral-load)*dt/Math.max(v,1),-1.24,1.24)
+ p.side=p.v*Math.sin(travel)
+ p.x+=p.side*dt
+ p.wear=Math.min(1,p.wear+p.v*dt/length*(.115+.003*Math.abs(lateral)+.014*excess+loose*.47))
+ // Follow the actual runoff boundary, including the grass and gravel traps.
+ const side=Math.sign(p.x)
+ const edge=margin(p.s,side)-spec.width/2-.12
+ if(Math.abs(p.x)>edge){
+   const severity=clamp((Math.abs(p.side)+p.v*.23)/22,.09,1)
+   contact(p,side,severity)
+   p.x=side*(edge-.08)
+   if(p.side*side>0)p.side=0
+ }
+}
+
 export class Session {
- constructor(race){
+ constructor(race,spec=formula,difficulty='normal'){
+   this.difficulty=difficulty
+   this.spec=spec
+   this.target=spec===formula?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
    this.race=race
    this.pitRequested=false;this.inPit=false
-   this.player=driver(race?-64:0,race?2.9:0,1)
-   this.bots=race?Array.from({length:7},(_,i)=>driver(-(i+1)*8,i%2?2.9:-2.9,.962-i*.024)):[]
+   this.service=0;this.serviced=false;this.stops=0
+   this.player=driver(race?-64:0,race?gridOffset:0,1)
+   this.bots=race?Array.from({length:7},(_,i)=>driver(-(i+1)*8,i%2?gridOffset:-gridOffset,.962-i*.024)):[]
    this.time=0;this.splits=[];this.lapStart=0;this.last=0;this.flash=''
  }
  togglePit(){
@@ -38,55 +115,43 @@ export class Session {
  update(dt,input){
    if(this.ended)return
    this.time+=dt
-   const p=this.player,prev=p.s
-   const {k,dir}=sample(p.s+Math.min(9,p.v*.15))
+   const p=this.player,prev=p.s,spec=this.spec,road=spec!==formula
+   const {k,dir}=sample(p.s)
    const gas=input.gas&&!input.brake
    const d=pitDistance(p.s)
-   if(this.pitRequested&&d>=-629&&d< -543){
-     this.inPit=true;this.pitRequested=false
-     this.entryX=p.x;this.entryAt=d;this.pitShift=0
-   }
-   const grass=!this.inPit&&Math.abs(p.x)>6.65
-   const accel=gas?16-.00146*p.v*p.v:input.brake?-30:-3.7-p.v*.035
-   p.v=clamp(p.v+(accel-dir.y*10-(grass?Math.max(0,p.v-7)*2.1:0))*dt,0,93)
-   p.steer+=(input.steer-p.steer)*(1-Math.exp(-dt*12))
-   const grip=clamp(p.v/18,0,1)
-   const corner=k*p.v*p.v
-   // Steering assist follows the road heading. The player chooses a line,
-   // counteracts lateral drift and must shed speed beyond the grip limit.
-   const drift=Math.sign(corner)*(.091*Math.abs(corner)+Math.max(0,Math.abs(corner)-57)*.28)
-   const desired=clamp((p.steer*8.5-p.x*.26)*grip-drift,-18,18)
-   p.side+=(desired-p.side)*(1-Math.exp(-dt*8))
-   p.x+=p.side*dt
+   p.cooldown=Math.max(0,p.cooldown-dt)
+   p.crash=Math.max(0,p.crash-dt)
+   enterPit(this,d)
+   p.braking=!!input.brake
+   const surface=this.inPit?{grip:1}:surfaceGrip(p,spec)
+   const angle=Math.asin(clamp(p.side/Math.max(p.v,.1),-.95,.95))
+   const power=(.65+.35*surface.grip)*spec.power*(1-.79*(p.v/spec.top)**2)*(1-.32*p.damage)
+   const decel=surface.grip*(road?13*spec.braking:30+5*p.v/93)*(1-.22*p.wear)
+   const accel=p.crash?-12:gas?power:input.brake?-decel:road?-1.15-p.v*.02:-3.7-p.v*.035
+   p.v=clamp(p.v+(accel-dir.y*10)*dt,0,spec.top*(1-.195*p.damage))
+   p.steer+=((p.crash?0:input.steer)-p.steer)*(1-Math.exp(-dt*9))
    if(this.inPit){
-     // Guide the split and merge, leaving the pedals and in-lane steering live.
-     const limit=22.352
-     if(d<348)p.v=Math.min(p.v,Math.sqrt(limit**2+Math.max(0,-398-d)*46))
-     const move=smooth((d-this.entryAt)/(-523-this.entryAt))
-     this.pitShift=clamp(this.pitShift+p.steer*dt*Math.min(4,p.v*.24),-3.4,2.95)
-     const old=p.x
-     p.x=lerp(this.entryX,pitCenter(d),move)+this.pitShift*smooth((d+399)/46)*smooth((355-d)/46)
-     p.side=(p.x-old)/dt
-     if(d>=533)this.inPit=false
-   }else{
-     const edge=margin(p.s,Math.sign(p.x))-1.2
-     const limit=Math.min(edge,10.66)
-     if(Math.abs(p.x)>limit){
-       p.v*=.54;p.x=Math.sign(p.x)*(limit-1.05);p.side=-Math.sign(p.x)*3
-     }
-   }
-   p.s+=p.v*dt*clamp(1+p.x*k*.6,.8,1.09)
+     p.surface=''
+     p.slip=0
+     pitStep(this,d,dt)
+   }else drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle)
+   const forward=this.inPit?p.v:Math.sqrt(Math.max(0,p.v*p.v-p.side*p.side))
+   p.s+=forward*dt/clamp(1-p.x*k,.75,1.35)
    for(const [i,b] of this.bots.entries()){
      const gap=b.s-p.s
      const pace=b.pace+clamp(-gap*.00011,-.045,.055)
-     const max=target(b.s)*pace
-     b.v+=clamp(max-b.v,-26*dt,(14.1-i*.26-.0012*b.v*b.v)*dt)
+     const max=this.target(b.s)*pace
+     b.braking=b.v>max+.1
+     const thrust=road?spec.power*(.91-i*.014-.72*(b.v/spec.top)**2):14.1-i*.26-.0012*b.v*b.v
+     b.v+=clamp(max-b.v,-(road?12*spec.braking:26)*dt,thrust*dt)
+     const rival=road?roadRival(i):formula
+     const bound=roadEdge(b.s)-rival.width/2-.07
      let aim=(i%2?2.25:-2.25)+Math.sin(b.s*.01+i*1.1)*.93
      for(const other of [p,...this.bots]){
        if(other===b)continue
        const distance=other.s-b.s
        if(distance>0&&distance<19&&Math.abs(other.x-b.x)<2.42){
-         aim=clamp(other.x+(b.x>=other.x?3:-3),-4.8,4.8)
+         aim=clamp(other.x+(b.x>=other.x?3:-3),-bound,bound)
          if(distance<6)b.v=Math.min(b.v,other.v)
        }
      }
@@ -94,16 +159,18 @@ export class Session {
      b.s+=b.v*dt
      if(b.s>=3*length&&!b.finish)b.finish=this.time-(b.s-3*length)/b.v
      const dx=p.x-b.x,ds=wrap(p.s-b.s+length/2)-length/2
-     if(!(this.inPit&&d>=-530&&d<=512)&&Math.abs(dx)<2.08&&Math.abs(ds)<5.14){
+     const clearance=(spec.width+rival.width)/2+.04
+     if(!(this.inPit&&d>=-530&&d<=512)&&Math.abs(dx)<clearance-.02&&Math.abs(ds)<(spec.length+rival.length)/2-.16){
        const side=dx<0?-1:1
-       b.x=clamp(b.x-side*(2.1-Math.abs(dx)),-5.1,5.1)
-       p.x=b.x+side*2.1
+       if(!this.inPit&&Math.abs(p.v-b.v)>10)contact(p,-side,Math.min(1,Math.abs(p.v-b.v)/34))
+       b.x=clamp(b.x-side*(clearance-Math.abs(dx)),-bound,bound)
+       p.x=b.x+side*clearance
        if(ds<0&&p.v>b.v)p.v=Math.max(b.v,p.v-4)
      }
    }
-   if(prev<0&&p.s>=0)this.lapStart=this.time-p.s/p.v
+   if(prev<0&&p.s>=0)this.lapStart=this.time-dt*p.s/(p.s-prev)
    if(p.s>=this.lap*length){
-     const crossing=this.time-(p.s-this.lap*length)/p.v
+     const crossing=this.time-dt*(p.s-this.lap*length)/(p.s-prev)
      this.last=crossing-this.lapStart
      this.splits.push(this.last);this.lapStart=crossing
      if(this.race&&this.splits.length===3)p.finish=crossing

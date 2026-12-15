@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {sample,length,turns,wrap,clamp} from './course.js'
-import {landscape,groundAt,margin,pitDistance,pitBarrier,pitOuter,pitApron} from './terrain.js'
+import {sample,length,turns,wrap,clamp,lineOffset,roadEdge,gridOffset} from './course.js'
+import {isGravel,pitWall,landscape,groundAt,margin,pitDistance,pitBarrier,pitOuter,pitApron} from './terrain.js'
 import {facilities} from './facilities.js'
 import {object,paint,box,sign,bake,place,random} from './graphics.js'
 
@@ -144,19 +144,21 @@ function track(scene){
      }
      const d=pitDistance(s),lane=pitApron(d),wallOn=pitBarrier(d)
      const color=i%4<2?red:yellow
-     strip(road,-6.55,0,6.55,0)
+     const r=roadEdge(s),r2=roadEdge(s+ds)
+     const line=lineOffset(s),line2=lineOffset(s+ds)
+     strip(road,-r,0,r,0,12,1,-r2,r2)
      if(lane){
        const w=pitOuter(d),v=pitOuter(d+ds)
-       strip(road,6.53,.002,w,.002,12,1,6.53,v)
+       strip(road,r-.02,.002,w,.002,12,1,r2-.02,v)
        strip(white,w-.26,.025,w-.08,.025,12,1,v-.26,v-.08)
        if(d> -451&&d< -397){
-         const apex=7+Math.min(3.5,(d+451)*.06)
-         strip(grass,6.58,.018,apex,.018,12,1,6.58,apex+ds*.06)
+         const apex=pitWall-.6+Math.min(3.5,(d+451)*.06)
+         strip(grass,r,.018,apex,.018,12,1,r2,apex+ds*.06)
        }
        if(wallOn){
-         strip(wall,7.6,0,7.6,1.05)
-         strip(wall,8.04,0,8.04,1.05)
-         strip(white,7.6,1.05,8.04,1.05)
+         strip(wall,pitWall,0,pitWall,1.05)
+         strip(wall,pitWall+.44,0,pitWall+.44,1.05)
+         strip(white,pitWall,1.05,pitWall+.44,1.05)
          strip(white,9,.027,9.14,.027)
          strip(white,16,.025,16.16,.025)
          if(d>-210&&d<275&&i%6===0){
@@ -171,17 +173,14 @@ function track(scene){
 
        const curb=side*a.k>.004||sample(s-64).k*side<-.007&&Math.abs(a.k)<.006
 
-       strip(side>0&&lane&&!wallOn?yellow:white,6.18*side,.022,6.37*side,.022)
-       if(curb)strip(color,side*6.38,.044,side*7.51,.09)
+       strip(side>0&&lane&&!wallOn?yellow:white,(line-.09)*side,.022,(line+.09)*side,.022,12,1,(line2-.09)*side,(line2+.09)*side)
+       if(curb&&!(lane&&side>0))strip(color,side*r,.044,side*(r+.92),.09,12,1,side*r2,side*(r2+.92))
        const verge=lane&&side>0
        const w=margin(s,side),v=margin(s+ds,side)
-       const x=side*(verge?pitOuter(d):6.54),x2=side*(verge?pitOuter(d+ds):6.54)
+       const x=side*(verge?pitOuter(d):r-.01),x2=side*(verge?pitOuter(d+ds):r2-.01)
        const edge=side*(verge?Math.max(w,pitOuter(d)+.26):w)
        const end=side*(verge?Math.max(v,pitOuter(d+ds)+.26):v)
-       const gravel=!verge&&[
-         [645,810,-1],[1115,1243,-1],[2298,2416,1],[2614,2724,1],[2890,3000,-1],
-         [3260,3371,1],[3500,3912,-1],[5140,5260,-1],[5794,5930,-1]
-       ].some(([from,to,dir])=>dir===side&&s>=from&&s<to)
+       const gravel=!verge&&isGravel(s,side)
        if(gravel){
          strip(road,x,-.009,side*11,-.01,12,1,x2,side*11)
          strip(sand,side*11,-.01,edge,0,12,1,side*11,end)
@@ -254,13 +253,14 @@ export function world(scene){
    sign(g,'T'+t.n,'white','#006345',-Math.sign(sample(t.s).k)*9.6,1.42,0,2.12,1.16)
  }
  // Grid boxes and timing stripe.
- const start=station(0)
- for(let j=0;j<3;j++)for(let i=0;i<32;i++)
-   box(start,(j+i)%2?0xffffff:0x18191a,-6.2+.4*i,.019,.4*j,.4,.019,.4)
+ const start=station(0),tile=lineOffset(0)/12
+ for(let j=0;j<3;j++)for(let i=0;i<24;i++)
+   box(start,(j+i)%2?0xffffff:0x18191a,(i-11.5)*tile,.019,tile*j,tile,.019,tile)
  for(let i=1;i<=18;i++){
-   let x=i%2?-2.9:2.9
-   box(start,0xffffff,x,.023,i*8-2.9,3,.02,.14)
-   for(const side of [-1,1])box(start,0xffffff,x+1.44*side,.023,i*8-2.24,.12,.02,1.23)
+   const x=i%2?-gridOffset:gridOffset,slot=station(-i*8)
+   box(slot,0xffffff,x,.023,-2.9,3,.02,.14)
+   for(const side of [-1,1])box(slot,0xffffff,x+1.44*side,.023,-2.24,.12,.02,1.23)
+   bake(slot)
  }
  bake(start)
  return sky

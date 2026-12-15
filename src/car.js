@@ -2,7 +2,11 @@ import * as T from 'three'
 import {paint,object,box,oval,rod,sign,mat,bake} from './graphics.js'
 const black=0x10131a,carbon=0x252833,edge=0x414650
 const rubber=new T.MeshStandardMaterial({color:0x18191c,roughness:.84})
-const red=new T.MeshBasicMaterial({color:0xff1f04})
+const glow=paint(64,64,c=>{
+ const ramp=c.createRadialGradient(32,32,0,32,32,32)
+ ramp.addColorStop(0,'#fff');ramp.addColorStop(.24,'#ff3018bf');ramp.addColorStop(1,'#ff000000')
+ c.fillStyle=ramp;c.fillRect(0,0,64,64)
+})
 const shade=new T.MeshBasicMaterial({map:paint(128,256,(c,w,h)=>{
  c.fillStyle='black';c.filter='blur(6px)';c.fillRect(15,22,98,212)
 }),transparent:true,opacity:.68,depthWrite:false})
@@ -76,7 +80,15 @@ export function buildCar(color,player=false){
  }
  box(g,black,0,.17,2,1.29,.08,.69)
  box(g,black,0,.31,2.2,.235,.34,.23)
- box(g,red,0,.32,2.322,.109,.18,.018)
+ const red=new T.MeshBasicMaterial({color:0x4b0604})
+ const lamps=new T.Group();root.add(lamps)
+ for(const side of [-1,0,1]){
+   const light=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+   light.position.set(side*.551,side?.826:.32,side?2.58:2.36)
+   light.scale.set(side?.32:.64,.68,1);lamps.add(light)
+ }
+ lamps.visible=false
+ box(g,red,0,.32,2.322,.125,.195,.018)
  for(const s of [-1,1])box(g,red,s*.551,.826,2.553,.026,.264,.01)
  rod(g,edge,[0,.53,1.81],[0,.53,2.32],.076)
  rod(g,black,[0,.53,2.28],[0,.53,2.329],.054)
@@ -107,7 +119,7 @@ export function buildCar(color,player=false){
    }
  }
  bake(g);bake(halo)
- return {root,wheels,hide}
+ return {root,wheels,hide,brake(on){lamps.visible=on;red.color.setHex(on?0xff1b06:0x4b0604)}}
 }
 
 // A short-travel wheel with an LCD and shift lights, visible from the seat.
@@ -119,13 +131,24 @@ export function cockpitWheel(){
    box(group,carbon,s*.147,.004,.022,.067,.155,.026)
    for(let i=0;i<3;i++){
      const color=(s===1?[0x29e1d0,0xd50c14,0xffec18]:[0x2469ed,0xff8200,0x64dd53])[i]
-     rod(group,color,[s*.15,.057-.049*i,.031],[s*.15,.057-.049*i,.045],.015)
+     const y=.057-.049*i
+     rod(group,black,[s*.15,y,.034],[s*.15,y,.042],.019)
+     object(group,new T.TorusGeometry(.015,.002,6,24),mat(0x858993),s*.15,y,.042)
+     oval(group,color,s*.15,y,.043,.013,.013,.006)
+     sign(group,(s===1?['N','P','R']:['D','+','−'])[i],'#fff','transparent',s*.15,y,.05,.016,.014)
    }
  }
+ for(const x of [-.086,0,.086]){
+   rod(group,edge,[x,-.078,.021],[x,-.078,.033],.022)
+   rod(group,black,[x,-.078,.033],[x,-.078,.046],.017)
+   box(group,0xff8b12,x,-.069,.047,.004,.012,.003)
+ }
+ box(group,edge,0,.002,.022,.235,.122,.005)
+ bake(group)
  const tex=paint(512,256,()=>{})
  const c=tex.image.getContext('2d')
  object(group,new T.PlaneGeometry(.228,.115),new T.MeshBasicMaterial({map:tex}),0,.002,.026)
- group.position.set(0,.827,-.47)
+ group.position.set(0,.854,-.49)
  group.rotation.x=-.27
  let prev=''
  function update(gear,mph,revs,steer){
@@ -145,5 +168,5 @@ export function cockpitWheel(){
    c.fillStyle='#fefeff';c.font='bold 68px Arial';c.fillText(mph,88,179);c.fillText('81',418,179)
    tex.needsUpdate=true
  }
- return {group,update}
+ return {group,eye:new T.Vector3(0,1.098,-.035),update}
 }

@@ -3,7 +3,7 @@ import {mappedLength,heightMM} from './road-heights.js'
 // Source chainage is measured on the mapped centreline. The game's smoothed
 // plan is longer. Blend the distance offsets on the flatter stretches so
 // the steepest climbs keep their measured run as well as their rise.
-export function applyElevation(plan,turns,length){
+export function distanceMapper(turns,length){
  const at=n=>turns[n-1].s
  const stations=[
    [0,0],[at(1),660],[at(3),1107],[at(5),2300],
@@ -11,15 +11,20 @@ export function applyElevation(plan,turns,length){
    [at(11),4262],[at(12),5098],[at(14),5743],
    [length-520,mappedLength-520],[length,mappedLength]
  ]
- const count=heightMM.length
- const bottom=Math.min(...heightMM)
- let segment=1
- plan.forEach((p,i)=>{
-   const s=i*length/plan.length
+ return s=>{
+   let segment=1
    while(s>stations[segment][0])segment++
    const [a,u]=stations[segment-1],[b,v]=stations[segment]
    const t=(s-a)/(b-a),blend=t*t*(3-2*t)
-   const distance=s+(u-a)*(1-blend)+(v-b)*blend
+   return s+(u-a)*(1-blend)+(v-b)*blend
+ }
+}
+
+export function applyElevation(plan,sourceDistance,length){
+ const count=heightMM.length
+ const bottom=Math.min(...heightMM)
+ plan.forEach((p,i)=>{
+   const distance=sourceDistance(i*length/plan.length)
    // Periodic cubic B-spline on the ~2 m samples. Translate the low point
    // to world zero without rescaling the lidar elevations.
    const x=distance*count/mappedLength,j=Math.floor(x),f=x-j

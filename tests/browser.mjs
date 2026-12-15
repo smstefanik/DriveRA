@@ -14,6 +14,12 @@ try{
  const screenshot=async name=>page.screenshot({path:'/tmp/ra-'+name+'.jpg',quality:85})
  await page.goto(pathToFileURL('DriveRA.html').href)
  await page.tap('#controls')
+ const active=page.locator('#handling [aria-pressed=true]')
+ assert.equal(await active.textContent(),'Normal')
+ await page.tap('#handling [value=hard]')
+ await page.reload()
+ await page.tap('#controls')
+ assert.equal(await active.textContent(),'Hard')
  await page.getByText('Back',{exact:true}).tap()
  await page.tap('#fly')
  await screenshot('phone-menu')
@@ -44,13 +50,19 @@ try{
  await touch('touchEnd',[])
  await page.tap('#cam')
  await page.tap('#pauseBtn')
+ assert.equal(await active.textContent(),'Hard')
+ await page.tap('#handling [value=easy]')
  await page.getByText('Restart',{exact:true}).tap()
  await page.waitForFunction(()=>document.getElementById('center').textContent==='3')
  await page.tap('#pauseBtn')
+ assert.equal(await active.textContent(),'Easy')
  await page.getByText('Main menu').tap()
  await page.tap('#race')
  await page.tap('#start')
  await page.waitForSelector('#hud')
+ await page.waitForFunction(()=>document.querySelectorAll('#lights .on').length===5)
+ assert.equal(await page.textContent('#speed'),'0')
+ await screenshot('lights')
  await page.keyboard.press('c')
  await page.keyboard.down('ArrowUp')
  await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>12)
@@ -62,7 +74,7 @@ try{
  await page.getByText('Main menu').tap()
  console.log('Offline launch, steering + gas, cameras, restart, AI launch, pause and resume passed')
  // Shorten only the approach to the timing stripe to check persistence and results.
- const code=readFileSync('src/game.js','utf8').replace('count=3.2;',`
+ const code=readFileSync('src/game.js','utf8').replace('count=session.race?4.5+delay:3.2;',`
    session.player.s=(session.race?3:1)*length-3;session.player.v=60
    if(session.race) session.splits=[102,103]
    session.time=101;count=0;`)
@@ -76,7 +88,7 @@ try{
  assert.match(await page.textContent('#pb'),/Best 1:41/)
  await page.click('#start')
  await page.waitForSelector('dialog[open]')
- assert.match(await page.innerText('dialog'),/Lap 3/)
+ assert.match(await page.innerText('dialog[open]'),/Lap 3/)
  assert.deepEqual(errors,[])
  console.log('Best lap saved across reload and race results displayed')
 } finally {await browser.close()}

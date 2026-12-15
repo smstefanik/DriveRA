@@ -1,7 +1,7 @@
 // Plan coordinates in a west-up projection. Smooth an independent set of
 // apex, entry and exit points, then resample by horizontal distance in metres.
 import { CatmullRomCurve3, Vector3 } from 'three'
-import { applyElevation } from './elevation.js'
+import { applyElevation,distanceMapper } from './elevation.js'
 export const length = 4048 * 1.609344
 export const wrap = s => ((s%length)+length)%length
 export const clamp = (n,a,b)=> Math.max(a,Math.min(n,b))
@@ -34,7 +34,33 @@ export const turns = [
  const index=plan.reduce((best,q,j)=>q.distanceToSquared(p)<at(best).distanceToSquared(p)?j:best,0)
  return {s:index*length/N,name,n:i+1}
 })
-applyElevation(plan,turns,length)
+const sourceDistance=distanceMapper(turns,length)
+applyElevation(plan,sourceDistance,length)
+
+// Approximate separation of painted edge line centres in metres, estimated
+// from 2025 county orthophotos at mapped distances. Exclude pit lanes,
+// access roads, curbs and paved runoff. Interpolate across obscured areas.
+const markedWidths=[
+ [0,9.4],[130,9.55],[420,9.55],[515,8.9],[590,8.9],[655,9.3],[720,9],
+ [830,8.9],[1040,9.05],[1107,9.45],[1160,9.4],[1220,8.95],[1350,8.85],
+ [1610,9],[1870,8.8],[2050,8.8],[2130,9],[2240,8.9],[2300,9.35],
+ [2350,9.05],[2470,8.85],[2540,9],[2591,9.4],[2660,9],[2760,8.9],
+ [2839,9.2],[2920,8.9],[3060,8.8],[3170,9],[3248,9.3],[3320,8.9],
+ [3410,9.1],[3580,8.9],[3700,9.05],[3860,9.1],[4040,8.95],[4170,8.95],
+ [4250,9.2],[4350,9.1],[4430,8.85],[4590,8.95],[4670,8.85],[4800,8.95],
+ [4950,8.8],[5050,9.1],[5098,9.35],[5170,9.2],[5250,9],[5400,8.9],
+ [5550,9],[5660,9.15],[5743,9.35],[5830,8.95],[6060,8.85],[6190,9.25],
+ [6300,9.25],[6439,9.4]
+]
+export function lineOffset(s){
+ const d=sourceDistance(wrap(s))
+ const i=markedWidths.findIndex(row=>row[0]>d)
+ const [a,w]=markedWidths[i-1],[b,v]=markedWidths[i]
+ const t=(d-a)/(b-a)
+ return lerp(w,v,t*t*(3-2*t))/2
+}
+export const roadEdge=s=>lineOffset(s)+.12
+export const gridOffset=2.3
 const points=plan.map((p,i)=>{
  const dir=at(i+3).clone().sub(at(i-3)).normalize()
  const right=new Vector3(-dir.z,0,dir.x).normalize()

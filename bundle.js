@@ -3,7 +3,7 @@ import {buildSync} from 'esbuild'
 buildSync({entryPoints:['src/game.js'],bundle:true,minify:true,outfile:'drive.js'})
 const read=file=>readFileSync(file,'utf8')
 const css=read('style.css').replace(/url\((assets\/[^)]+)\)/g,(_,file)=>{
- const mime=file.endsWith('.png')?'image/png':'font/woff2'
+ const mime=file.endsWith('.jpg')?'image/jpeg':file.endsWith('.png')?'image/png':'font/woff2'
  return 'url(data:'+mime+';base64,'+readFileSync(file).toString('base64')+')'
 })
 const credits=read('assets/Barlow-LICENSE.txt')+'\n'+read('assets/Three-LICENSE.txt')

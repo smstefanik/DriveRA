@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {groundAt,margin} from './terrain.js'
+import {boxAt} from './pit.js'
+import {groundAt,margin,pitWall} from './terrain.js'
 import {sample,length} from './course.js'
 import {box,bake,sign,random,rod} from './graphics.js'
 
@@ -59,7 +60,7 @@ export function facilities(scene,station){
  bridge(3432,'ROAD  AMERICA    /    CAROUSEL','#1d4634','#ffffff',27)
  bridge(4145,'M I S S I O N','#af2220','#fff3dc',30)
  const front=station(length-292)
- for(const x of [-12,7.82,24])box(front,concrete,x,3,0,x===7.82?.42:1.8,7,6)
+ for(const x of [-12,pitWall+.22,24])box(front,concrete,x,3,0,x===pitWall+.22?.42:1.8,7,6)
  box(front,steel,6,6.82,0,39,2.47,6)
  box(front,white,6,8.12,0,40,.17,6.1)
  for(const side of [-1,1]){
@@ -89,8 +90,8 @@ export function facilities(scene,station){
  for(let i=0;i<=6;i++)box(starter,steel,-14+i*1.54,7.8,1.99,.082,1,.092)
  bake(starter)
  for(let d=-202;d<=265;d+=12){
-   const color=pick()
-   for(let i=0;i<3;i++){
+   const color=d===boxAt?0xff7000:pick()
+   if(d!==boxAt)for(let i=0;i<3;i++){
      const pos=d-2+i*1.8
      const x=19.35+rand()*.3
      for(const side of [-1,1]){
@@ -103,6 +104,11 @@ export function facilities(scene,station){
      along(pos,x,1.31,.346,.066,.505,white)
      along(pos,x,1.656,.31,.35,.307,black)
      along(pos,x-.155,1.666,.037,.108,.28,glass)
+   }
+   if(d===boxAt){
+     const bay=station(d)
+     sign(bay,'81   /   PIASTRI','#151515','#ff7800',19.14,3.02,0,7.6,.53).rotation.y=-Math.PI/2
+     for(const side of [-1,1])box(bay,0xff7600,16,.032,side*3.17,5.7,.025,.14)
    }
    along(d,19.42,.015,2.18,.015,8.47,0x48494e)
    along(d,23,1.38,4.2,2.82,9.7,black)
@@ -122,7 +128,7 @@ export function facilities(scene,station){
  }
  for(let d of [-397,346]){
    const g=station(d)
-   box(g,0xf78911,7.8,.59,0,.74,1.18,2.5)
+   box(g,0xf78911,pitWall+.22,.59,0,.74,1.18,2.5)
    box(g,steel,20.8,1.9,0,.22,3.8,.22)
    sign(g,d<0?'PIT IN    50':'PIT OUT','#fff','#00653b',20.8,3.24,.2,4.4,1.38)
    bake(g)

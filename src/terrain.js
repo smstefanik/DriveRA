@@ -1,11 +1,12 @@
 import * as T from 'three'
-import {clamp,lerp,length,sample,wrap} from './course.js'
+import {clamp,lerp,length,sample,wrap,roadEdge} from './course.js'
 import {object,paint,random} from './graphics.js'
 
 // Distances measured along the racing line. The left and right banks widen
 // independently at gravel traps, viewing lawns, and the pit/paddock complex.
+export const pitWall=5.85
 const widths=[
- [0,13,7.65],[310,17,7.65],[440,16,13],[530,18,21],[625,25,31],
+ [0,13,pitWall],[310,17,pitWall],[440,16,13],[530,18,21],[625,25,31],
  [720,49,38],[800,30,27],[920,14,19],[1080,16,25],[1160,46,38],
  [1240,26,28],[1370,17,28],[1530,13,13],[1640,15,16],[1800,14,12],
  [2050,13,12],[2250,14,17],[2300,20,22],[2360,17,54],[2430,19,27],
@@ -15,20 +16,23 @@ const widths=[
  [4140,14,14],[4340,23,27],[4450,13,14],[4650,10,11],[4960,11,12],
  [5100,13,12],[5190,44,16],[5280,22,12],[5420,12,16],[5550,16,34],
  [5640,20,32],[5750,19,25],[5840,43,30],[5920,22,17],[6030,15,14],
- [6160,12,7.65],[6300,12,7.65],[length,13,7.65]
+ [6160,12,pitWall],[6300,12,pitWall],[length,13,pitWall]
 ]
 export function margin(s,side){
+ if(side>0&&pitBarrier(pitDistance(s)))return pitWall
  const d=wrap(s),i=widths.findIndex(row=>row[0]>d),col=side<0?1:2
  const a=widths[i-1],b=widths[i]
  return lerp(a[col],b[col],(d-a[0])/(b[0]-a[0]))
 }
 export const pitDistance=s=>wrap(s+length/2)-length/2
 export const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
-export const pitCenter=d=>4+10*smooth((d+545)/146)*smooth((531-d)/170)
+export const pitCenter=d=>3+11*smooth((d+545)/146)*smooth((531-d)/170)
 export const pitBarrier=d=>d>=-398&&d<=348
 export const pitApron=d=>d>=-541&&d<=520
-const pitEdge=d=>6.56+14*smooth((d+545)/146)*smooth((529-d)/180)
-export const pitOuter=d=>Math.max(pitEdge(d),pitCenter(d)+2.5)
+export function pitOuter(d){
+ const edge=roadEdge(d)
+ return lerp(edge,20.56,smooth((d+545)/146)*smooth((529-d)/180))
+}
 
 const spacing=5,n=521,x0=-1300,z0=-1800
 const heights=new Float32Array(n*n),dist=new Float32Array(n*n).fill(9999),stations=new Float32Array(n*n)
@@ -182,3 +186,8 @@ export function landscape(scene){
  rim.rotation.x=-Math.PI/2;rim.userData.ground=true
  return trees
 }
+
+export const isGravel=(s,side)=>[
+         [645,810,-1],[1115,1243,-1],[2298,2416,1],[2614,2724,1],[2890,3000,-1],
+         [3260,3371,1],[3500,3912,-1],[5140,5260,-1],[5794,5930,-1]
+       ].some(([from,to,dir])=>dir===side&&s>=from&&s<to)

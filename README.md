@@ -4,6 +4,22 @@ See [PROJECT.md](PROJECT.md) for the architecture, track data decisions and prop
 
 Open [DriveRA.html](DriveRA.html) in a WebGL 2 browser. The file includes the game, artwork, fonts and renderer. You can copy it to another computer and play offline.
 
+## Garage
+
+Open **Garage**, choose a vehicle to preview it, then press **Select car**. You can switch vehicles from the main menu between sessions. Race and Time Trial use your selection. Each car has a separate best time, and the browser remembers your selection when local storage is available. Formula races have open-wheel opponents. Road races have a mixed field whose pace adjusts to the selected vehicle.
+
+The original number 81 remains available alongside seven stylized road cars. These references informed the approximate body dimensions and wheelbases. Handling is tuned for gameplay.
+
+| Model | Finish | Body |
+| --- | --- | --- |
+| [2013 Volkswagen Passat](https://www.edmunds.com/volkswagen/passat/2013/features-specs/) | Black | Sedan |
+| [2018 Volkswagen Atlas](https://www.edmunds.com/volkswagen/atlas/2018/features-specs/) | White | SUV |
+| [2009 Honda Odyssey](https://hondanews.com/en-US/honda-automobiles/releases/release-c0fe0dfee5573ce4bac3eb004c34bc52-2009-honda-odyssey-specifications-and-features) | Light blue | Minivan |
+| [2003 Honda Element](https://hondanews.com/en-US/honda-automobiles/releases/release-a210260c9e9f42523fce50004c34c6b4-2003-honda-element-specifications) | Gray | SUV |
+| [1999 Toyota Camry](https://www.edmunds.com/toyota/camry/1999/features-specs/) | Gray | Sedan |
+| [1992 Ford Tempo](https://www.edmunds.com/ford/tempo/1992/coupe/features-specs/) | White | Two-door coupe |
+| [1989 Ford Crown Victoria](https://www.automobile-catalog.com/car/1989/1493255/ford_ltd_crown_victoria_lx_4-door_sedan.html) | Gray | Sedan |
+
 ## Free Flight
 
 Choose **Free Flight** and **Start Free Flight** to explore without a car. The **Jump to** menu takes you to the pit straight, any of the 14 turns, or an overview of the whole course. The map arrow shows your location and heading. AGL is height above the terrain.
@@ -28,15 +44,26 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | Accelerate | W or ↑ | Gas |
 | Brake | S or ↓ | Brake |
 | Steer | A and D or ← and → | Left and right arrows |
+| Request or cancel a pit stop | B | Pit |
 | Cockpit or chase | C | Camera |
 | Pause or resume | Esc or P | Pause and Resume |
 | Sound | M | Speaker on the menu or Sound while paused |
 
-The car shifts automatically and follows the heading of the circuit. Steer to choose your line, counter cornering drift and pass rivals. Use the red brake prompt and the numbered boards as a guide. Grass slows the car and wall contact costs speed. The race starts on the grid. Your first lap timer starts at the stripe. Race time includes the run from the grid to the stripe.
+In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. The car stays on the grid until lights out. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
+
+Open **Controls** or pause while driving to change **Driving difficulty**. Easy helps follow corners and catch slides. Normal (the default) gives partial steering help. Hard leaves cornering and heading corrections to you. The browser remembers the setting across races and time trials. Gear changes and pit guidance stay automatic.
+
+If the front tires lose grip, ease off the steering and slow down. Braking hard while turning can swing the rear out. Release the brake and steer into the slide to catch it. Grip and drag change gradually as the tires cross the pavement edge.
+
+Choose a line, brake before turning and ease back on the gas if you run wide. Tires wear faster under heavy cornering and in the runoff. Grass and gravel reduce grip and slow the car. Brake lights illuminate on your car and on braking rivals. The engine uses the original synthesized engine sound.
+
+Watch the tire and damage percentages by the speedometer. Hard impacts with a barrier or another car can trigger a spin, sparks and a brief loss of control. Damage reduces power and top speed. After a spin, accelerate gently and steer back toward the asphalt.
 
 ### Pit lane
 
-Request the pits before the split after Turn 14. Tap Pit again before entry to cancel. The driving assist guides the car to the right, slows it to a game limit of 50 mph, and guides the merge before Turn 1. Keep accelerating to drive through. Steering within the lane and braking remain available. The timing line still counts your lap. The pit lane is optional in both modes. There is no automated service stop or tire strategy.
+Press **B** or tap **Pit** anywhere on the lap to book the next stop. Repeat to cancel before entry. You can also steer right across the pit entry line after Turn 14 without booking. Requests after the split carry over to the next entry. Both Race and Time Trial allow repeat visits.
+
+Keep accelerating. The assist guides you into the lane, applies a 50 mph limit and stops at the orange number 81 board. The marshal waves you in. A trackside camera shows the crew lifting the car, changing four tires and lowering it. Service takes about 4.2 seconds and clears damage. Accelerate on the green board to leave. The camera returns to your selected driving view. The pit lane crosses the timing line and counts the lap.
 
 ## Local server and testing
 
@@ -46,6 +73,8 @@ The editable code is in `src/`, `index.html` and `style.css`. Run `npm ci` if de
 
 - `npm test` checks the circuit, grades, camera pitch, pit lane, lap counting, AI and game balance.
 - `npm run test:browser` uses Chrome and the local server on port 8181 for offline launch, simulated touch and keyboard controls, restart, lap storage and results. Set `CHROME_PATH` if needed. The final two checks use an abbreviated run to the timing stripe.
+- `node tests/garage.mjs` checks car selection, saved preferences, cockpit and chase views, and all eight markers on the race map. It uses Chrome and the local server.
+- `node tests/pit.mjs` renders braking and pit service stages in Chrome using the local server. `node tests/audio.mjs` checks the synthesized engine at idle, near redline and muted.
 - `node tests/explore.mjs` checks the offline flight controls, jumping to viewpoints, returning to a time trial and requesting or cancelling pit entry.
 - `node tests/preview.mjs` renders selected track views for inspection in /tmp.
 
@@ -56,6 +85,14 @@ The 4.048-mile circuit has 14 turns. [Road America’s track notes](https://www.
 [Elevation samples](data/road-america-elevation.csv) give distance along the mapped centreline from the timing stripe, median height and smoothed elevation above the vertical datum, and smoothed grade. Each row represents about one metre along the route. Data precision in the file is retained for interpolation. The one-metre grid spacing describes horizontal resolution. Elevation accuracy varies by location. The [2019 lidar coverage](https://geospatialhub-shebco.hub.arcgis.com/pages/rest-services) predates the [2022 repave](https://www.roadamerica.com/article/road-america-announces-repave-project-completion). These heights approximate the racing surface.
 
 The mapped centreline measures 6,438 m. The game uses a 6,515 m plan. `src/elevation.js` aligns the profile to the turns, adjusts horizontal distances between them and sets the valley floor to world zero. It preserves the vertical scale. The road, pit lane and driving physics share the profile. Terrain away from the road is modeled separately.
+
+### Width and map
+
+The game models the separation between the centres of the painted edge lines. Widths are estimated from [Sheboygan County’s 2025 orthophotos](https://gis2.sheboygancounty.com/publicgis1/rest/services/Imagery/Ortho2025/ImageServer). Cross-sections perpendicular to the mapped route were inspected at roughly one-metre intervals. The strongest paint peaks were checked against adjacent sections to exclude pit walls, other markings and shadows. Rounded representative widths in `src/course.js` blend smoothly between stations. Obscured areas and merges are approximations. No aerial images ship with the game.
+
+Most of the course measures about 8.8–9.1 m between painted lines, widening to about 9.4–9.55 m near the grid. The model allows another 12 cm of asphalt per side from the stripe centre. Curbs, pit apron and runoff are separate. The [2024 motorcycle circuit inspection](https://www.motoamericaregistration.com/PDF/2024/Rdam/Road%20America%20Circuit%20Report%202024.pdf) lists a 45 ft minimum which conflicts with the visible line spacing. These estimates describe the markings, with no claim of survey accuracy.
+
+Race dots follow lap distance on the centreline, including during pit stops and excursions. Free Flight uses the camera’s actual map position. Each SVG references a shared path without an extra viewport transform.
 
 ### Reproducing the profile
 
@@ -74,4 +111,4 @@ The [official facility map](https://www.roadamerica.com/maps) informed the bridg
 
 The course outline and minimap are adapted from [Road America.svg by Will Pittenger](https://commons.wikimedia.org/wiki/File:Road_America.svg). The outline was simplified, smoothed, scaled and redrawn with new styling. The adapted outline is available under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
-Original procedural car and scenery, with McLaren-inspired colors and number 81. Oscar Piastri appears as the driver name. The helmet is generic. This is an unofficial local fan project. The opening artwork was made with [built-in imagegen](ART.md). Third-party licenses for [Three.js](assets/Three-LICENSE.txt) and [Barlow](assets/Barlow-LICENSE.txt) are included.
+Original procedural car and scenery, with McLaren-inspired colors and number 81. Oscar Piastri appears as the driver name. The helmet is generic. This is an unofficial local fan project. The [garage still](assets/garage.jpg) uses the in-game car and crew. See [artwork notes](ART.md). Third-party licenses for [Three.js](assets/Three-LICENSE.txt) and [Barlow](assets/Barlow-LICENSE.txt) are included.
