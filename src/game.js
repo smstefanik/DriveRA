@@ -1,3 +1,4 @@
+import {graphicsPicker} from './visuals.js'
 import {FreeDrive} from './free-drive.js'
 import {vehicles,formula} from './vehicles.js'
 import {createScene} from './scene.js'
@@ -138,6 +139,7 @@ function controls(){
  '<p>Press B or tap Pit anytime to book the next stop. Or steer right into the marked lane after Turn 14. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. If you pass them, hold S / ↓ or Brake to reverse and release to stop. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
  handlingPicker()
+ graphicsPicker(panel)
 }
 function lapTime(){
  return session.player.s<0?0:session.time-session.lapStart

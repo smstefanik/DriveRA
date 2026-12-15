@@ -1,14 +1,12 @@
+import {sculpt} from './road/contours.js'
 import {touringCar} from './road/body.js'
 import {passat as buildPassat} from './passat/body.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {object,box,oval,rod,bake,sign,paint,mat} from './graphics.js'
+import {object,box,oval,rod,bake,sign,groundShadow,mat} from './graphics.js'
 
 const trim=0x151820,silver=0xb9c3ca,cladding=0x40434a
 const glass=new T.MeshStandardMaterial({color:0x233949,roughness:.21,metalness:.22,side:T.DoubleSide})
-const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,256,c=>{
- c.filter='blur(7px)';c.fillStyle='#000c';c.fillRect(14,19,100,218)
-})})
 function rounded(g,m,x,y,z,w,h,l,r){
  return object(g,new RoundedBoxGeometry(w,h,l,2,r),mat(m),x,y,z)
 }
@@ -80,7 +78,7 @@ export function streetCar(spec,detail=true){
  const arch=r+.049
  const cut=z=>Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-base/2)**2))
  const height=z=>Math.abs(Math.abs(z)-base/2)>arch?baseY:r+cut(z)
- object(root,new T.PlaneGeometry(width+.63,spec.length+.95),shadow,0,.022,0).rotation.x=-Math.PI/2
+ groundShadow(root,spec)
  box(g,trim,0,baseY+.025,0,width-.56,.08,spec.length-.14)
  const stations=new Set([...samples(44,t=>mix(-l,l,t)),front,back,-l,l])
  for(const z of [-base/2,base/2]){
@@ -155,8 +153,11 @@ export function streetCar(spec,detail=true){
  })))
  for(const s of [-1,1]){
    const sideRows=levels.map(t=>{
-     const [x,y,z]=cornerAt(s,false,t),[,yb,zb]=cornerAt(s,true,t)
-     const side=(p,d=0)=>[x+s*d,mix(y,yb,(p-z)/(zb-z)),p]
+     const [x,y,z]=cornerAt(s,false,t),[xb,yb,zb]=cornerAt(s,true,t)
+     const side=p=>{
+       const u=(p-z)/(zb-z)
+       return [mix(x,xb,u),mix(y,yb,u)+Math.sin(Math.PI*u)*t*(h-roof-crownY(0)),p]
+     }
      const post=split-.068*t
      const quarter=tall?mix(back-.22,b-.13,t):mix(back-.46,b-.16,t)
      const row=[side(z),side(z+.069),side(post-.048),side(post+.048)]
@@ -263,5 +264,6 @@ export function streetCar(spec,detail=true){
  sign(g,spec.plate||'WI  '+spec.year,'#18253c','#f5f5ef',0,plateY,l+.074,.36,.146)
  sign(g,name.split(' ').slice(1).join(' ').toUpperCase(),'#ffffff','transparent',-.46,tail-.25,l+.018,crown?.48:.259,.046)
  bake(g);bake(cab)
+ sculpt(spec,g,cab)
  return {root,wheels,hide:[cab],brake(on){lamp.color.setHex(on?0xff3024:0x881420)}}
 }

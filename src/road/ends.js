@@ -81,6 +81,13 @@ export function ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base}){
      if(ford||element)sheet(g,black,pts.map((p,i)=>[y-.031,y+.031].map(h=>[s*(span(p)+.019),h,e*(p+.051*Math.max(0,1-i/5))])))
      if(atlas)sheet(g,black,pts.map((p,i)=>[base+.028,y+.068].map(h=>[s*(span(p)+.019),h,e*(p+.049*Math.max(0,1-i/5))])))
    }
+   if(rear&&(atlas||van||element||ford)){
+     const seam=ford?.56:element?.88:van?.72:.68
+     for(const s of sides){
+       line(g,seal,[face(s*seam,d-.02,.006),face(s*seam,d-.28,.006),
+         face(s*(seam-.04),y+.18,.006),face(s*(seam-.12),y+.14,.006),face(0,y+.14,.006)],.004)
+     }
+   }
    if(id==='prizm'){
      prizmTrim(g,spec,stop,{face,strip,rear,d,l,y})
      continue
@@ -170,7 +177,7 @@ export function ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base}){
          const start=ford?.431:van?.37:.333
          const lens=(m,a,b,low,high,off)=>sheet(g,m,steps(36,t=>{
            const u=mix(a,b,t),slope=van?.083*u:atlas?.021*u:0
-           return [low,high].map(v=>face(s*mix(start,1,u),mid+slope+v*(van?.235:.19),off))
+           return [low,high].map(v=>face(s*mix(start,1,u),mid+slope+v*(van?.198+.062*u:atlas?.154+.057*u:.19),off))
          }))
          lens(ford?chrome:seal,0,1,-.57,.557,.015)
          lens(red,.014,.984,-.5,.5,.021)

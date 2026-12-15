@@ -20,6 +20,7 @@ export function facilities(scene,station){
  const pick=()=>colors[Math.floor(rand()*colors.length)]
  // Reuse a single cuboid and vary transform and colour for the crowd,
  // vehicles, paddock awnings, and open aluminium benches.
+ const fans=[]
  const batches=new Map(),temp=new T.Object3D()
  function block(x,y,z,w,h,l,color,angle=0){
    const id=Math.floor(x/190)+':'+Math.floor(z/190)
@@ -41,6 +42,10 @@ export function facilities(scene,station){
    }
    box(g,steel,0,6.66,0,width+7,2.55,8)
    box(g,white,0,8,0,width+7,.18,8.4)
+   for(let x=-width*.45;x<width*.48;x+=2.4){
+     box(g,steel,x,5.22,0,.16,.45,7.94)
+     box(g,black,x,5.01,0,.39,.07,7.94)
+   }
    for(const side of [-1,1]){
      sign(g,label,fg,bg,0,6.67,side*4.03,width+6.98,2.58).rotation.y=side===1?0:Math.PI
      box(g,steel,0,8.9,3.6*side,width+7,.11,.1)
@@ -76,6 +81,13 @@ export function facilities(scene,station){
    box(tower,0xe1ded8,-22,6+3.7*j,0,16,.73,62)
    for(let k=-29;k<31;k+=4)box(tower,steel,-14.44,4.5+3.7*j,k,.25,2.7,.16)
  }
+ for(let z=-28;z<=28;z+=4){
+   box(tower,steel,-16.4,1.54,z,.24,3.08,.27)
+   box(tower,glass,-16.48,1.69,z+1.9,.16,1.91,3.64)
+   box(tower,steel,-14.34,14.89,z,.08,1.41,.08)
+ }
+ for(const h of [14.77,15.54])box(tower,steel,-14.34,h,0,.08,.086,56)
+ for(let z=-24;z<=24;z+=12)box(tower,steel,-23,14.59,z,4,.89,5.8)
  box(tower,0xb3b5b3,-22,14,0,17,.53,63)
  sign(tower,'ROAD AMERICA','#fafafa','#26262b',-22,9.2,31.14,14,2.4)
  bake(tower)
@@ -148,7 +160,14 @@ export function facilities(scene,station){
    block(x,y+h/2-1,z,w,h+2,l,concrete)
    block(x,y+h-.99,z,w+.12,1.2,l+.16,glass)
    block(x,y+h,z,w+1,.58,l+1,roof)
-   for(let i=0;i<w-5;i+=9)block(x-w/2+i+4,y+1.47,z+l*.5,5.8,3.2,.22,steel)
+   for(let i=0;i<w-5;i+=9){
+     const bay=x-w/2+i+4
+     block(bay,y+1.47,z+l*.5,5.8,3.2,.22,steel)
+     for(let j=1;j<7;j++)block(bay,y+j*.43,z+l*.5+.12,5.8,.025,.05,black)
+     block(bay,y+3.23,z+l*.5+.16,6.1,.12,.61,roof)
+   }
+   for(let i=-w/2;i<w/2;i+=3.5)block(x+i,y+h-.99,z+l*.5,.14,1.23,.3,steel)
+   block(x+w*.22,y+h+.61,z,2.6,.78,2.2,steel)
  }
  for(const args of buildings)building(...args)
  function tent(x,z,color){
@@ -172,6 +191,10 @@ export function facilities(scene,station){
      const shirt=pick()
      for(const k of [-1,1])block(p.x+.123*k,y+.355,p.z,.17,.71,.24,0x414959)
      block(p.x,y+1.054,p.z,.526,.742,.331,shirt)
+     const cheering=i%4===0
+     block(p.x-.305,y+1.04,p.z,.105,.6,.157,shirt)
+     if(cheering)fans.push([p.x+.29,y+1.36,p.z,shirt])
+     else block(p.x+.305,y+1.04,p.z,.105,.6,.157,shirt)
      block(p.x,y+1.55,p.z,.265,.29,.27,0xc49775)
      block(p.x,y+1.708,p.z,.29,.094,.32,shirt)
    }
@@ -184,6 +207,10 @@ export function facilities(scene,station){
      block(x,y+.5,z,1.94,1.04,4.62,color)
      block(x,y+1.21,z,1.81,.53,2.64,glass)
      block(x,y+1.52,z,1.8,.1,2.45,color)
+     for(const side of [-1,1]){
+       block(x+side*.64,y+.71,z+2.32,.43,.19,.08,0xac2217)
+       for(const end of [-1,1])block(x+side*.91,y+.34,z+end*1.43,.19,.63,.67,black)
+     }
    }
  }
  function rv(x,z,color=white){
@@ -192,6 +219,11 @@ export function facilities(scene,station){
    block(x,y+1.94,z,3.33,.86,8.79,glass)
    block(x,y+2.98,z,2,.45,2.2,0xb9bcb8)
    block(x+2.86,y+2.35,z,2.9,.18,6.35,pick())
+   for(const side of [-1,1]){
+     block(x+4.17,y+1.12,z+side*3,.08,2.4,.08,steel)
+     block(x+side*1.65,y+1.13,z,.06,.23,8.82,steel)
+     for(const end of [-1,1])block(x+side*1.57,y+.42,z+end*2.85,.29,.91,.96,black)
+   }
  }
  for(let x=-288;x<186;x+=10)for(const z of [-110,-87,-54]){
    if(x> -66&&x<49||x< -249&&z===-54||rand()<.22)continue
@@ -239,6 +271,21 @@ export function facilities(scene,station){
    box(g,black,0,9.9,0,10,6,.5)
    sign(g,'RA','#fff','#263846',0,9.9,.26,9.5,5.52)
    bake(g)
+ }
+ // Pivot a subset of the spectators' arms at shoulder level.
+ const arms=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),fans.length)
+ arms.frustumCulled=false
+ scene.add(arms)
+ fans.forEach((fan,i)=>arms.setColorAt(i,new T.Color(fan[3])))
+ scene.userData.cheer=time=>{
+   fans.forEach(([x,y,z],i)=>{
+     const angle=.44*Math.sin(4*time+i*17)+.36
+     temp.rotation.set(0,0,-angle)
+     temp.position.set(x+.285*Math.sin(angle),y+.285*Math.cos(angle),z)
+     temp.scale.set(.112,.57,.14);temp.updateMatrix()
+     arms.setMatrixAt(i,temp.matrix)
+   })
+   arms.instanceMatrix.needsUpdate=true
  }
  for(const items of batches.values()){
    const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),items.length)

@@ -1,3 +1,7 @@
+import {lens} from './lens.js'
+import {suspension,spray} from './driving-effects.js'
+import {visuals} from './visuals.js'
+import {daylightEffects,reflections,shadowCaster} from './lighting.js'
 import {tireTrails} from './trails.js'
 import {cinema} from './cinema.js'
 import {lotFrame} from './free-drive.js'
@@ -14,8 +18,13 @@ import {place} from './graphics.js'
 import {sample,clamp,length,wrap} from './course.js'
 export function createScene(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=false
  let track,lot
  return (session,cockpit,dt)=>{
+   renderer.toneMapping=session.free?T.NoToneMapping:T.NeutralToneMapping
+   renderer.toneMappingExposure=1.05
+   if(session.free)renderer.shadowMap.enabled=false
    const draw=session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
    draw(session,cockpit,dt)
  }
@@ -94,29 +103,11 @@ function buildScene(renderer,free){
    const spark=new T.Mesh(new T.BoxGeometry(.033,.033,.19),new T.MeshBasicMaterial({color:i%3?0xffc14e:0xfffadb}))
    sparks.add(spark)
  }
- // Capture track lighting for the player car's physical materials.
- // Limit image-based lighting to the car so other track materials stay unchanged.
- let probe,mirror,mirrorTime=-1
- function passLighting(root){
-   if(!probe){
-     const target=new T.WebGLCubeRenderTarget(128)
-     const capture=new T.CubeCamera(.1,5800,target)
-     capture.position.copy(root.position);capture.position.y+=1.43
-     root.visible=false
-     capture.update(renderer,scene)
-     root.visible=true
-     const filter=new T.PMREMGenerator(renderer)
-     probe=filter.fromCubemap(target.texture)
-     filter.dispose();target.dispose()
-   }
-   root.traverse(m=>{
-     if(!m.material?.isMeshPhysicalMaterial)return
-     m.material.envMap=probe.texture
-     m.material.envMapIntensity=.81
-     m.material.needsUpdate=true
-   })
-   root.userData.lit=true
- }
+ const passLighting=reflections(renderer,scene,free)
+ const finish=free?null:lens(renderer,scene,camera)
+ const particles=free?null:spray(scene)
+ const daylight=free?null:daylightEffects(renderer,scene,sky)
+ let mirror,mirrorTime=-1
  function rearView(){
    if(!mirror){
      const rt=new T.WebGLRenderTarget(384,104)
@@ -147,11 +138,13 @@ function buildScene(renderer,free){
    renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null)
    player.root.visible=true
  }
- let w,h
+ let w,h,quality
  return (session,cockpit,dt)=>{
-   if(w!==innerWidth||h!==innerHeight){
+   if(w!==innerWidth||h!==innerHeight||quality!==visuals.quality){
+     quality=visuals.quality
      w=innerWidth;h=innerHeight
-     renderer.setPixelRatio(Math.min(devicePixelRatio,1.55,Math.sqrt((matchMedia("(pointer:coarse)").matches?1050000:2100000)/w/h)))
+     const pixels=[680000,1050000,2100000,4200000][quality]
+     renderer.setPixelRatio(Math.min(devicePixelRatio,quality===3?2:1.55,Math.sqrt(pixels/w/h)))
      renderer.setSize(w,h,false);camera.aspect=w/h
    }
    const flying=!!session.flight
@@ -165,7 +158,8 @@ function buildScene(renderer,free){
      camera.rotation.set(session.pitch,session.yaw,0,'YXZ')
      camera.fov=Math.max(62,session.overview?2*Math.atan(.78/camera.aspect)*180/Math.PI:62);camera.near=.36
      camera.updateProjectionMatrix()
-     scene.fog.density=.00041
+     particles(session,null,dt)
+     daylight(camera,dt,true)
      for(const section of sections)section.child.visible=true
      sky.position.copy(camera.position)
      renderer.render(scene,camera)
@@ -177,25 +171,35 @@ function buildScene(renderer,free){
      scene.userData.updatePosts(session)
    }
    selectCar(session.spec)
-   if(!free)scene.fog.density=.00245
+
    camera.near=cockpit?.08:.22
    const p=session.player
    const seat=cockpit&&!session.service&&!p.crash
+   let bump=0
    cars.forEach(({root,wheels,brake},i)=>{
      const d=i?session.bots[i-1]:p
      root.visible=free||!!d&&Math.abs(wrap(d.s-p.s+length/2)-length/2)<450
      if(!root.visible)return
+     if(!free&&!root.userData.casters){
+       root.traverse(shadowCaster)
+       root.userData.casters=true
+     }
      const frame=free?lotFrame(d,session.spec):sample(d.s,d.x)
      place(root,frame)
      brake(d.braking)
      if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))
      else if(i||session.inPit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
      else if(!free)root.rotateY(-chassisHeading(d))
-     root.rotateZ(-clamp(frame.k*d.v*d.v*.00062,-.055,.055))
+     const roll=-clamp(frame.k*d.v*d.v*.00062,-.055,.055)
+     root.rotateZ(roll)
+     if(!free){
+       const bounce=suspension(cars[i],d,session.spec,dt,!i,roll)
+       if(!i)bump=bounce
+     }
      for(const t of wheels){
        t.rotation.order='YXZ'
        const spin=t.position.z>0&&d.burnout?24*d.burnout:0
-       t.rotation.x-=dt*((d.reverse?-1:1)*d.v+spin)/t.position.y
+       t.rotation.x-=dt*((d.reverse?-1:1)*d.v+spin)/(t.userData.radius||t.position.y)
        if(t.position.z<0)t.rotation.y=i||session.inPit?-frame.k*2.8:-d.steer*Math.min(.42,65*session.spec.base/Math.max(1,d.v*d.v))
      }
    })
@@ -231,6 +235,7 @@ function buildScene(renderer,free){
    }else if(p.cooldown>1.2){
      pos.y+=.12*(p.cooldown-1.2)*Math.sin(p.cooldown*78)
    }
+   if(!seat&&!session.service)pos.y+=bump*.45
    camera.position.copy(pos)
    if(!free)scene.userData.updateMarkers(session,camera)
    for(const section of sections)section.child.visible=section.center.distanceToSquared(pos)<660**2
@@ -238,8 +243,14 @@ function buildScene(renderer,free){
    camera.fov=fov
    camera.updateProjectionMatrix()
    sky.position.copy(pos)
-   if((!session.spec.year||wheel.screen)&&!player.root.userData.lit)passLighting(player.root)
+   if(!free)daylight(camera,dt,false)
+   if(!session.spec.year||wheel.screen)passLighting(player.root)
    if(seat&&(wheel.screen||player.screens))rearView()
-   renderer.render(scene,camera)
+   if(!free){
+     particles(session,player.root,dt)
+     renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled
+   }
+   if(free)renderer.render(scene,camera)
+   else finish(dt,p,seat)
  }
 }

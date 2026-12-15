@@ -7,7 +7,7 @@ DriveRA is a local, single-player browser game set at Road America in Elkhart La
 - Keep adjustable steering assistance and automatic gears for keyboard and touch. Reward braking before turn-in, tire management and clean racing. Use the full runoff to the barriers. Hard impacts trigger a spin and damage.
 - Keep unlimited time trials, three-lap races with seven AI opponents, assisted pit entry and exit, and car-free exploration. Allow requests at any time and manual entry after Turn 14. Races require a lap-two stop with a 60-second penalty for missing it. The pit lane has a 70 mph limiter, manual braking and reverse at the box, and a 4.2-second service with occasional tire fitting delays.
 - Support keyboard and mobile touch, switchable cockpit and chase cameras, and Free Flight with jumps to all 14 turns. Preserve the offline HTML build.
-- Prioritize recognizable terrain, sightlines, braking boards and landmarks. Garage offers the #81 McLaren, the #3 Red Bull and seven road cars. The selected vehicle sets cockpit height, braking references, collision size and rival pace. The Formula entries display Oscar Piastri and Max Verstappen with generic helmets.
+- Prioritize recognizable terrain, sightlines, braking boards and landmarks. Garage offers the #81 McLaren, the #3 Red Bull and eight road cars. The selected vehicle sets cockpit height, braking references, collision size and rival pace. The Formula entries display Oscar Piastri and Max Verstappen with generic helmets.
 
 ## Run and verify
 
@@ -18,6 +18,8 @@ Use `npm ci` if dependencies are missing. Run `npm run build` after source chang
 | `npm test` | Course continuity, grades, camera pitch, building clearance, lap timing, AI balance and pits |
 | `npm run test:browser` | Chrome, offline startup, simulated touch, keyboard, pause, restart, lap storage and race results. Requires the server on port 8181 |
 | `node tests/explore.mjs` | Offline flight, jumps, return to driving and pit controls |
+| `node tests/visuals.mjs` | Checks settings persistence and renders all four presets, rain and autumn in Chrome |
+| `node tests/garage.mjs` | Checks all ten vehicles in chase, cockpit and portrait views with the local server |
 | `node tests/preview.mjs` | Renders views to `/tmp` for manual inspection. Requires the local server |
 
 Set `CHROME_PATH` if Chrome is outside the default macOS location. Headless checks verify behavior. Measure frame rate on real hardware.

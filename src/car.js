@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {paint,object,box,oval,rod,sign,bake} from './graphics.js'
+import {groundShadow,paint,object,box,oval,rod,sign,bake} from './graphics.js'
 import {finish,group,steps,sides,sheet,line,ring,round,mix} from './passat/parts.js'
 import {carbon,black,metal,red,yellow,woven,rubber,tirePrint,livery,nosePrint} from './formula/paint.js'
 import {formula} from './vehicles.js'
@@ -8,9 +8,6 @@ const glow=paint(64,64,c=>{
  ramp.addColorStop(0,'#fff');ramp.addColorStop(.24,'#ff3018bf');ramp.addColorStop(1,'#ff000000')
  c.fillStyle=ramp;c.fillRect(0,0,64,64)
 })
-const shade=new T.MeshBasicMaterial({map:paint(128,256,(c,w,h)=>{
- c.fillStyle='black';c.filter='blur(6px)';c.fillRect(15,22,98,212)
-}),transparent:true,opacity:.68,depthWrite:false})
 // Each station describes [z, centre X, centre Y, half width, half height].
 // Interpolate the sections before sweeping the surface around the chassis.
 function loft(g,material,stations,detail=false,wrap=null){
@@ -76,7 +73,7 @@ function foil(g,m,half,depth,y,z,rise,bend,sweep){
 }
 function aero(g,body,accent,rb,detail,spec){
  for(let j=0;j<3;j++){
-   foil(g,j===1?body:carbon,.965,.236-j*.022,.087+j*.062,-2.77+j*.156,.044+j*.017,.035+j*.02,.078)
+   foil(g,j===1?body:carbon,.965,.236-j*.022,.087+j*.062,-2.77+j*.156,.044+j*.017,rb?.041+j*.025:.029+j*.017,rb?.118:.072)
  }
  for(const s of sides){
    const panel=steps(13,t=>{
@@ -148,17 +145,25 @@ function aero(g,body,accent,rb,detail,spec){
 function bodywork(g,spec,body,detail){
  const rb=spec.id==='redbull'
  const nose=detail?nosePrint(spec):body
- loft(g,nose,[[-2.737,0,.164,.069,.056],[-2.686,0,.19,.106,.078],[-2.482,0,.245,.121,.102],
-   [-2.169,0,.341,.146,.124],[-1.738,0,.434,.178,.159],[-1.302,0,.476,.204,.196],
+ loft(g,nose,[[-2.737,0,.164,.069,.056],[-2.686,0,.19,.106,.078],[-2.482,0,rb?.226:.258,rb?.106:.136,rb?.088:.109],
+   [-2.169,0,rb?.313:.356,rb?.127:.159,.124],[-1.738,0,.434,.178,.159],[-1.302,0,.476,.204,.196],
    [-.996,0,.488,.254,.217],[-.735,0,.492,.326,.235]],detail)
  oval(g,rb?yellow:carbon,0,.164,-2.736,.069,.057,.032)
  loft(g,body,[[-.74,0,.492,.326,.235],[-.322,0,.456,.36,.249],[.48,0,.397,.359,.238],[1.36,0,.33,.255,.183],[2.052,0,.312,.144,.121]],detail)
  for(const s of sides){
    const lip=rb?-.552:-.467
    loft(g,detail?black:body,[[lip,.544*s,.572,.211,.087],[-.289,.563*s,.514,.295,.171],
-     [.013,.57*s,.486,.308,.187],[.37,.565*s,.455,.289,.18],[.872,.501*s,rb?.355:.396,.257,.158],
+     [.013,.57*s,rb?.518:.482,rb?.29:.32,rb?.157:.196],
+     [.37,.565*s,rb?.478:.448,rb?.267:.302,rb?.151:.19],
+     [.872,.501*s,rb?.355:.396,rb?.214:.266,.158],
      [1.23,.387*s,.292,.22,.134],[1.603,.267*s,.262,.156,.087],[1.882,.224*s,.249,.058,.033]],
      detail,detail?()=>livery(spec,false,s):null)
+   // A rolled inlet shoulder and undercut that narrows into the floor.
+   sheet(g,carbon,steps(22,t=>{
+     const z=lip+.16+1.81*t,x=.768-.41*t*t+(rb?-.06:.025)*Math.sin(Math.PI*t)
+     return [[s*(x-.07),.43-.21*t,z],[s*(x-.13),.28-.08*t,z],
+       [s*(x-.08),.179,z],[s*(x+.039),.146,z]]
+   }))
    oval(g,black,s*.544,.569,lip,.211,.088,.025)
    line(g,rb?red:body,[[s*.321,.581,lip+.001],[s*.432,.649,lip-.013],[s*.677,.645,lip],[s*.778,.593,lip+.007]],.016)
    line(g,carbon,[[s*.35,.529,lip-.01],[s*.549,.487,lip-.043],[s*.754,.546,lip-.013]],.015)
@@ -168,7 +173,7 @@ function bodywork(g,spec,body,detail){
    }
  }
  loft(g,body,[[.255,0,.827,.216,.324],[.378,0,.831,.264,.395],[.51,0,.809,.29,.432],
-   [.824,0,.753,.268,.409],[1.205,0,.653,rb?.218:.204,.347],[1.603,0,.534,.166,.259],[2.061,0,.448,.114,.103]],
+   [.824,0,rb?.78:.736,rb?.238:.275,rb?.426:.387],[1.205,0,.653,rb?.218:.204,.347],[1.603,0,.534,.166,.259],[2.061,0,.448,.114,.103]],
    detail,detail?s=>livery(spec,true,s):null)
  oval(g,carbon,0,1.108,.33,.157,.126,.102)
  oval(g,black,0,1.114,.278,.131,.102,.069)
@@ -223,8 +228,7 @@ export function buildCar(spec=formula,detail=false){
  const rb=spec.id==='redbull'
  const body=finish(spec.paint||'Paint',spec.color,rb?.218:.304,.3,{clearcoat:rb?.94:.64,clearcoatRoughness:.157})
  const accent=rb?red:body
- const shadow=object(root,new T.PlaneGeometry(2.95,6.5),shade,0,.037,0)
- shadow.name='Ground shadow';shadow.rotation.x=-Math.PI/2
+ groundShadow(root,spec)
  box(g,carbon,0,.115,.18,.615,.084,3.25)
  bodywork(g,spec,body,detail)
  aero(g,body,accent,rb,detail,spec)

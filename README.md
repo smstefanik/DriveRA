@@ -4,6 +4,12 @@ See [PROJECT.md](PROJECT.md) for the architecture, track data decisions and prop
 
 Open [DriveRA.html](DriveRA.html) in a WebGL 2 browser. The file includes the game, artwork, fonts and renderer. You can copy it to another computer and play offline.
 
+## Graphics
+
+Open **Controls → Road America graphics**. Performance limits resolution and skips nearby foliage and spray. Balanced adds grass, layered canopies and tire effects. High adds moving sun shadows and periodically refreshed reflections. Ultra adds a larger shadow map, layered cloud lighting and, on compatible hardware, depth shading, heat shimmer and peripheral motion blur. Touch devices default to Balanced and other devices to High.
+
+Choose **Summer** or **Autumn** and **Sun** or **Rain**. Rain changes the sky, reflections and spray while preserving the same driving physics and lap records. The cinema retains its night lighting.
+
 ## South Shore Cinema
 
 Use the track selector above the title to choose **South Shore Cinema** in Oak Creek, then select **Start Free Drive**. Any garage car can explore the front lot, east parking rows and rear lane. Hold S, ↓ or the brake pedal after stopping to reverse. Pause and choose Restart to return to the entrance aisle.

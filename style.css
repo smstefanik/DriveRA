@@ -342,3 +342,8 @@ dialog a{color:inherit}
  #radio{top:calc(4% + 132px)}
  #hud:has(#service:not([hidden])) #dash{bottom:calc(6% + 140px)}
 }
+
+#graphics{border:0;margin:12px 0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+#graphics legend{font-weight:700;margin-bottom:6px}
+#graphics label{flex:1;font-size:13px;text-transform:capitalize;color:#bcc5d0}
+#graphics select{display:block;margin-top:4px;font:inherit;color:white;background:#242b34;border:1px solid #59616a;padding:7px 3px;border-radius:5px;width:100%;min-width:85px}

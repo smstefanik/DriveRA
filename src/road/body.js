@@ -1,5 +1,6 @@
+import {sculpt} from './contours.js'
 import * as T from 'three'
-import {paint,object,box,oval,bake} from '../graphics.js'
+import {groundShadow,object,box,oval,bake} from '../graphics.js'
 import {mix,steps,sides,sheet,group,round,line,finish,glass,seal,black,chrome,reflector} from '../passat/parts.js'
 import {roadWheel,cladding} from './trim.js'
 import {ends} from './ends.js'
@@ -16,9 +17,6 @@ const shapes={
  odyssey:{nose:.781,cowl:1.012,tail:1.103,front:-1.674,back:2.29,a:-.646,b:2.079,roof:.81,corner:.248,split:.093,post:1.316,base:.185},
  crown:{nose:.799,cowl:.849,tail:.894,front:-1.103,back:1.481,a:-.567,b:.973,roof:.84,corner:.124,split:.181,post:.815,base:.176}
 }
-const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,256,c=>{
- c.filter='blur(6px)';c.fillStyle='#000c';c.fillRect(11,14,106,228)
-})})
 export function touringCar(spec){
  const root=new T.Group(),g=group(root,'Coachwork'),windows=group(root,'Windshields')
  const {id,width,length,height:h,radius:r}=spec
@@ -39,8 +37,7 @@ export function touringCar(spec){
    for(const s of sides)zs.add(z+s*(arch+.006))
  }
  const stations=[...zs].sort((a,b)=>a-b)
- const shade=object(root,new T.PlaneGeometry(width+.71,length+1.02),shadow,0,.022,0)
- shade.name='Ground shadow';shade.rotation.x=-Math.PI/2
+ groundShadow(root,spec)
  box(g,seal,0,base+.021,0,width-.473,.064,length-.31)
  for(const s of sides){
    const p=(z,y,dx=0)=>[s*(span(z)-dx),y,z]
@@ -106,18 +103,25 @@ export function touringCar(spec){
  }
  for(const rear of [false,true]){
    const deck=stations.filter(z=>rear?z>=back:z<=front)
-   const point=(z,u)=>[u*(span(z)-.059),belt(z)+bow(u),z]
+   const point=(z,u)=>{
+     const t=rear?(z-back)/(edge-back):(z+edge)/(front+edge)
+     const crease=mix(atlas?.51:.38,ford?.68:.82,t)
+     const rib=Math.exp(-(((Math.abs(u)-crease)*13)**2))
+     const lift=Math.sin(Math.PI*t)*(rear?.012:element?.014:atlas?.034:.023)
+     return [u*(span(z)-.059),belt(z)+bow(u)+lift*(1-u*u)*(.56+rib),z]
+   }
    sheet(g,body,deck.map(z=>steps(36,t=>point(z,t*2-1))))
    if(!rear||ford||low)for(const s of sides){
      line(g,seal,deck.map(z=>point(z,s*(rear?.78:mix(.68,.9,(z+edge)/(front+edge))))),.003)
-     if(!rear)line(g,body,deck.map(z=>point(z,s*(ford?.042:.546))),.006)
    }
  }
- const roofY=h-(ford?.061:.078)
- const roofPoint=(s,t)=>[s*(w*roof+.012*Math.sin(Math.PI*t)),roofY+.032*Math.sin(Math.PI*t),mix(a,b,t)]
+ const rise={atlas:.026,element:.016,odyssey:.052,crown:.024,camry:.072,tempo:.055,prizm:.064}[id]
+ const drop={atlas:.015,element:.004,odyssey:.038,crown:.009,camry:.045,tempo:.028,prizm:.035}[id]
+ const roofY=h-bow(0)-rise+drop*.42-(atlas||van?.021:0)
+ const roofPoint=(s,t)=>[s*(w*roof+(low?.032:.016)*Math.sin(Math.PI*t)),roofY+rise*Math.sin(Math.PI*t)-drop*t,mix(a,b,t)]
  const pillar=(s,rear,t)=>{
    const z=rear?back:front,[x,y,end]=roofPoint(s,+rear),arc=Math.sin(t*Math.PI)
-   return [mix(s*(span(z)-.059),x,t)+s*.018*arc,mix(belt(z),y,t)+.018*arc,mix(z,end,t)+(rear?1:-1)*arc*(low?.076:ford?.027:.039)]
+   return [mix(s*(span(z)-.059),x,t)+s*(element?.012:.033)*arc,mix(belt(z),y,t)+(low?.053:ford?.022:.034)*arc,mix(z,end,t)+(rear?1:-1)*arc*(low?.076:ford?.027:.039)]
  }
  sheet(g,body,steps(32,t=>steps(32,u=>{
    const [x,y,z]=roofPoint(1,t)
@@ -137,8 +141,8 @@ export function touringCar(spec){
        round(g,black,0,tail+.028,back-.154,.341,.061,.16,.028)
        round(g,stop,0,tail+.033,back-.073,.293,.026,.009,.004)
      }else if(!ford){
-       round(g,body,0,roofY+.014,b+.066,w*roof*2,.06,.179,.029)
-       round(g,stop,0,roofY+.009,b+.156,.37,.024,.011,.005)
+       round(g,body,0,roofY-drop+.014,b+.066,w*roof*2,.06,.179,.029)
+       round(g,stop,0,roofY-drop+.009,b+.156,.37,.024,.011,.005)
        line(g,black,[glassPoint(.101,0),glassPoint(.153,.31),glassPoint(.193,.652)],.012)
      }
    }else for(const x of [-.42,.41])line(g,black,steps(9,t=>glassPoint(.084+.021*t,x+t*.746-.373)),.008)
@@ -148,7 +152,8 @@ export function touringCar(spec){
      const [x,y,z]=pillar(s,false,t),[xb,yb,zb]=pillar(s,true,t)
      const at=p=>{
        const u=(p-z)/(zb-z)
-       return [mix(x,xb,u)+s*.011*Math.sin(Math.PI*u),mix(y,yb,u),p]
+       const crown=Math.sin(Math.PI*u)*t
+       return [mix(x,xb,u)+s*(low?.032:.016)*crown,mix(y,yb,u)+rise*crown,p]
      }
      const end=zb-(low?mix(tempo?.291:.346,.137,t):ford?.189:element?.151:.203)-.061*t**8-.047*(1-t)**10
      if(low){
@@ -173,7 +178,7 @@ export function touringCar(spec){
    if(van||atlas){
      line(g,atlas?chrome:black,steps(22,t=>{
        const [x,y,z]=roofPoint(s,t)
-       return [x-s*.089,y+.063-.042*(2*t-1)**10,z]
+       return [x-s*.089,y+.054-.038*(2*t-1)**10,z]
      }),.024)
      for(const t of [.085,.51,.915]){
        const [x,y,z]=roofPoint(s,t)
@@ -184,6 +189,7 @@ export function touringCar(spec){
  ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base})
  for(const child of g.children)if(child.isGroup)bake(child)
  bake(g)
+ sculpt(spec,g,windows)
  const dash=interior(root,spec,v)
  return {root,wheels,dash,hide:[windows],brake(on){stop.emissive.setHex(on?0xff1812:0x410001)}}
 }

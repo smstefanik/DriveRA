@@ -73,3 +73,36 @@ export function place(g,frame){
 export function random(seed){
  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 }
+
+// Broad occlusion under the floor, with tighter contact patches at each tire.
+const footprints=new Map()
+export function groundShadow(root,spec){
+ const key=spec.year?spec.id:'formula'
+ const {width=2.06,length=5.3,base=3.33}=spec
+ const w=width+.8,h=length+1.1
+ if(!footprints.has(key)){
+   const map=paint(192,384,(c,W,H)=>{
+     c.translate(W/2,H/2);c.scale(W/w,H/h)
+     function shadow(x,z,rx,rz,alpha){
+       c.save();c.translate(x,z);c.scale(rx,rz)
+       const g=c.createRadialGradient(0,0,0,0,0,1)
+       g.addColorStop(0,'rgba(0,0,0,'+alpha+')')
+       g.addColorStop(.53,'rgba(0,0,0,'+alpha*.84+')')
+       g.addColorStop(1,'rgba(0,0,0,0)')
+       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+     }
+     shadow(0,0,width*.68,length*.6,.77)
+     for(const side of [-1,1]){
+       shadow(0,side*length*.27,width*(spec.year?.61:.47),length*.31,.58)
+       for(const end of [-1,1]){
+         const x=side*(width/2-(spec.year?.14:.21))
+         shadow(x,end*base/2,.42,.51,.6)
+         shadow(x,end*base/2,spec.year?.19:.255,.19,.96)
+       }
+     }
+   })
+   footprints.set(key,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+ }
+ const plane=object(root,new T.PlaneGeometry(w,h),footprints.get(key),0,.023,0)
+ plane.name='Ground shadow';plane.rotation.x=-Math.PI/2
+}

@@ -1,14 +1,12 @@
 import {length as trackLength,mapPoint} from '../course.js'
+import {sculpt} from '../road/contours.js'
 import * as T from 'three'
-import {paint,object,box,oval,bake,sign} from '../graphics.js'
+import {groundShadow,paint,object,box,oval,bake,sign} from '../graphics.js'
 import {sides,steps,mix,finish,group,sheet,line,round,glass,black,seal,chrome,alloy,red,reflector,white,emblem,disc} from './parts.js'
 import {wheel} from './wheels.js'
 import {cabin} from './cabin.js'
 
 const amber=finish('Amber side marker',0xf57114,.24,.22,{clearcoat:1})
-const shade=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:paint(128,256,c=>{
- c.filter='blur(6px)';c.fillStyle='#000d';c.fillRect(12,15,104,226)
-})})
 const front=-1.19,back=1.73,edge=2.13,arch=.373
 const clamp=t=>Math.min(1,Math.max(0,t))
 const belt=z=>.917+.029*z-.1*clamp((front-z)/.94)**1.7
@@ -73,11 +71,11 @@ function flanks(g,body){
 
 // The header, glass and C-pillars meet at the same sampled roof curve.
 function canopy(g,windows,body){
- const roof=t=>[.699+.016*Math.sin(Math.PI*t),1.396+.048*Math.sin(Math.PI*t)-.018*t,mix(-.305,.786,t)]
+ const roof=t=>[.699+.016*Math.sin(Math.PI*t),1.389+.068*Math.sin(Math.PI*t)-.029*t,mix(-.351,.824,t)]
  const side=(s,rear,t)=>{
    const z=rear?back:front,[x,y,end]=roof(+rear)
    const arc=Math.sin(Math.PI*t)
-   return [s*(mix(windshieldBase(z),x,t)+.027*arc),mix(belt(z),y,t)+.037*arc,mix(z,end,t)+(rear?.055:-.039)*arc]
+   return [s*(mix(windshieldBase(z),x,t)+.027*arc),mix(belt(z),y,t)+.057*arc,mix(z,end,t)+(rear?.055:-.039)*arc]
  }
  const across=(p,u)=>[u*p[0],p[1]+bow(u),p[2]]
  sheet(g,body,steps(24,t=>steps(32,i=>across(roof(t),i*2-1))))
@@ -99,7 +97,7 @@ function canopy(g,windows,body){
      const [x,y,z]=side(s,false,t),[xr,yr,zr]=side(s,true,t)
      const at=p=>{
        const u=(p-z)/(zr-z)
-       return [mix(x,xr,u)+s*.013*Math.sin(u*Math.PI),mix(y,yr,u)+.016*Math.sin(u*Math.PI)*Math.sin(t*Math.PI),p]
+       return [mix(x,xr,u)+s*.016*Math.sin(u*Math.PI)*t,mix(y,yr,u)+.068*Math.sin(u*Math.PI)*t,p]
      }
      const start=z+.07+.044*t**6+.048*(1-t)**12
      const end=zr-.32+.089*t-.09*t**6-.064*(1-t)**9
@@ -273,14 +271,13 @@ export function passat(spec,detail=true){
  const g=group(root,'Bodywork'),windows=group(root,'Glass')
  const body=finish('Black pearl',spec.color,.255,.69,{clearcoat:1,clearcoatRoughness:.107})
  const stop=finish('Stop lamps',0xad0010,.17,.23,{emissive:0x570105,clearcoat:1})
- const shadow=object(root,new T.PlaneGeometry(2.57,5.92),shade,0,.02,0)
- shadow.name='Ground shadow'
- shadow.rotation.x=-Math.PI/2
+ groundShadow(root,spec)
  flanks(g,body);canopy(g,windows,body)
  for(const e of sides)fascia(g,body,e,stop)
  const wheels=sides.flatMap(s=>sides.map(z=>wheel(root,s,z*spec.base/2)))
  for(const child of g.children)if(child.isGroup)bake(child)
  bake(g)
+ sculpt(spec,g,windows)
  const dash=cabin(root,spec,detail,stop)
  return {root,wheels,hide:[windows],dash,brake(on){stop.emissive.setHex(on?0xff1010:0x570105)}}
 }
