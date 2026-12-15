@@ -4,7 +4,7 @@ import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
 import {writeFileSync} from 'node:fs'
 const code=await build({stdin:{resolveDir:process.cwd(),contents:`
- import {passat} from './src/passat/body.js'
+ import {streetCar} from './src/street.js'
  import {buildCar,cockpitWheel} from './src/car.js'
  import {vehicles} from './src/vehicles.js'
  import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
@@ -13,7 +13,17 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
  import {Box3,Vector3} from 'three'
  window.exportCar=async id=>{
    const spec=vehicles.find(v=>v.id===id)
-   const {root}=spec.year?passat(spec):buildCar(spec,true)
+   const car=spec.year?streetCar(spec):buildCar(spec,true)
+   const {root}=car
+   if(spec.year){
+     if(!car.dash?.screen||car.wheels.length!==4)throw Error('Incomplete road car '+id)
+     const speed=root.getObjectByName('Speedometer')
+     const read=()=>[speed.position.x,speed.rotation.z,speed.parent.rotation.z].join(',')
+     const parked=read()
+     car.dash.update(3,55,.51,.2,1.6)
+     if(read()===parked)throw Error('Speedometer did not move for '+id)
+     car.dash.update(1,0,0,0,1.6)
+   }
    if(!spec.year){
      root.remove(root.getObjectByName('Brake glow'))
      root.add(cockpitWheel(spec).group)
@@ -45,7 +55,7 @@ try{
  await page.addScriptTag({content:code.outputFiles[0].text})
  const ids=process.argv.length>2?process.argv.slice(2):['passat']
  for(const id of ids){
-   if(!['passat','formula','redbull'].includes(id))throw Error('Unsupported vehicle '+id)
+   if(!['passat','formula','redbull','atlas','odyssey','element','crown'].includes(id))throw Error('Unsupported vehicle '+id)
    const glb=Buffer.from(await page.evaluate(id=>window.exportCar(id),id),'base64')
    const file=id==='formula'?'mclaren':id
    writeFileSync('assets/'+file+'.glb',glb)

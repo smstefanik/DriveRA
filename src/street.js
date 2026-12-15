@@ -1,3 +1,4 @@
+import {touringCar} from './road/body.js'
 import {passat as buildPassat} from './passat/body.js'
 import {driverEye} from './vehicles.js'
 import * as T from 'three'
@@ -61,6 +62,7 @@ const lens=new T.MeshBasicMaterial({color:0xf5faff,side:T.DoubleSide})
 
 export function streetCar(spec,detail=true){
  if(spec.id==='passat')return buildPassat(spec,detail)
+ if(detail&&['atlas','odyssey','element','crown'].includes(spec.id))return touringCar(spec)
  const {id,name,width,height:h,base,radius:r}=spec
  const w=width/2,l=spec.length/2
  const element=id==='element',atlas=id==='atlas',van=id==='odyssey',camry=id==='camry'

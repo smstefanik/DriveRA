@@ -41,7 +41,7 @@ function upholstery(root,stop){
  bake(seats)
 }
 
-function vents(g,x,y,z,width){
+export function vents(g,x,y,z,width){
  round(g,chrome,x,y,z,width,.083,.034,.014)
  round(g,seal,x,y,z+.006,width-.007,.076,.031,.013)
  for(let i=-3;i<=3;i++){
@@ -135,11 +135,16 @@ export function cabin(root,spec,detail,stop){
  round(dash,alloy,-.299,-.453,-.567,.015,.055,.016,.005).rotation.z=.47
  consolePanel(dash)
  const update=gauges(dash),wheel=steering(dash)
+ return driverView(root,dash,eye,update,wheel)
+}
+
+export function driverView(root,dash,eye,update,wheel,header=-.335,roof=.166){
+ const center=-eye.x
  const mirror=group(dash,'Rear view mirror')
- mirror.position.set(center,.108,-.574)
+ mirror.position.set(center,.108,Math.min(-.574,header-.043))
  mirror.rotation.y=-.265
  round(mirror,black,0,0,0,.264,.081,.03,.014)
- line(mirror,black,[[0,.019,-.016],[0,.051,-.033],[0,.059,.064],[0,.051,.278]],.009)
+ line(mirror,black,[[0,.019,-.016],[0,.051,-.033],[0,.059,.064],[0,(roof-.122)/.865,(header-mirror.position.z)/.865]],.009)
  mirror.scale.setScalar(.865)
  const silver=finish('Mirror glass',0x859095,.1,.85)
  const screen=round(mirror,silver,0,0,.014,.246,.066,.005,.002)

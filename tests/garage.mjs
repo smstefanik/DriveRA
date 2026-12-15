@@ -28,7 +28,8 @@ try{
  // Exercise the running HUD at separated lap distances, including an off-track driver.
  const code=readFileSync('src/game.js','utf8').replace("count=session.race?4.5+delay:3.2;phase='running'",`
  count=-1;phase='running'
- window.nextCar=menu;window.gridView=(seat)=>{
+ window.nextCar=menu;window.gridView=(seat,speed=0)=>{
+   session.player.v=speed
    phase='testing'
    cockpit=seat
    ;[session.player,...session.bots].forEach((d,i)=>{d.s=[2659,700,1164,2000,2905,3520,4340,5180][i];d.x=i===2?20:2})
@@ -71,6 +72,11 @@ try{
    }
    await page.evaluate(()=>window.gridView(true))
    await snap(car.id+'-seat')
+   if(['atlas','element','odyssey','crown'].includes(car.id)){
+     await page.evaluate(()=>window.gridView(true,24.587))
+     assert.equal(await page.textContent('#speed'),'55')
+     await snap(car.id+'-moving')
+   }
    await page.setViewportSize({width:393,height:852})
    await page.evaluate(()=>window.gridView(true))
    await snap(car.id+'-portrait')

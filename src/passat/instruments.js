@@ -34,7 +34,7 @@ function dial(tach){
    c.rotate(tach?-1.57:-.72);c.fillStyle='#ff2812';c.fillRect(-9,-5,111,10)
  })
 }
-export function gauges(dash){
+export function gauges(dash,model='PASSAT'){
  const cluster=group(dash,'Instruments')
  cluster.position.set(0,-.271,-.755)
  round(cluster,black,0,0,-.023,.409,.204,.041,.02)
@@ -67,7 +67,7 @@ export function gauges(dash){
    for(const y of [80,353])c.fillRect(13,y,294,4)
    c.font='bold 116px Arial';c.fillText(mph,160,233)
    c.font='bold 43px Arial';c.fillText('mph',160,303)
-   c.font='34px Arial';c.fillText('PASSAT',160,412)
+   c.font='34px Arial';c.fillText(model,160,412)
    lcd.needsUpdate=true
  }
 }

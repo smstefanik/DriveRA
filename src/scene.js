@@ -117,7 +117,7 @@ export function createScene(canvas){
    mirrorTime=now
    const {rt,cam}=mirror
    cam.aspect=wheel.screen?384/104:5.55;cam.updateProjectionMatrix()
-   cam.position.copy(player.root.localToWorld(new T.Vector3(0,wheel.screen?1.29:.91,.1)))
+   cam.position.copy(player.root.localToWorld(new T.Vector3(0,wheel.screen?wheel.eye.y+.06:.91,.1)))
    cam.lookAt(player.root.localToWorld(new T.Vector3(0,.77,11)))
    player.root.visible=false
    renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null)
