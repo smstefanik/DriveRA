@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {paint,object,box,oval,bake} from '../graphics.js'
-import {sides,group,round,disc,ring,chrome,alloy,seal,piano,black,leather,line,emblem,decal} from './parts.js'
+import {paint,object,box,bake} from '../graphics.js'
+import {sides,group,round,disc,ring,chrome,alloy,seal,black,decal} from './parts.js'
 
 const light=new T.MeshBasicMaterial({color:0xfaffff})
 const ruby=new T.MeshBasicMaterial({color:0xff3020})
@@ -70,41 +70,4 @@ export function gauges(dash,model='PASSAT'){
    c.font='34px Arial';c.fillText(model,160,412)
    lcd.needsUpdate=true
  }
-}
-export function steering(dash){
- const column=group(dash,'Steering column')
- column.position.set(0,-.306,-.568);column.rotation.x=-.235
- const wheel=group(column,'Steering wheel')
- disc(column,black,0,-.022,-.097,.038,.133)
- ring(wheel,leather,0,0,0,.18,.019)
- ring(wheel,black,0,0,.01,.165,.0015)
- for(const s of sides){
-   oval(wheel,leather,s*.163,.044,.002,.021,.037,.02)
-   const spoke=round(wheel,leather,s*.12,.005,0,.109,.065,.045,.021)
-   spoke.rotation.z=s*.139
-   const pad=round(wheel,piano,s*.122,.007,.021,.068,.047,.011,.005)
-   pad.rotation.z=s*.139
-   const keys=paint(320,224,c=>{
-     c.fillStyle='#151619';c.fillRect(0,0,320,224)
-     c.textAlign='center';c.font='bold 51px Arial';c.fillStyle='#f6f6fa'
-     c.fillText(s<0?'+':'▲',160,55);c.fillText(s<0?'−':'▼',160,209)
-     c.fillText(s<0?'◀  ♪  ▶':'◀ OK ▶',160,131)
-     c.strokeStyle='#696971';c.lineWidth=4;c.strokeRect(98,72,124,76)
-   })
-   decal(wheel,keys,s*.122,.007,.027,.06,.042).rotation.z=s*.139
-   line(wheel,chrome,[[s*.165,-.01,.019],[s*.092,-.028,.024],[s*.061,-.072,.022],[s*.027,-.162,.016]],.0045)
-   line(wheel,leather,[[s*.055,-.049,0],[s*.037,-.098,0],[s*.016,-.17,0]],.021)
-   line(wheel,alloy,[[s*.057,-.059,.019],[s*.037,-.104,.02],[s*.014,-.159,.02]],.007)
-   line(column,black,[[s*.064,.009,-.094],[s*.154,.028,-.09],[s*.209,.046,-.072]],.009)
-   round(column,black,s*.193,.044,-.077,.062,.022,.027,.01).rotation.z=s*.23
-   for(let i=0;i<4;i++)box(column,light,s*(.185+i*.006),.044,-.062,.003,.004,.001)
- }
- round(wheel,leather,0,-.007,.009,.18,.127,.05,.025)
- emblem(wheel,0,.001,.036,.035)
- const airbag=paint(256,48,c=>{
-   c.fillStyle='#797a7e';c.font='bold 36px Arial';c.textAlign='center';c.fillText('AIRBAG',128,38)
- })
- decal(wheel,airbag,0,-.048,.035,.047,.008)
- bake(wheel);bake(column)
- return wheel
 }

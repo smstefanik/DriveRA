@@ -38,19 +38,45 @@ function endPoint(back,t,u){
  const z=mix(d,Math.abs(edge)+quarter(edge,y),.12*u*u+.88*u**8)
  return [x,y+(1-t)**4*crown(u),(back?1:-1)*z]
 }
+// Shadow bias follows the stored vertex normal even on double-sided paint.
+// Orient each mirrored sheet outward while retaining its texture coordinates.
+function outward(mesh,reverse){
+ if(!reverse)return
+ const {index,attributes:{normal}}=mesh.geometry
+ for(let i=0;i<index.count;i+=3){
+   const a=index.getX(i)
+   index.setX(i,index.getX(i+2));index.setX(i+2,a)
+ }
+ for(let i=0;i<normal.count;i++)normal.setXYZ(i,-normal.getX(i),-normal.getY(i),-normal.getZ(i))
+}
 function ends(g,material,body,detail){
  for(const back of [false,true]){
    const rows=detail?62:26,cols=detail?92:44
    const face=sheet(g,material,steps(rows,t=>steps(cols,v=>endPoint(back,t,v*2-1))))
-   const uv=face.geometry.attributes.uv
+   // The fascia and sides have separate UVs. Blend their shading normals
+   // across the corner so a continuous strip of paint reflects the same sky.
+   const {uv,normal}=face.geometry.attributes
+   const edge=back?rear:front
+   const n=new T.Vector3(),vertical=new T.Vector3(),along=new T.Vector3()
    for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
      const t=i/rows,u=(j/cols*2-1)*(back?1:-1)
      const y=back?632+t*607:8+t*576
      // Stop at the painted boundary of the reference, including the rounded corners.
      const width=back?616-59*(1-t)**16-54*t**14:618-65*(1-t)**10-56*t**12
-     uv.setXY(i*(cols+1)+j,(627+width*u)/1254,1-y/1254)
+     const k=i*(cols+1)+j
+     uv.setXY(k,(627+width*u)/1254,1-y/1254)
+     if(Math.abs(u)>.84){
+       const side=Math.sign(j-cols/2),h=mix(shoulder(edge),base,t)
+       const point=(z,y)=>new T.Vector3(...sidePoint(side,z,y))
+       const at=point(edge,h)
+       vertical.copy(point(edge,h+.002)).sub(at)
+       along.copy(point(edge+(back?-.002:.002),h)).sub(at)
+       vertical.cross(along).normalize().multiplyScalar(side)
+       n.fromBufferAttribute(normal,k).lerp(vertical,T.MathUtils.smoothstep(Math.abs(u),.84,1)).normalize()
+       normal.setXYZ(k,n.x,n.y,n.z)
+     }
    }
-   const edge=back?rear:front
+   outward(face,back)
    const deck=(t,u)=>{
      const [,,z]=endPoint(back,0,u)
      const end=back?rear:cabin.front
@@ -58,7 +84,7 @@ function ends(g,material,body,detail){
      return [u*beltX(d),shoulder(d)+crown(u)+Math.sin(t*Math.PI)*(.021*ridge+.012)*(1-u*u),
        mix(z,back?rear+.265-.071*u*u:cabin.front-.105*(1-u*u),t)]
    }
-   sheet(g,body,steps(26,t=>steps(cols,v=>deck(t,v*2-1))))
+   outward(sheet(g,body,steps(26,t=>steps(cols,v=>deck(t,v*2-1)))),!back)
    if(!back)for(const s of sides)line(g,seal,steps(32,t=>deck(t,s*mix(.892,.968,t))),.0027)
  }
 }
@@ -79,7 +105,7 @@ function flanks(root,g,spec,body,detail){
      return heights.map(y=>p(z,Math.max(h,y)))
    })
    sheet(g,black,rows.map(row=>row.slice(0,2)))
-   sheet(g,body,rows.map(row=>row.slice(1)))
+   outward(sheet(g,body,rows.map(row=>row.slice(1))),s<0)
    sheet(g,seal,zs.map(z=>[p(z,lower(z)),[s*.729,lower(z),z],[s*.729,base,z]]))
    for(const cz of [-axle,axle]){
      const arch=steps(48,t=>{
@@ -93,7 +119,7 @@ function flanks(root,g,spec,body,detail){
        return p(z,h,[.006,.028,.032,.031,.022,.002][k])
      }))
      sheet(g,seal,lip.map(row=>row.slice(0,4)))
-     sheet(g,body,lip.map(row=>row.slice(3)))
+     outward(sheet(g,body,lip.map(row=>row.slice(3))),s>0)
      wheels.push(roadWheel(root,s,cz,spec))
    }
    const sill=steps(32,t=>mix(-.997,.997,t))
@@ -150,10 +176,10 @@ function greenhouse(g,windows,body,stop,detail){
      round(g,stop,0,1.661,2.203,.465,.023,.016,.007)
    }else for(const u of [-.422,.416])line(g,black,steps(11,t=>at(.064+.021*t,u+t*.77-.385)),.007)
  }
- sheet(g,body,steps(42,t=>steps(36,q=>{
+ outward(sheet(g,body,steps(42,t=>steps(36,q=>{
    const [x,y,z]=roofEdge(t),u=q*2-1
    return [x*u,y+crown(u),z]
- })))
+ }))),true)
  for(const s of sides){
    const rows=steps(36,t=>{
      const [x,y,z]=pillar(false,t),[xb,yb,zb]=pillar(true,t)
@@ -172,7 +198,7 @@ function greenhouse(g,windows,body,stop,detail){
    })
    for(let j=0;j<7;j++){
      const m=[body,clear,seal,privacy,seal,privacy,body][j]
-     sheet(g,m,rows.map(row=>row.slice(j,j+2)))
+     outward(sheet(g,m,rows.map(row=>row.slice(j,j+2))),s>0)
    }
    for(const j of [0,7])line(g,body,rows.map(row=>row[j]),.027)
    for(const j of [1,6]){

@@ -1,12 +1,12 @@
+import {ends} from '../road/ends.js'
 import {length as trackLength,mapPoint} from '../course.js'
 import {sculpt} from '../road/contours.js'
 import * as T from 'three'
-import {groundShadow,paint,object,box,oval,bake,sign} from '../graphics.js'
-import {sides,steps,mix,finish,group,sheet,line,round,glass,black,seal,chrome,alloy,red,reflector,white,emblem,disc} from './parts.js'
+import {groundShadow,paint,box,oval,bake} from '../graphics.js'
+import {sides,steps,mix,finish,group,sheet,line,round,glass,black,seal,chrome,reflector} from './parts.js'
 import {wheel} from './wheels.js'
 import {cabin} from './cabin.js'
 
-const amber=finish('Amber side marker',0xf57114,.24,.22,{clearcoat:1})
 const front=-1.19,back=1.73,edge=2.13,arch=.373
 const clamp=t=>Math.min(1,Math.max(0,t))
 const belt=z=>.917+.029*z-.1*clamp((front-z)/.94)**1.7
@@ -16,7 +16,7 @@ const bow=u=>.046*(1-u*u)+.015*Math.sin(Math.PI*u)**2
 const windshieldBase=z=>width(z)-.067
 // Cross-sections travel from the rocker into a sharp crease under the handles.
 // Wheel returns share their outer edge with the side skin.
-function flanks(g,body){
+function flanks(g,body,spec,detail){
  const stations=new Set([...steps(76,t=>mix(-edge,edge,t)),front,back,-edge,edge])
  for(const z of [-1.4,1.4]){
    for(const t of steps(32,u=>Math.cos(Math.PI*u)))stations.add(z+arch*t)
@@ -29,13 +29,14 @@ function flanks(g,body){
  ].map(([dx,y],i)=>[s*(width(z)-dx),i<2?y:Math.max(sill(z)+.001*i,y),z])
  for(const s of sides){
    const rows=zs.map(z=>side(z,s))
+   if(s<0)rows.reverse()
    sheet(g,seal,rows.map(row=>row.slice(0,2)))
    sheet(g,body,rows.map(row=>row.slice(1,7)))
    sheet(g,body,rows.map(row=>row.slice(6)))
    sheet(g,seal,zs.map(z=>[[s*(width(z)-.205),.15,z],[s*(width(z)-.205),sill(z),z]]))
    for(const z of [-1.4,1.4]){
      sheet(g,body,steps(40,t=>[[0,.023],[.004,.001],[.019,-.003],[.032,.005]].map(([offset,dx])=>{
-       const p=z+(arch+offset)*Math.cos(Math.PI*t)
+       const p=z+(arch+offset)*Math.cos(Math.PI*(s>0?1-t:t))
        return [s*(width(p)-dx),.333+(arch+offset)*Math.sin(Math.PI*t),p]
      })))
    }
@@ -57,7 +58,7 @@ function flanks(g,body){
  }
  for(const e of sides){
    const deck=zs.filter(z=>e<0?z<=front:z>=back)
-   sheet(g,body,deck.map(z=>steps(32,t=>{
+   sheet(g,body,deck.slice().reverse().map(z=>steps(32,t=>{
      const u=t*2-1
      return [u*windshieldBase(z),belt(z)+bow(u),z]
    })))
@@ -67,6 +68,7 @@ function flanks(g,body){
    }),.0032)
  }
  box(g,seal,0,.157,0,1.4,.035,4.31)
+ return ends(g,spec,body,{edge,detail,bow,section:z=>side(z,1),plate:roadAmericaPlate()})
 }
 
 // The header, glass and C-pillars meet at the same sampled roof curve.
@@ -78,14 +80,14 @@ function canopy(g,windows,body){
    return [s*(mix(windshieldBase(z),x,t)+.027*arc),mix(belt(z),y,t)+.057*arc,mix(z,end,t)+(rear?.055:-.039)*arc]
  }
  const across=(p,u)=>[u*p[0],p[1]+bow(u),p[2]]
- sheet(g,body,steps(24,t=>steps(32,i=>across(roof(t),i*2-1))))
+ sheet(g,body,steps(24,t=>steps(32,i=>across(roof(1-t),i*2-1))))
  for(const rear of [false,true]){
    const point=(u,t)=>{
      const p=across(side(1,rear,t),u)
      p[2]+=(rear?1:-1)*.072*(1-u*u)*Math.sin(Math.PI*t)
      return p
    }
-   sheet(windows,glass,steps(16,t=>steps(32,i=>point(i*2-1,mix(.057,.956,t)))))
+   sheet(windows,glass,steps(16,t=>steps(32,i=>point(i*2-1,mix(.057,.956,rear?t:1-t)))))
    for(const [lo,hi] of [[0,.057],[.956,1]])sheet(g,black,[lo,hi].map(t=>steps(32,i=>point(i*2-1,t))))
    if(rear)for(let i=1;i<12;i++)line(g,black,steps(12,j=>point(j*1.8-.9,i/13)),.0009)
    else for(const x of [-.36,.35])line(g,black,[[x-.322,.931,-1.15],[x,.946,-1.162],[x+.301,.946,-1.151]],.008)
@@ -106,7 +108,7 @@ function canopy(g,windows,body){
    })
    for(let i=0;i<7;i++){
      const m=i===0||i===6?body:i===2||i===4?black:glass
-     sheet(g,m,rows.map(row=>row.slice(i,i+2)))
+     sheet(g,m,(s>0?rows.slice().reverse():rows).map(row=>row.slice(i,i+2)))
    }
    for(const j of [0,7])line(g,body,rows.map(row=>row[j]),j?.024:.018)
    for(const j of [1,6]){
@@ -128,101 +130,6 @@ function canopy(g,windows,body){
  }
 }
 
-// Bumper, grille and light lenses follow a common curved fascia. U runs
-// from the centreline out to the side panel, Y is measured above the road.
-function fascia(g,body,e,stop){
- const rear=e>0,z=edge*e,d=belt(z),w=width(z)
- const depth=u=>.289*Math.sqrt(Math.max(0,1-Math.abs(u)**4))
- const face=(u,y,offset=0)=>{
-   const shoulder=clamp((y-d+.098)/.098)
-   const inset=.067*shoulder**2+.022*clamp((.32-y)/.16)
-   return [(w-inset+offset)*u,y,z+e*(depth(u)*(1-.045*Math.cos(y*13))+offset)]
- }
- const points=steps(56,t=>Math.sin((t-.5)*Math.PI))
- sheet(g,body,points.map(u=>[.16,.192,.218,.27,.322,.391,.427,.476,d-.097,d-.066,d-.036,d].map(y=>face(u,y))))
- const cap=(u,t)=>[u*(w-.067),d+bow(u)-.034*t*t,z+e*depth(u)*t*(1-.045*Math.cos(d*13))]
- sheet(g,body,points.map(u=>steps(10,t=>cap(u,t))))
- sheet(g,body,points.map(u=>[cap(u,1),face(u,d)]))
- const band=(m,u0,u1,y0,y1,off)=>sheet(g,m,steps(30,t=>{
-   const u=mix(u0,u1,t)
-   return [face(u,y0,off),face(u,y1,off)]
- }))
- band(seal,-.987,.987,.151,.203,.005)
- if(!rear){
-   band(black,-.564,.564,.549,.765,.009)
-   for(let i=0;i<10;i++)band(seal,-.56,.56,.558+i*.021,.566+i*.021,.014)
-   for(const y of [.554,.627,.697,.758])band(chrome,-.566,.566,y,y+.015,.021)
-   band(seal,-.864,.864,.231,.403,.013)
-   for(let j=0;j<5;j++)band(black,-.848,.848,.249+j*.031,.258+j*.031,.018)
-   band(chrome,-.845,.845,.391,.401,.026)
-   for(const s of sides){
-     band(body,s*.504,s*.569,.224,.408,.03)
-     const [x,y,p]=face(s*.711,.315,.023)
-     const fog=group(g,'Fog lamp')
-     fog.position.set(x,y,p);fog.rotation.y=Math.PI-s*.323
-     disc(fog,black,0,0,0,.076,.025)
-     disc(fog,reflector,0,0,.013,.046,.008)
-     ringTrim(fog)
-   }
-   emblem(g,0,.659,-2.453,.092,Math.PI)
- }else{
-   band(chrome,-.539,.539,.645,.658,.02)
-   band(chrome,-.922,.922,.272,.283,.014)
-   for(const s of sides)band(red,s*.597,s*.875,.345,.382,.022)
-   emblem(g,0,.791,2.446,.064)
-   sign(g,'P A S S A T','#eceff3','transparent',-.501,.625,2.423,.198,.032)
-   round(g,seal,0,.526,2.432,.355,.185,.031,.014)
-   round(g,chrome,0,.526,2.449,.319,.161,.009,.004)
-   object(g,new T.PlaneGeometry(.315,.156),new T.MeshBasicMaterial({map:roadAmericaPlate()}),0,.526,2.454)
-   for(const x of [-.648,-.547]){
-     disc(g,chrome,x,.178,2.345,.046,.142)
-     disc(g,seal,x,.178,2.419,.037,.006)
-   }
-   line(g,seal,[face(-.584,.94,.007),face(-.57,.703,.009),face(-.519,.438,.011),face(-.412,.419,.01),face(0,.418,.01),face(.412,.419,.01),face(.519,.438,.011),face(.57,.703,.009),face(.584,.94,.007)],.004,48)
- }
- for(const s of sides){
-   const lens=(t,v,off)=>{
-     const u=rear?.376+.624*t:.55+.45*t
-     const hi=rear?.903-.043*t+.014*Math.sin(Math.PI*t):.766+.013*Math.sin(t*Math.PI)-.025*t
-     const lo=rear?.745-.061*Math.sin(t*Math.PI)+.009*t:.554+.084*t**1.7
-     return face(s*u,mix(lo,hi,v),off)
-   }
-   function layer(m,start,end,low,high,off){
-     sheet(g,m,steps(28,t=>[low,high].map(v=>lens(mix(start,end,t),v,off))))
-   }
-   layer(seal,0,1,-.05,1.04,.015)
-   layer(rear?red:reflector,.008,.995,0,1,.019)
-   if(rear){
-     layer(stop,.025,.974,.54,.925,.022)
-     layer(reflector,.033,.531,.18,.428,.023)
-     layer(red,.04,.49,.27,.29,.025)
-     layer(seal,.303,.311,.01,.99,.026)
-     for(let i=0;i<3;i++)layer(red,.038,.943,.58+i*.119,.61+i*.119,.026)
-   }else{
-     layer(black,.024,.855,.115,.88,.023)
-     for(const fraction of [.195,.563]){
-       const p=lens(fraction,.495,.029)
-       const light=group(g,'Headlamp')
-       light.position.set(...p);light.rotation.y=Math.PI-s*(fraction<.3?.206:.44)
-       const r=fraction<.3?.065:.061
-       disc(light,reflector,0,0,0,r,.022)
-       disc(light,alloy,0,0,.012,r*.83,.004)
-       // Fluted reflector facets catch different angles of the environment.
-       for(let i=0;i<18;i++){
-         const a=i*Math.PI/9
-         const facet=box(light,reflector,Math.sin(a)*r*.574,Math.cos(a)*r*.574,.015,r*.134,r*.609,.003)
-         facet.rotation.set(.17,.12,-a)
-       }
-       disc(light,black,0,0,.018,r*.338,.006)
-       oval(light,white,0,0,.023,r*.25,r*.25,.012)
-       ringTrim(light,r)
-     }
-     layer(amber,.837,.994,.095,.76,.025)
-     layer(white,.018,.855,.045,.113,.031)
-     layer(chrome,0,.994,.926,1,.028)
-   }
- }
-}
 function roadAmericaPlate(){
  const plate=paint(1024,512,(c,w,h)=>{
    const base=c.createLinearGradient(0,0,w,h)
@@ -261,10 +168,6 @@ function roadAmericaPlate(){
  return plate
 }
 
-function ringTrim(g,r=.053){
- object(g,new T.TorusGeometry(r,.005,6,32),chrome,0,0,.016)
-}
-
 export function passat(spec,detail=true){
  const root=new T.Group()
  root.name='2013 Passat SE'
@@ -272,12 +175,11 @@ export function passat(spec,detail=true){
  const body=finish('Black pearl',spec.color,.255,.69,{clearcoat:1,clearcoatRoughness:.107})
  const stop=finish('Stop lamps',0xad0010,.17,.23,{emissive:0x570105,clearcoat:1})
  groundShadow(root,spec)
- flanks(g,body);canopy(g,windows,body)
- for(const e of sides)fascia(g,body,e,stop)
+ const endPanels=flanks(g,body,spec,detail);canopy(g,windows,body)
  const wheels=sides.flatMap(s=>sides.map(z=>wheel(root,s,z*spec.base/2)))
  for(const child of g.children)if(child.isGroup)bake(child)
  bake(g)
  sculpt(spec,g,windows)
  const dash=cabin(root,spec,detail,stop)
- return {root,wheels,hide:[windows],dash,brake(on){stop.emissive.setHex(on?0xff1010:0x570105)}}
+ return {root,wheels,hide:[windows],dash,plate:endPanels.plate,brake(on){endPanels.brake(on);stop.emissive.setHex(on?0xff1010:0x570105)}}
 }

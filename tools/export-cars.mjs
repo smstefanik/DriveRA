@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
 import {writeFileSync} from 'node:fs'
 const code=await build({stdin:{resolveDir:process.cwd(),contents:`
+ import {prepareSkins} from './src/road/skins.js'
  import {atlasReady} from './src/atlas/materials.js'
  import {streetCar} from './src/street.js'
  import {buildCar,cockpitWheel} from './src/car.js'
@@ -15,10 +16,21 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
  window.exportCar=async id=>{
    if(id==='atlas')await atlasReady()
    const spec=vehicles.find(v=>v.id===id)
+   await prepareSkins(spec)
    const car=spec.year?streetCar(spec):buildCar(spec,true)
    const {root}=car
    if(spec.year){
      if(!car.dash?.screen||car.wheels.length!==4)throw Error('Incomplete road car '+id)
+     if(id!=='atlas'){
+       let fascia
+       root.traverse(node=>{if(node.material?.emissiveMap&&node.material.normalMap)fascia=node.material})
+       if(!fascia?.map?.image.width||!fascia.roughnessMap)throw Error('Missing body maps for '+id)
+       car.brake(false)
+       const off=fascia.emissive.getHex()
+       car.brake(true)
+       if(fascia.emissive.getHex()===off)throw Error('Brake lamps did not change for '+id)
+       car.brake(false)
+     }
      const speed=root.getObjectByName('Speedometer')
      const read=()=>[speed.position.x,speed.rotation.z,speed.parent.rotation.z].join(',')
      const parked=read()
@@ -30,11 +42,11 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
      root.remove(root.getObjectByName('Brake glow'))
      root.add(cockpitWheel(spec).group)
    }
+   const wheel=root.getObjectByName(spec.year?'Steering wheel':'Formula steering wheel')
+   if(!wheel.children.some(n=>n.material?.alphaTest&&n.material.map?.image.width))throw Error('Missing steering texture for '+id)
    root.remove(root.getObjectByName('Ground shadow'))
+   if(car.plate)window.plate=car.plate.image.toDataURL('image/png').split(',')[1]
    root.traverse(node=>{
-     if(node.material?.map?.name===(spec.plate?'Wisconsin '+spec.plate:'Wisconsin Road America HURYDW')){
-       window.plate=node.material.map.image.toDataURL('image/png').split(',')[1]
-     }
      if(node.isMesh&&!node.geometry.index)node.geometry=mergeVertices(node.geometry,.00001)
    })
    const buffer=await new GLTFExporter().parseAsync(root,{binary:true})

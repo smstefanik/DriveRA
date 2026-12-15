@@ -1,7 +1,8 @@
+import {prepareSkins} from './road/skins.js'
 import {atlasReady} from './atlas/materials.js'
 import {graphicsPicker} from './visuals.js'
 import {FreeDrive} from './free-drive.js'
-import {vehicles,formula} from './vehicles.js'
+import {vehicles,formula,roadCars} from './vehicles.js'
 import {createScene} from './scene.js'
 import {Session,gear,revs,format} from './racing.js'
 import {Flight} from './flight.js'
@@ -160,7 +161,10 @@ function start(){
  if(sound&&(free()||mode!=='fly'))initSound()
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
    try{
-     if(free()||selected.year&&mode!=='fly')await atlasReady()
+     if(free()||mode!=='fly'){
+       if(free()||selected.year)await Promise.all([atlasReady(),...roadCars.map(prepareSkins)])
+       else await prepareSkins(selected)
+     }
      render??=createScene($('view'))
      if(!free()&&mode==='fly'){
        session=new Flight()

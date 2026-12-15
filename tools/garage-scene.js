@@ -6,7 +6,10 @@ import {box,sign,rod,paint,object} from '../src/graphics.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {vehicles} from '../src/vehicles.js'
 import {streetCar} from '../src/street.js'
+import {prepareSkins} from '../src/road/skins.js'
+async function renderGarage(){
 const spec=vehicles.find(v=>v.id===window.choice)
+await (spec.id==='atlas'?atlasReady():prepareSkins(spec))
 const road=!!spec.year,rb=spec.id==='redbull'
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 renderer.setSize(road?1600:2400,road?900:1350)
@@ -102,5 +105,6 @@ scene.traverse(m=>{if(m.isMesh&&!m.material.transparent){m.castShadow=true;m.rec
 for(const [x,z,power,c] of [[-2,-3,52,0xe5f3ff],[2,1,48,0xffeedc],[-1,3,30,0xb3dfff]]){
  const l=new T.PointLight(c,power,11);l.position.set(x,2.72,z);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.0002;l.shadow.normalBias=.011;scene.add(l)
 }
-if(spec.id==='atlas')window.atlasRender=atlasReady().then(()=>renderer.render(scene,camera))
-else renderer.render(scene,camera)
+renderer.render(scene,camera)
+}
+window.garageRender=renderGarage()

@@ -1,7 +1,8 @@
+import {wheelMap} from './road/skins.js'
 import * as T from 'three'
 import {groundShadow,paint,object,box,oval,rod,sign,bake} from './graphics.js'
 import {finish,group,steps,sides,sheet,line,ring,round,mix} from './passat/parts.js'
-import {carbon,black,metal,red,yellow,woven,rubber,tirePrint,livery,nosePrint} from './formula/paint.js'
+import {racePaint,carbon,black,metal,red,yellow,woven,rubber,tirePrint,livery,nosePrint} from './formula/paint.js'
 import {formula} from './vehicles.js'
 const glow=paint(64,64,c=>{
  const ramp=c.createRadialGradient(32,32,0,32,32,32)
@@ -23,6 +24,7 @@ function loft(g,material,stations,detail=false,wrap=null){
        return [x+side*size.x*squash(Math.cos(a)),y+size.y*squash(Math.sin(a)),z]
      })
    })
+   if(side<0)rows.reverse()
    const skin=sheet(g,wrap?.(side)||material,rows)
    const uv=skin.geometry.attributes.uv
    const start=stations[0][0],span=stations.at(-1)[0]-start
@@ -164,13 +166,17 @@ function bodywork(g,spec,body,detail){
      return [[s*(x-.07),.43-.21*t,z],[s*(x-.13),.28-.08*t,z],
        [s*(x-.08),.179,z],[s*(x+.039),.146,z]]
    }))
-   oval(g,black,s*.544,.569,lip,.211,.088,.025)
+   // Recess the sidepod opening inside a continuous rolled carbon lip.
+   const mouth=(u,inset,dz)=>{
+     const a=u*2*Math.PI,side=Math.cos(a)
+     const h=Math.sin(a)*(rb?.071:.082)*(1+.19*side)
+     return [s*(.544+.211*inset*side),.569+h*inset+.012*side,lip+dz+.021*side**2]
+   }
+   sheet(g,carbon,steps(44,t=>[[1.03,.015],[1,-.013],[.93,-.025],[.86,-.019],[.77,.044]].map(([r,z])=>mouth(t,r,z))))
+   sheet(g,black,steps(44,t=>[mouth(t,.78,.043),mouth(t,0,.066)]))
    line(g,rb?red:body,[[s*.321,.581,lip+.001],[s*.432,.649,lip-.013],[s*.677,.645,lip],[s*.778,.593,lip+.007]],.016)
    line(g,carbon,[[s*.35,.529,lip-.01],[s*.549,.487,lip-.043],[s*.754,.546,lip-.013]],.015)
-   if(detail)for(let i=0;i<7;i++){
-     const z=.282+i*.064
-     round(g,black,s*(.512-i*.008),.643-i*(rb?.014:.01),z,.224,.013,.033,.006).rotation.y=-s*.24
-   }
+
  }
  loft(g,body,[[.255,0,.827,.216,.324],[.378,0,.831,.264,.395],[.51,0,.809,.29,.432],
    [.824,0,rb?.78:.736,rb?.238:.275,rb?.426:.387],[1.205,0,.653,rb?.218:.204,.347],[1.603,0,.534,.166,.259],[2.061,0,.448,.114,.103]],
@@ -208,7 +214,12 @@ function cockpit(root,g,body,spec,detail){
    const edge=[[s*.345,.728,.349],[s*.315,1.173,.145],[s*.314,1.251,-.058],[s*.25,1.261,-.551],[0,1.253,-.745]]
    line(g,carbon,edge,.034,26)
    if(detail)line(g,rb?red:body,edge.map(([x,y,z])=>[x,y+.03,z]),.008,26)
-   line(g,detail?woven:carbon,[[s*.259,.731,.413],[s*.318,.753,.062],[s*.32,.751,-.387],[s*.222,.731,-.638],[0,.714,-.717]],.053,20)
+   const rim=new T.CatmullRomCurve3([[.259,.731,.413],[.318,.753,.062],[.32,.751,-.387],[.222,.731,-.638],[0,.714,-.717]].map(([x,y,z])=>new T.Vector3(s*x,y,z)))
+   sheet(g,detail?woven:carbon,steps(36,t=>{
+     const {x,y,z}=rim.getPoint(t),dir=rim.getTangent(t)
+     return [[.05,-.135],[.048,-.009],[.036,.026],[.012,.041],[-.029,.038],[-.051,.017],[-.063,-.028],[-.065,-.215]]
+       .map(([d,h])=>[x-s*d*dir.z,y+h,z+s*d*dir.x])
+   }))
    rod(g,carbon,[s*.312,.654,-.444],[s*.53,.867,-.839],.018)
    rod(g,body,[s*.316,.718,-.524],[s*.557,.889,-.841],.014)
    round(g,rb?red:body,s*.545,.899,-.854,.25,.093,.107,.042)
@@ -226,7 +237,7 @@ export function buildCar(spec=formula,detail=false){
  const root=new T.Group(),g=group(root,'Aero and chassis'),wheels=[]
  root.name=spec.name+' '+(spec.number||'')
  const rb=spec.id==='redbull'
- const body=finish(spec.paint||'Paint',spec.color,rb?.218:.304,.3,{clearcoat:rb?.94:.64,clearcoatRoughness:.157})
+ const body=racePaint(spec,spec.paint)
  const accent=rb?red:body
  groundShadow(root,spec)
  box(g,carbon,0,.115,.18,.615,.084,3.25)
@@ -250,37 +261,25 @@ export function buildCar(spec=formula,detail=false){
 // A short-travel wheel with an LCD and shift lights, visible from the seat.
 export function cockpitWheel(spec=formula){
  const rb=spec.id==='redbull'
- const accent=rb?yellow:finish('Papaya controls',0xff7800,.32)
+ const map=wheelMap(spec.id)
  const group=new T.Group()
  group.name='Formula steering wheel'
- round(group,woven,0,0,0,.365,.164,.044,.018)
+ const face=finish(spec.team+' wheel controls',0xffffff,.48,.14,{map,alphaTest:.53,emissive:0x777777,emissiveMap:map})
+ // Curve the grips forward while keeping a flat seat for the LCD.
+ sheet(group,face,steps(48,v=>steps(72,u=>{
+   const x=(u-.5)*.421,y=(v-.5)*(rb?.268:.276)
+   const grip=Math.exp(-(((Math.abs(x)-.18)/.025)**2))
+   return [x,y,.02+.027*grip*(1-19*y*y)]
+ })))
+ round(group,woven,0,0,-.003,.212,.231,.043,.02)
  for(const s of sides){
-   round(group,metal,s*.135,.011,-.035,.136,.099,.012,.006).rotation.z=s*.181
-   line(group,accent,[[s*.15,.083,.012],[s*.177,.092,.013],[s*.199,.065,.025]],.005)
-   for(let i=0;i<5;i++)box(group,carbon,s*.209,.023-i*.02,.014,.02,.006,.038).rotation.z=s*.157
+   oval(group,black,s*.182,-.005,-.001,.023,.092,.031)
+   round(group,metal,s*.121,.016,-.042,.105,.078,.012,.006).rotation.z=s*.18
  }
- for(const s of [-1,1]){
-   oval(group,black,s*.185,-.013,0,.039,.112,.045)
-   box(group,carbon,s*.147,.004,.022,.067,.155,.026)
-   for(let i=0;i<3;i++){
-     const color=(s===1?[0x29e1d0,0xd50c14,0xffec18]:[0x2469ed,0xff8200,0x64dd53])[i]
-     const y=.057-.049*i
-     rod(group,black,[s*.15,y,.034],[s*.15,y,.042],.019)
-     object(group,new T.TorusGeometry(.015,.002,6,24),metal,s*.15,y,.042)
-     oval(group,color,s*.15,y,.043,.013,.013,.006)
-     sign(group,(s===1?['N','P','R']:['D','+','−'])[i],'#fff','transparent',s*.15,y,.05,.016,.014)
-   }
- }
- for(const x of [-.086,0,.086]){
-   rod(group,metal,[x,-.078,.021],[x,-.078,.033],.022)
-   rod(group,black,[x,-.078,.033],[x,-.078,.046],.017)
-   box(group,accent,x,-.069,.047,.004,.012,.003)
- }
- box(group,metal,0,.002,.022,.235,.122,.005)
  bake(group)
  const tex=paint(512,256,()=>{})
  const c=tex.image.getContext('2d')
- object(group,new T.PlaneGeometry(.228,.115),new T.MeshBasicMaterial({map:tex}),0,.002,.026)
+ object(group,new T.PlaneGeometry(rb?.151:.177,rb?.089:.099),new T.MeshBasicMaterial({map:tex}),rb?-.002:.003,rb?.056:.058,.022)
  group.position.set(0,.854,-.49)
  group.rotation.x=-.27
  let prev=''

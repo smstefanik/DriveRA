@@ -1,3 +1,4 @@
+import {ends} from './road/ends.js'
 import {atlas as atlasModel} from './atlas/body.js'
 import {sculpt} from './road/contours.js'
 import {touringCar} from './road/body.js'
@@ -32,8 +33,8 @@ function roadWheel(root,x,z,r,spokes){
 const profiles={
  passat:  [.76,.91,1.01, -1.17,1.72, -.31,.88, .772,.155,.22],
  atlas:   [1.02,1.13,1.17, -1.26,2.37, -.50,2.04, .865,.108,.32],
- odyssey: [.78,1.01,1.11, -1.68,2.46, -.62,2.12, .846,.185,.16],
- element: [.89,1.02,1.02, -1.10,2.08, -.62,1.95, .914,.103,.42],
+ odyssey: [.78,1.01,1.11, -1.68,2.37, -.62,2.12, .846,.185,.16],
+ element: [.89,1.02,1.02, -1.10,2.011, -.62,1.95, .914,.103,.42],
  camry:   [.65,.84,.93, -1.15,1.62, -.33,.79, .761,.202,.16],
  tempo:   [.63,.79,.85, -1.07,1.54, -.38,.78, .795,.165,.52],
  prizm:   [.624,.77,.84, -1.013,1.44, -.384,.725, .784,.146,.117],
@@ -56,18 +57,16 @@ function panel(color,roughness=.42,metalness=.12){
  return new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})
 }
 const dark=panel(trim),plastic=panel(cladding)
-const head=panel(0xb8c6d0,.16,.4),amber=panel(0xfa851a)
-const lens=new T.MeshBasicMaterial({color:0xf5faff,side:T.DoubleSide})
 
 export function streetCar(spec,detail=true){
  if(spec.id==='atlas')return atlasModel(spec,detail)
  if(spec.id==='passat')return buildPassat(spec,detail)
  if(detail)return touringCar(spec)
  // Reduced mesh for opponents. No dashboard or interior camera is needed.
- const {id,name,width,height:h,base,radius:r}=spec
- const w=width/2,l=spec.length/2
+ const {id,width,height:h,base,radius:r}=spec
+ const w=width/2,l=spec.length/2-(id==='element'||id==='crown'?.115:.184)
  const element=id==='element',atlas=id==='atlas',van=id==='odyssey',camry=id==='camry'
- const tempo=id==='tempo',crown=id==='crown',ford=tempo||crown,passat=id==='passat'
+ const tempo=id==='tempo',crown=id==='crown',ford=tempo||crown
  const tall=h>1.6
  const body=panel(spec.color,.24,.31)
  const root=new T.Group(),g=new T.Group(),cab=new T.Group(),wheels=[]
@@ -76,26 +75,30 @@ export function streetCar(spec,detail=true){
  const top=w*roofWidth,baseY=tall?.237:.164
  const belt=z=>mix(cowl,tail,(z-front)/(l-front))
  const deck=z=>z<front?mix(cowl,nose,((front-z)/(front+l))**(crown?1.2:1.8)):belt(z)
- const span=z=>w-corner*Math.max(0,1-(l-Math.abs(z))/(crown?.23:.52))**2
+ const span=z=>w-corner*.48*Math.max(0,1-(l-Math.abs(z))/(crown?.23:.52))**2
  const arch=r+.049
  const cut=z=>Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-base/2)**2))
  const height=z=>Math.abs(Math.abs(z)-base/2)>arch?baseY:r+cut(z)
  groundShadow(root,spec)
- box(g,trim,0,baseY+.025,0,width-.56,.08,spec.length-.14)
+ box(g,trim,0,baseY+.025,0,width-.56,.08,spec.length-.57)
  const stations=new Set([...samples(44,t=>mix(-l,l,t)),front,back,-l,l])
  for(const z of [-base/2,base/2]){
    for(const dz of samples(24,t=>arch*Math.cos(t*Math.PI)))stations.add(z+dz)
    for(const s of [-1,1])stations.add(z+s*(arch+.012))
  }
+ let section
  const zs=[...stations].sort((a,b)=>a-b)
  for(const s of [-1,1]){
    const point=(z,inset,y)=>[s*(span(z)-inset),y,z]
    // The fender follows the tyre opening. A recessed liner closes the wheel well.
-   const sections=zs.map(z=>{
+   const sideSection=z=>{
      const y=height(z),d=deck(z),shoulder=d-(crown?.044:.083)
      return [point(z,.25,y),point(z,.017,y),point(z,.006,mix(y,shoulder,.17)),
        point(z,.014,mix(y,shoulder,.58)),point(z,0,shoulder),point(z,.015,d-.034),point(z,.059,d)]
-   })
+   }
+   if(s===1)section=sideSection
+   const sections=zs.map(sideSection)
+   if(s<0)sections.reverse()
    surface(g,dark,sections.map(row=>row.slice(0,2)))
    surface(g,element?plastic:body,sections.map(row=>row.slice(1,4)))
    surface(g,body,sections.map(row=>row.slice(3)))
@@ -129,7 +132,7 @@ export function streetCar(spec,detail=true){
  const crownY=u=>(1-u*u)*(crown?.016:.038)
  for(const end of [-1,1]){
    const rear=end>0
-   surface(g,body,zs.filter(z=>rear?z>=back:z<=front).map(z=>samples(16,t=>{
+   surface(g,body,zs.filter(z=>rear?z>=back:z<=front).reverse().map(z=>samples(16,t=>{
      const u=2*t-1
      return [u*(span(z)-.059),deck(z)+crownY(u),z]
    })))
@@ -183,89 +186,13 @@ export function streetCar(spec,detail=true){
    }
  }
  const lamp=new T.MeshBasicMaterial({color:0x98111c,side:T.DoubleSide})
- for(const end of [-1,1]){
-   const rear=end>0,d=rear?tail:nose,edge=span(l)
-   const face=(x,y,offset=0)=>[x,y,end*(l+offset)]
-   surface(g,body,samples(16,t=>{
-     const u=2*t-1
-     return [face(u*(edge-.017),baseY),face(u*edge,d-(crown?.044:.083)),face(u*(edge-.015),d-.034),face(u*(edge-.059),d+crownY(u))]
-   }))
-   const bumperY=baseY+(crown?.21:.134)
-   if(!crown){
-     // Return the bumper skin around the corners into the wheel openings.
-     for(const s of [-1,1])surface(g,element?plastic:body,samples(10,t=>{
-       const z=l-.38*t,x=span(z),y=bumperY
-       return [[s*(x-.012),y-.115,end*z],[s*(x+.012),y-.079,end*z],
-         [s*(x+.013),y+.082,end*z],[s*(x-.008),y+.129,end*z]]
-     }))
-   }
-   rounded(g,crown?silver:element?cladding:body,0,bumperY,end*(l-.112),width-corner*.68,crown?.141:.247,.327,Math.min(.119,corner*.76))
-   if(ford||element)rounded(g,trim,0,bumperY,end*(l-.062),width-corner*.58,.052,.246,.024)
-   if(!rear){
-     const grilleH=crown?.258:atlas?.267:element?.205:tempo?.059:van?.118:.149
-     const grilleW=edge*(crown?.92:atlas?1.17:van?.86:camry?.73:.98)
-     const gy=d-.127
-     rounded(g,trim,0,gy,-l-.007,grilleW,grilleH,.043,.02)
-     if(crown){
-       for(let i=-10;i<=10;i++)box(g,silver,i*.041,gy,-l-.033,.012,grilleH,.015)
-       rod(g,silver,[0,d,-l+.11],[0,d+.105,-l+.11],.01)
-     }
-     const bars=crown?2:atlas?3:passat?4:1
-     for(let i=0;i<bars;i++)box(g,silver,0,gy+grilleH*(bars===1?.32:i/(bars-1)-.5),-l-.035,grilleW,atlas||van?.036:.014,.012)
-     rounded(g,trim,0,bumperY,-l-.05,width*(passat?.79:camry?.52:.64),atlas?.144:.088,.031,.015)
-     for(let i of [-1,1])box(g,silver,0,bumperY+i*.017,-l-.068,width*.46,.005,.01)
-   }
-   for(const s of [-1,1]){
-     // Lenses wrap around the corner onto the fender.
-     const inner=rear?(element?.83:camry?.31:van?.38:atlas?.39:tempo?.32:.45):(atlas?.585:camry?.37:van?.435:.49)
-     const depth=rear?(van?.22:tempo?.119:.165):(atlas||element||crown?.174:camry?.104:.126)
-     const sweep=crown||element||atlas||tempo?0:camry||van?.065:.03
-     const wrap=crown?.075:passat||camry?.33:.218
-     const strip=(m,from,to,off)=>{
-       const rows=[[inner*edge,0,0],[edge-.04,0,.75],[edge+.009,.043,.87],[span(l-wrap)+.004,wrap,1]]
-       surface(g,m,rows.map(([x,z,t])=>[from,to].map(v=>[s*(x+off*t),d-.054+sweep*(t-.6)-depth*v*(t===1?.58:1),end*(l-z+off)])))
-     }
-     strip(dark,-.069,1.07,.009)
-     strip(rear?lamp:head,0,1,.014)
-     if(rear&&atlas){
-       strip(lens,.24,.38,.018)
-       strip(lens,.62,.73,.018)
-     }else if(rear&&van)strip(lens,.14,.48,.018)
-     else if(!rear&&passat)strip(lens,.72,.82,.018)
-     else strip(rear?lens:amber,rear?.56:.88,rear?.73:1,.018)
-     if(!rear){
-       for(const t of [.24,.68]){
-         const x=s*edge*mix(inner,.95,t)
-         rounded(g,lens,x,d-.109+sweep*(t-.6),-l-.022,edge*(1-inner)*.344,depth*.49,.025,.012)
-       }
-     }else{
-       if(element){
-         const p=cornerAt(s,true,.03),q=cornerAt(s,true,.91)
-         rod(cab,lamp,p,q,.071)
-         rod(cab,lens,cornerAt(s,true,.35),cornerAt(s,true,.48),.073)
-       }
-       if(crown)for(const t of [.55,.7,.85])box(g,silver,s*edge*t,d-.135,l+.024,.012,.171,.016)
-       if(atlas||s<0)rod(g,trim,[s*w*.6,baseY,.95*l],[s*w*.6,baseY,l+.052],.046)
-       box(g,0xb3090d,s*w*.66,bumperY,l+.054,.16,.026,.013)
-     }
-   }
-   const badge=atlas||passat?'VW':element||van?'H':ford?'Ford':'T'
-   const y=d-.123
-   oval(g,silver,0,y,end*(l+.046),.076,.055,.019)
-   sign(g,badge,'#15171a','transparent',0,y,end*(l+.067),.108,.064).rotation.y=rear?0:Math.PI
- }
- if(atlas||van||passat)rounded(g,silver,0,tail-.202,l+.027,span(l)*(atlas?1.84:.95),atlas?.035:.017,.023,.008)
- if(tempo||camry)box(g,lamp,0,tail-.11,l+.008,span(l)*.94,.083,.037)
+ const panels=ends(g,spec,body,{edge:l,bow:crownY,section,detail:false})
  if(tall){
    rounded(cab,body,0,roof+.009,b+.063,top*2,.059,.19,.025)
    rod(cab,trim,[0,tail+.065,back+.047],[.47,tail+.104,back+.033],.014)
  }
  box(cab,lamp,0,roof-.021,b+.065,.35,.024,.026)
- const plateY=tail-.314
- box(g,trim,0,plateY,l+.059,.395,.18,.025)
- sign(g,spec.plate||'WI  '+spec.year,'#18253c','#f5f5ef',0,plateY,l+.074,.36,.146)
- sign(g,name.split(' ').slice(1).join(' ').toUpperCase(),'#ffffff','transparent',-.46,tail-.25,l+.018,crown?.48:.259,.046)
  bake(g);bake(cab)
  sculpt(spec,g,cab)
- return {root,wheels,hide:[cab],brake(on){lamp.color.setHex(on?0xff3024:0x881420)}}
+ return {root,wheels,hide:[cab],brake(on){panels.brake(on);lamp.color.setHex(on?0xff3024:0x881420)}}
 }

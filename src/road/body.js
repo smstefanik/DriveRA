@@ -1,6 +1,6 @@
 import {sculpt} from './contours.js'
 import * as T from 'three'
-import {groundShadow,object,box,oval,bake} from '../graphics.js'
+import {groundShadow,box,oval,bake} from '../graphics.js'
 import {mix,steps,sides,sheet,group,round,line,finish,glass,seal,black,chrome,reflector} from '../passat/parts.js'
 import {roadWheel,cladding} from './trim.js'
 import {ends} from './ends.js'
@@ -26,11 +26,14 @@ export function touringCar(spec){
  const camry=id==='camry',tempo=id==='tempo',prizm=id==='prizm',low=camry||tempo||prizm
  const w=width/2,l=length/2,edge=l-corner,axle=spec.base/2,arch=r+(atlas?.054:.046)
  const body=finish(spec.paint+' enamel',spec.color,ford?.286:.236,atlas?.19:.39,{clearcoat:1,clearcoatRoughness:.116})
+ const sideGlass=glass.clone()
+ if(van||element){sideGlass.color.setHex(0x203340);sideGlass.opacity=.77}
  const stop=finish('Brake lamp',0x9a0511,.177,.18,{emissive:0x410001,clearcoat:1})
  const belt=z=>z<front?mix(cowl,nose,((front-z)/(front+edge))**(ford?1.18:1.79)):mix(cowl,tail,(z-front)/(edge-front))
  const span=z=>w-.014+.015*Math.exp(-((Math.abs(z)-axle)**2)/.165)-(camry?.092:prizm?.073:tempo?.065:van?.074:ford?.019:.041)*Math.max(0,(Math.abs(z)-edge+.45)/.45)**2
  const bow=u=>(1-u*u)*(ford?.022:.042)+.011*Math.sin(u*Math.PI)**2
  const under=z=>Math.abs(Math.abs(z)-axle)<=arch+.00001?r+Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-axle)**2)):base
+ let endPanels
  const wheels=[],zs=new Set([...steps(72,t=>mix(-edge,edge,t)),front,back,-edge,edge])
  for(const z of [-axle,axle]){
    for(const t of steps(36,t=>Math.cos(Math.PI*t)))zs.add(z+arch*t)
@@ -38,15 +41,18 @@ export function touringCar(spec){
  }
  const stations=[...zs].sort((a,b)=>a-b)
  groundShadow(root,spec)
- box(g,seal,0,base+.021,0,width-.473,.064,length-.31)
+ box(g,seal,0,base+.021,0,width-.473,.064,length-.62)
  for(const s of sides){
    const p=(z,y,dx=0)=>[s*(span(z)-dx),y,z]
-   const sections=stations.map(z=>{
+   const section=z=>{
      const y=under(z),d=belt(z),crease=d-(ford?.055:low?.073:.105)
      return [[.229,y],[.021,y],[.008,base+.067],[.017,base+.152],[.012,element?.685:base+.265],
        [.002,crease-.046],[0,crease],[.014,crease+.016],[.016,d-.028],[.033,d-.009],[.059,d]]
        .map(([dx,h],i)=>p(z,i<2?h:Math.max(y+i*.0005,h),dx))
-   })
+   }
+   if(s===1)endPanels=ends(g,spec,body,{edge,bow,section})
+   const sections=stations.map(section)
+   if(s<0)sections.reverse()
    sheet(g,seal,sections.map(row=>row.slice(0,2)))
    sheet(g,seal,stations.map(z=>[p(z,base,.229),p(z,under(z),.229)]))
    sheet(g,element?cladding:body,sections.map(row=>row.slice(1,5)))
@@ -55,7 +61,7 @@ export function touringCar(spec){
    for(const z of [-axle,axle]){
      const lip=element?.114:atlas?.063:.029
      sheet(g,element?cladding:atlas?black:body,steps(44,t=>{
-       const a=t*Math.PI
+       const a=(s>0?1-t:t)*Math.PI
        return [[0,.021],[.09,-.005],[.53,-.014],[.91,-.006],[1,.012]].map(([u,dx])=>
          p(z+(arch+u*lip)*Math.cos(a),r+(arch+u*lip)*Math.sin(a),dx))
      }))
@@ -110,7 +116,7 @@ export function touringCar(spec){
      const lift=Math.sin(Math.PI*t)*(rear?.012:element?.014:atlas?.034:.023)
      return [u*(span(z)-.059),belt(z)+bow(u)+lift*(1-u*u)*(.56+rib),z]
    }
-   sheet(g,body,deck.map(z=>steps(36,t=>point(z,t*2-1))))
+   sheet(g,body,deck.slice().reverse().map(z=>steps(36,t=>point(z,t*2-1))))
    if(!rear||ford||low)for(const s of sides){
      line(g,seal,deck.map(z=>point(z,s*(rear?.78:mix(.68,.9,(z+edge)/(front+edge))))),.003)
    }
@@ -124,7 +130,7 @@ export function touringCar(spec){
    return [mix(s*(span(z)-.059),x,t)+s*(element?.012:.033)*arc,mix(belt(z),y,t)+(low?.053:ford?.022:.034)*arc,mix(z,end,t)+(rear?1:-1)*arc*(low?.076:ford?.027:.039)]
  }
  sheet(g,body,steps(32,t=>steps(32,u=>{
-   const [x,y,z]=roofPoint(1,t)
+   const [x,y,z]=roofPoint(1,1-t)
    return [(2*u-1)*x,y+bow(2*u-1),z]
  })))
  for(const rear of [false,true]){
@@ -133,7 +139,7 @@ export function touringCar(spec){
      return [u*x,y+bow(u),z+(rear?1:-1)*.054*(1-u*u)*Math.sin(Math.PI*t)]
    }
    for(const [lo,hi,m] of [[0,.067,seal],[.067,.941,glass],[.941,1,seal]]){
-     sheet(m===glass?windows:g,m,steps(14,t=>steps(28,f=>glassPoint(mix(lo,hi,t),f*2-1))))
+     sheet(m===glass?windows:g,m,steps(14,t=>steps(28,f=>glassPoint(mix(lo,hi,rear?t:1-t),f*2-1))))
    }
    if(rear){
      for(let i=1;i<=10;i++)line(g,black,steps(16,t=>glassPoint(.084*i,1.77*t-.885)),.0009)
@@ -167,7 +173,7 @@ export function touringCar(spec){
      return [z,z+.075+.047*t**8+.048*(1-t)**10,split-.054-.062*t,split+.054-.062*t,divider-.051,divider+.051,end,zb].map(at)
    })
    const last=rows[0].length-1
-   for(let j=0;j<last;j++)sheet(g,j===0||j===last-1?body:j%2?glass:black,rows.map(row=>row.slice(j,j+2)))
+   for(let j=0;j<last;j++)sheet(g,j===0||j===last-1?body:j%2?j===1?glass:sideGlass:black,(s>0?rows.slice().reverse():rows).map(row=>row.slice(j,j+2)))
    for(const j of [0,last])line(g,body,rows.map(row=>row[j]),.021)
    for(const j of [1,last-1])line(g,ford?chrome:seal,rows.map(row=>row[j]),.013)
    line(g,body,steps(22,t=>roofPoint(s,t)),.023)
@@ -186,10 +192,9 @@ export function touringCar(spec){
      }
    }
  }
- ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base})
  for(const child of g.children)if(child.isGroup)bake(child)
  bake(g)
  sculpt(spec,g,windows)
  const dash=interior(root,spec,v)
- return {root,wheels,dash,hide:[windows],brake(on){stop.emissive.setHex(on?0xff1812:0x410001)}}
+ return {root,wheels,dash,plate:endPanels.plate,hide:[windows],brake(on){endPanels.brake(on);stop.emissive.setHex(on?0xff1812:0x410001)}}
 }

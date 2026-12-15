@@ -2,7 +2,11 @@ import * as T from 'three'
 import {paint,random} from '../graphics.js'
 import {finish} from '../passat/parts.js'
 
-export const carbon=finish('Carbon composite',0x181a20,.37,.33)
+export function racePaint(spec,name,map=null){
+ const rb=spec.id==='redbull'
+ return finish(name,map?0xffffff:spec.color,rb?.218:.304,.3,{map,clearcoat:rb?.94:.64,clearcoatRoughness:.157})
+}
+const pigment=spec=>'#'+spec.color.toString(16).padStart(6,'0')
 export const black=finish('Matte black',0x0a0c11,.66)
 export const metal=finish('Titanium',0x808591,.27,.75)
 export const yellow=finish('Signal yellow',0xffcc05,.23,.27)
@@ -13,6 +17,15 @@ export const woven=finish('Carbon twill',0xffffff,.39,.36,{map:paint(256,256,c=>
    c.fillRect(i*4,j*4,4,4)
  }
 })})
+woven.map.wrapS=woven.map.wrapT=T.RepeatWrapping
+woven.map.repeat.set(2,5)
+woven.bumpMap=woven.map
+woven.bumpScale=.00023
+export const carbon=woven.clone()
+carbon.name='Carbon composite'
+carbon.color.setHex(0xc1c4cb)
+carbon.clearcoat=.39
+carbon.clearcoatRoughness=.29
 export const rubber=finish('Slick compound',0x222227,.84,0,{map:paint(256,256,c=>{
  const rnd=random(891)
  for(let i=0;i<256;i++){
@@ -36,7 +49,7 @@ function bull(c,x,y,k){
 export function livery(spec,engine,side){
  const rb=spec.id==='redbull'
  const map=paint(1536,512,(c,w,h)=>{
-   c.fillStyle=rb?'#1032a0':engine?'#ff7100':'#10131a';c.fillRect(0,0,w,h)
+   c.fillStyle=rb||engine?pigment(spec):'#10131a';c.fillRect(0,0,w,h)
    c.save()
    if(side>0){c.translate(w,0);c.scale(-1,1)}
    if(rb){
@@ -46,7 +59,7 @@ export function livery(spec,engine,side){
      c.fill(new Path2D('M0 445 Q510 480 1536 137 Q568 506 0 497 Z'))
      if(engine){c.save();c.translate(608,221);c.scale(1.27,.73);bull(c,0,0,1.33);c.restore()}
    }else{
-     c.fillStyle=engine?'#12151b':'#ff7100'
+     c.fillStyle=engine?'#12151b':pigment(spec)
      c.fill(new Path2D(engine?'M0 493 Q613 401 1536 52 V512 H0Z':'M0 0 H1536 V356 Q878 146 0 108Z'))
      c.strokeStyle='#31dfce';c.lineWidth=10
      c.stroke(new Path2D(engine?'M0 493 Q613 401 1536 52':'M0 108 Q878 146 1536 356'))
@@ -66,7 +79,7 @@ export function livery(spec,engine,side){
      c.fillText(rb?'O R A C L E':'McLaren',side<0?542:994,254,749)
    }
  })
- return finish(spec.team+' graphics',0xffffff,rb?.235:.31,.29,{map,clearcoat:rb?.98:.58,clearcoatRoughness:.14})
+ return racePaint(spec,spec.team+' graphics',map)
 }
 export function tirePrint(){
  const map=paint(768,768,c=>{
@@ -87,7 +100,7 @@ export function tirePrint(){
 export function nosePrint(spec){
  const rb=spec.id==='redbull'
  const map=paint(384,1536,c=>{
-   c.fillStyle=rb?'#1235a8':'#ff7100';c.fillRect(0,0,384,1536)
+   c.fillStyle=pigment(spec);c.fillRect(0,0,384,1536)
    c.fillStyle=rb?'#ffca00':'#181a23'
    c.fill(new Path2D('M0 0 H384 V412 L192 554 L0 412 Z'))
    c.textAlign='center';c.textBaseline='middle'
@@ -99,5 +112,5 @@ export function nosePrint(spec){
    if(!rb){disk(c,142,1366,73,'#ec1029');disk(c,241,1366,73,'#ffcf11')}
    else bull(c,184,1360,.47)
  })
- return finish('Nose graphics',0xffffff,.27,.22,{map,clearcoat:.65})
+ return racePaint(spec,'Nose graphics',map)
 }
