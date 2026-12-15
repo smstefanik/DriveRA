@@ -12,7 +12,7 @@ const tempoDash=grain('Dark red dash pad',0x5c1822,.79)
 const graphite=grain('Graphite cloth',0x424854,.83)
 const velour=grain('Light gray velour',0xbcb9b4,.85)
 const crownDash=grain('Warm gray dash pad',0x989690,.78)
-function seating(root,spec,v,eye){
+export function seating(root,spec,v,eye){
  const {id,width}=spec,ford=id==='crown',van=id==='odyssey',element=id==='element'
  const low=id==='camry'||id==='prizm'||id==='tempo',coupe=id==='tempo'
  const interior=group(root,'Upholstery'),fabric=ford?velour:coupe?tempoCloth:low||element||van?cloth:leather
@@ -57,7 +57,7 @@ function seating(root,spec,v,eye){
      round(interior,fabric,x,y+.703,z+.054,.277,.179,.154,.055)
    }
  }
- for(const s of sides){
+ if(id!=='atlas')for(const s of sides){
    round(interior,ford?crownVinyl:coupe?tempoVinyl:dashSkin,s*w,v.cowl-.322,.125,.096,.632,2.48,.046)
    round(interior,fabric,s*(w-.036),v.cowl-.289,.108,.147,.098,1.914,.041)
    for(const z of coupe?[-.34]:[-.5,.715]){
@@ -176,7 +176,7 @@ function centreStack(dash,id,center){
 export function interior(root,spec,v){
  const {id,width,height}=spec,ford=id==='crown',element=id==='element'
  const eye=new T.Vector3(...driverEye(spec)),center=-eye.x,w=width/2
- const header=v.a-eye.z,depth=eye.z-v.front,roof=height-eye.y-(ford?.054:.093)
+ const header=v.a-eye.z,depth=eye.z-v.front,roof=height-eye.y-(ford?.054:id==='atlas'?.198:.093)
  const dash=group(root,'Cockpit')
  dash.position.copy(eye)
  seating(root,spec,v,eye)
@@ -184,7 +184,7 @@ export function interior(root,spec,v){
  const upper=ford?crownDash:id==='tempo'?tempoDash:dashSkin
  const strip=id==='tempo'?tempoVinyl:low?graphite:ford?wood:element?blue:alloy
  sheet(dash,upper,steps(44,t=>{
-   const x=w*(t*2-1)+center
+   const x=(id==='atlas'?w-.09:w)*(t*2-1)+center
    const rise=.112*Math.exp(-((x/.241)**6))
    return [[x,v.cowl-eye.y+.032,-depth-.019],[x,-.286,-depth*.86],[x,-.277+rise*.62,-.921],
      [x,-.329+rise,-.802],[x,-.376,-.788],[x,-.434,-.671]]
@@ -199,7 +199,7 @@ export function interior(root,spec,v){
  round(dash,upper,0,-.295,-.862,ford?.538:.474,.233,.158,(ford||id==='tempo')?.021:.066)
  round(dash,seal,0,-.277,-.818,.434,.207,.047,.016)
  for(const s of sides){
-   const foot=[center+s*(w-.068),v.cowl-eye.y,-depth]
+   const foot=[center+s*(w-(id==='atlas'?.107:.068)),v.cowl-eye.y,-depth]
    const top=[center+s*(w*v.roof-.012),roof,header]
    const middle=foot.map((value,i)=>(value+top[i])/2)
    middle[0]+=s*.02;middle[2]-=.04

@@ -13,6 +13,7 @@ try{
    page.on('pageerror',err=>failure=err)
    await page.evaluate(id=>window.choice=id,id)
    await page.addScriptTag({content:code.outputFiles[0].text})
+   if(id==='atlas')await page.evaluate(()=>window.atlasRender)
    const jpeg=await page.evaluate(()=>document.querySelector('canvas').toDataURL('image/jpeg',window.choice==='formula'?.947:.89))
    if(failure)throw failure
    const file=id==='formula'?'garage':id

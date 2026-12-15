@@ -92,10 +92,16 @@ export function roadWheel(root,s,z,spec){
      for(const t of sides)line(face,chrome,[p(.065,0,half),p(.129,t*.024,half-.021),p(.179,t*.039,half-.006)],.003,4)
    }else{
      for(const k of atlas?sides:[0]){
-       sheet(face,alloy,[[.058,.021],[.102,.03],[lip*.84,.023],[lip-.009,.028]].map(([rad,w])=>{
-         const mid=k*(rad-.043)*.247,h=half+.014*Math.sin(Math.PI*rad/lip)
+       const spoke=atlas?[[.056,.019],[.095,.018],[.138,.013],[.191,.015],[lip-.011,.022]]:
+         [[.058,.021],[.102,.03],[lip*.84,.023],[lip-.009,.028]]
+       sheet(face,alloy,spoke.map(([rad,w])=>{
+         const mid=k*(rad-.043)*.31,h=half+.014*Math.sin(Math.PI*rad/lip)
          return [p(rad,mid-w,h-.036),p(rad,mid-w,h-.005),p(rad,mid-w*.75,h),p(rad,mid+w*.75,h),p(rad,mid+w,h-.005),p(rad,mid+w,h-.036)]
        }))
+     }
+     if(atlas){
+       sheet(face,steel,[[.066,.008],[.148,.013],[.218,.018]].map(([rad,w])=>
+         [p(rad,-w,half-.013),p(rad,w,half-.013)]))
      }
      const [x,y]=p(.052,0,0)
      disc(face,seal,x,y,half,.01,.006);disc(face,steel,x,y,half+.005,.006,.005)

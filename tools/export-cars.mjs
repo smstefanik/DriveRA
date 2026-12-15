@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
 import {writeFileSync} from 'node:fs'
 const code=await build({stdin:{resolveDir:process.cwd(),contents:`
+ import {atlasReady} from './src/atlas/materials.js'
  import {streetCar} from './src/street.js'
  import {buildCar,cockpitWheel} from './src/car.js'
  import {vehicles} from './src/vehicles.js'
@@ -12,6 +13,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
  import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
  import {Box3,Vector3} from 'three'
  window.exportCar=async id=>{
+   if(id==='atlas')await atlasReady()
    const spec=vehicles.find(v=>v.id===id)
    const car=spec.year?streetCar(spec):buildCar(spec,true)
    const {root}=car

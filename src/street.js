@@ -1,3 +1,4 @@
+import {atlas as atlasModel} from './atlas/body.js'
 import {sculpt} from './road/contours.js'
 import {touringCar} from './road/body.js'
 import {passat as buildPassat} from './passat/body.js'
@@ -59,6 +60,7 @@ const head=panel(0xb8c6d0,.16,.4),amber=panel(0xfa851a)
 const lens=new T.MeshBasicMaterial({color:0xf5faff,side:T.DoubleSide})
 
 export function streetCar(spec,detail=true){
+ if(spec.id==='atlas')return atlasModel(spec,detail)
  if(spec.id==='passat')return buildPassat(spec,detail)
  if(detail)return touringCar(spec)
  // Reduced mesh for opponents. No dashboard or interior camera is needed.

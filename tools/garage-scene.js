@@ -1,3 +1,4 @@
+import {atlasReady} from '../src/atlas/materials.js'
 import * as T from 'three'
 import {buildCar} from '../src/car.js'
 import {mechanic} from '../src/crew.js'
@@ -101,4 +102,5 @@ scene.traverse(m=>{if(m.isMesh&&!m.material.transparent){m.castShadow=true;m.rec
 for(const [x,z,power,c] of [[-2,-3,52,0xe5f3ff],[2,1,48,0xffeedc],[-1,3,30,0xb3dfff]]){
  const l=new T.PointLight(c,power,11);l.position.set(x,2.72,z);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.0002;l.shadow.normalBias=.011;scene.add(l)
 }
-renderer.render(scene,camera)
+if(spec.id==='atlas')window.atlasRender=atlasReady().then(()=>renderer.render(scene,camera))
+else renderer.render(scene,camera)

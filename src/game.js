@@ -1,3 +1,4 @@
+import {atlasReady} from './atlas/materials.js'
 import {graphicsPicker} from './visuals.js'
 import {FreeDrive} from './free-drive.js'
 import {vehicles,formula} from './vehicles.js'
@@ -157,8 +158,9 @@ function start(){
  if(phase==='loading')return
  panel.close();clear();phase='loading';$('start').firstElementChild.textContent=free()?'Loading cinema…':'Preparing grid…'
  if(sound&&(free()||mode!=='fly'))initSound()
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ requestAnimationFrame(()=>requestAnimationFrame(async()=>{
    try{
+     if(free()||selected.year&&mode!=='fly')await atlasReady()
      render??=createScene($('view'))
      if(!free()&&mode==='fly'){
        session=new Flight()
