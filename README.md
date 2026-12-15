@@ -8,7 +8,7 @@ Open [DriveRA.html](DriveRA.html) in a WebGL 2 browser. The file includes the ga
 
 Open **Garage**, choose a vehicle to preview it, then press **Select car**. You can switch vehicles from the main menu between sessions. Race and Time Trial use your selection. Each car has a separate best time, and the browser remembers your selection when local storage is available. Formula races have open-wheel opponents. Road races have a mixed field whose pace adjusts to the selected vehicle.
 
-Choose Oscar Piastri’s #81 McLaren MCL40 or Max Verstappen’s #3 Red Bull RB22. Both use the same handling and race against the other team. The garage also offers seven road cars. These references informed the approximate body dimensions and wheelbases. Handling is tuned for gameplay.
+Choose Oscar Piastri’s #81 McLaren MCL40 or Max Verstappen’s #3 Red Bull RB22. Both use the same handling and race against the other team. The garage also offers eight road cars. These references informed the approximate body dimensions and wheelbases. Handling is tuned for gameplay.
 
 | Model | Finish | Body |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ Choose Oscar Piastri’s #81 McLaren MCL40 or Max Verstappen’s #3 Red Bull RB2
 | [2003 Honda Element](https://hondanews.com/en-US/honda-automobiles/releases/release-a210260c9e9f42523fce50004c34c6b4-2003-honda-element-specifications) | Gray | SUV |
 | [1999 Toyota Camry](https://www.edmunds.com/toyota/camry/1999/features-specs/) | Gray | Sedan |
 | [1992 Ford Tempo](https://www.edmunds.com/ford/tempo/1992/coupe/features-specs/) | White | Two-door coupe |
+| [1992 Geo Prizm](https://news.chevrolet.com/content/dam/company/no_search/heritage-archive-docs/vehicle-information-kits/geo/1992-GEO-Prizm.pdf#page=37) | Mauve | Four-door sedan |
 | [1989 Ford Crown Victoria](https://www.automobile-catalog.com/car/1989/1493255/ford_ltd_crown_victoria_lx_4-door_sedan.html) | Light gray | Sedan |
 
 ## Free Flight

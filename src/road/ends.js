@@ -4,7 +4,7 @@ import {sides,steps,mix,sheet,group,finish,round,line,disc,ring,chrome,alloy,sea
 import {badge,cladding} from './trim.js'
 
 const amber=finish('Amber reflector',0xff8714,.23,.17,{clearcoat:1})
-function crownPlate(){
+function wisconsinPlate(number){
  const texture=paint(1024,512,(c,w,h)=>{
    c.fillStyle='#fafaf6';c.fillRect(0,0,w,h)
    c.strokeStyle='#acafb2';c.lineWidth=5
@@ -23,19 +23,19 @@ function crownPlate(){
    c.stroke(new Path2D('M794 55 Q807 51 817 63 Q822 49 838 47 M897 77 Q910 71 919 84 Q928 72 942 74'))
    c.fillStyle='#183863';c.fillRect(41,109,942,6);c.fillRect(41,120,942,3)
    c.font='bold 281px Arial';c.fillStyle='#101216'
-   c.fillText('GETOCRZR',512,374,936)
+   c.fillText(number,512,374,936)
    for(const x of [194,830])for(const y of [28,484]){
      c.fillStyle='#55595e';c.beginPath();c.arc(x,y,11,0,2*Math.PI);c.fill()
      c.fillStyle='#c1c3c5';c.fillRect(x-7,y-2,14,4)
    }
  })
- texture.name='Wisconsin GETOCRZR'
+ texture.name='Wisconsin '+number
  return texture
 }
 function plate(g,spec,y,z){
  round(g,seal,0,y,z,.352,.185,.021,.01)
  round(g,chrome,0,y,z+.011,.326,.166,.011,.005)
- const texture=spec.id==='crown'?crownPlate():paint(512,256,(c,w,h)=>{
+ const texture=spec.plate?wisconsinPlate(spec.plate):paint(512,256,(c,w,h)=>{
    c.fillStyle='#f6f6ed';c.fillRect(0,0,w,h);c.textAlign='center'
    c.fillStyle='#a62d27';c.font='bold 38px Arial';c.fillText('WISCONSIN',256,49)
    c.fillStyle='#1e2736';c.font='bold 111px Arial';c.fillText('WI • '+spec.year,256,174,472)
@@ -80,6 +80,10 @@ export function ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base}){
      })))
      if(ford||element)sheet(g,black,pts.map((p,i)=>[y-.031,y+.031].map(h=>[s*(span(p)+.019),h,e*(p+.051*Math.max(0,1-i/5))])))
      if(atlas)sheet(g,black,pts.map((p,i)=>[base+.028,y+.068].map(h=>[s*(span(p)+.019),h,e*(p+.049*Math.max(0,1-i/5))])))
+   }
+   if(id==='prizm'){
+     prizmTrim(g,spec,stop,{face,strip,rear,d,l,y})
+     continue
    }
    if(id==='camry'||id==='tempo'){
      sedanTrim(g,spec,body,stop,{face,strip,rear,d,l,y,w})
@@ -266,4 +270,48 @@ function sedanTrim(g,spec,body,stop,{face,strip,rear,d,l,y,w}){
  plate(g,spec,mid-.205,l+.047)
  disc(g,chrome,-.478,.158,l-.031,.038,.109)
  disc(g,seal,-.478,.158,l+.026,.031,.007)
+}
+
+// Shallow grille, separate bumper indicators and a smoked rear garnish.
+function prizmTrim(g,spec,stop,{face,strip,rear,d,l,y}){
+ strip(black,-.998,.998,.379,.41,.033)
+ if(!rear){
+   const cy=d-.087
+   strip(seal,-.361,.361,cy-.047,cy+.049,.015)
+   for(const h of [-.026,0,.026])strip(black,-.36,.36,cy+h,cy+h+.008,.022)
+   badge(g,spec.id,0,cy,-l-.029,.062,true)
+   strip(seal,-.577,.577,y-.05,y+.046,.051)
+   for(const h of [-.031,-.004,.023])strip(black,-.574,.574,y+h,y+h+.008,.057)
+   for(const s of sides){
+     const band=(m,a,b,lo,hi,z)=>strip(m,s*a,s*b,cy+lo,cy+hi,z)
+     band(black,.361,.997,-.078,.064,.014)
+     band(reflector,.372,.865,-.067,.055,.02)
+     band(amber,.87,.992,-.064,.053,.021)
+     for(const u of [.48,.719]){
+       const lamp=group(g,'Halogen reflector')
+       lamp.position.set(...face(s*u,cy-.006,.024))
+       lamp.rotation.y=Math.PI-s*(u<.6?.037:.19)
+       disc(lamp,chrome,0,0,0,.052,.011)
+       disc(lamp,white,0,0,.008,.026,.005)
+     }
+     for(let j=0;j<24;j++)band(reflector,.38+j*.02,.384+j*.02,-.061,.05,.038)
+     strip(seal,s*.655,s*.916,y-.036,y+.038,.052)
+     strip(amber,s*.667,s*.907,y-.026,y+.029,.057)
+   }
+   return
+ }
+ const mid=d-.128
+ strip(black,-.994,.994,mid-.087,mid+.077,.012)
+ for(const s of sides){
+   strip(stop,s*.409,s*.987,mid-.078,mid+.068,.02)
+   strip(amber,s*.69,s*.986,mid+.005,mid+.067,.025)
+   strip(reflector,s*.416,s*.565,mid-.073,mid-.018,.026)
+   for(let j=-3;j<=3;j++)strip(seal,s*.406,s*.989,mid+j*.02,mid+j*.02+.002,.029)
+   line(g,seal,[face(s*.664,d-.014,.007),face(s*.664,mid-.091,.031),face(s*.567,mid-.287,.009),face(0,mid-.29,.009)],.003)
+ }
+ badge(g,spec.id,-.236,mid,l+.023,.064)
+ sign(g,'P R I Z M','#ededee','transparent',.17,mid,l+.024,.204,.035)
+ plate(g,spec,mid-.19,l+.016)
+ disc(g,chrome,-.47,.153,l-.027,.032,.093)
+ disc(g,seal,-.47,.153,l+.021,.027,.005)
 }

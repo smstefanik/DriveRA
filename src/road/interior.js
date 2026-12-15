@@ -12,17 +12,17 @@ const velour=grain('Light gray velour',0xd3d0cb,.85)
 const crownDash=grain('Warm gray dash pad',0xaba9a3,.78)
 function seating(root,spec,v,eye){
  const {id,width}=spec,ford=id==='crown',van=id==='odyssey',element=id==='element'
- const low=id==='camry'||id==='tempo',coupe=id==='tempo'
+ const low=id==='camry'||id==='prizm'||id==='tempo',coupe=id==='tempo'
  const interior=group(root,'Upholstery'),fabric=ford?velour:coupe?graphite:low||element||van?cloth:leather
  const w=width/2-.107,offset=eye.y-1.23
- const rows=low?[.205,coupe?.957:1.026]:ford?[.206,1.136]:element?[.186,1.111]:van?[.011,.927,1.826]:[.191,1.097,1.91]
+ const rows=low?[.205,id==='prizm'?.91:coupe?.957:1.026]:ford?[.206,1.136]:element?[.186,1.111]:van?[.011,.927,1.826]:[.191,1.097,1.91]
  box(interior,seal,0,.274,.274,w*2,.072,3.44)
  for(const [i,z] of rows.entries()){
    const y=offset+.466+(i?.026:0)
    const bench=ford||low&&i===1||i===2||i===1&&id==='atlas'
    if(bench){
-     round(interior,fabric,0,y,z-.252,1.471,.183,.51,.081)
-     round(interior,fabric,0,y+.291,z,1.471,.624,.197,.073).rotation.x=.148
+     round(interior,fabric,0,y,z-.252,Math.min(1.471,2*w),.183,.51,.081)
+     round(interior,fabric,0,y+.291,z,Math.min(1.471,2*w),.624,.197,.073).rotation.x=.148
    }
    for(const s of sides){
      const x=s*(i===2?.447:-eye.x)
@@ -91,7 +91,7 @@ function centreStack(dash,id,center){
  const g=group(dash,'Radio and climate controls')
  const atlas=id==='atlas',van=id==='odyssey',ford=id==='crown',element=id==='element'
  g.position.set(center,-.322,-.64)
- if(id==='tempo'||id==='camry'){
+ if(id==='tempo'||id==='camry'||id==='prizm'){
    const tempo=id==='tempo'
    round(g,tempo?graphite:dashSkin,0,-.108,0,.325,.359,.079,tempo?.012:.032)
    for(const s of sides){
@@ -178,7 +178,7 @@ export function interior(root,spec,v){
  const dash=group(root,'Cockpit')
  dash.position.copy(eye)
  seating(root,spec,v,eye)
- const low=id==='tempo'||id==='camry'
+ const low=id==='tempo'||id==='camry'||id==='prizm'
  const upper=ford?crownDash:id==='tempo'?graphite:dashSkin,strip=low?graphite:ford?wood:element?blue:alloy
  sheet(dash,upper,steps(44,t=>{
    const x=w*(t*2-1)+center

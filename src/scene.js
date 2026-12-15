@@ -38,22 +38,31 @@ export function createScene(canvas){
    }
    const entry=players.get(spec)
    player=entry.car;wheel=entry.dash;crew=entry.team
-   if(!fields.has(street)){
-     const rivals=street?colors.map((color,i)=>streetCar({...roadRival(i),color},false)):colors.slice(1).map(color=>buildCar({color}))
+   if(street){
+     const rivals=colors.map((color,i)=>{
+       const model=roadRival(i,spec)
+       if(!fields.has(model)){
+         const rival=streetCar({...model,color:model.id==='prizm'?model.color:color},false)
+         scene.add(rival.root)
+         fields.set(model,rival)
+       }
+       return fields.get(model)
+     })
+     cars=[player,...rivals]
+     return
+   }
+   if(!fields.has(colors)){
+     const rivals=colors.slice(1).map(color=>buildCar({color}))
      rivals.forEach(car=>scene.add(car.root))
-     fields.set(street,rivals)
+     fields.set(colors,rivals)
    }
-   const rivals=fields.get(street).slice()
-   if(!street){
-     // Keep the other numbered car on the grid when the player switches teams.
-     const opponent=spec===formula?redBull:formula
-     if(!fields.has(opponent)){
-       const rival=buildCar(opponent,true)
-       scene.add(rival.root);fields.set(opponent,rival)
-     }
-     rivals.unshift(fields.get(opponent))
+   // Keep the other numbered car on the grid when the player switches teams.
+   const opponent=spec===formula?redBull:formula
+   if(!fields.has(opponent)){
+     const rival=buildCar(opponent,true)
+     scene.add(rival.root);fields.set(opponent,rival)
    }
-   cars=[player,...rivals]
+   cars=[player,fields.get(opponent),...fields.get(colors)]
  }
  // Hide sections well beyond the fog to save draw calls on long straights.
  const sections=scene.children.filter(child=>child.isGroup||child.isMesh&&!child.isInstancedMesh&&child!==sky).filter(child=>!child.userData.ground).map(child=>{

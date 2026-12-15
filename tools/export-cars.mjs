@@ -30,7 +30,7 @@ const code=await build({stdin:{resolveDir:process.cwd(),contents:`
    }
    root.remove(root.getObjectByName('Ground shadow'))
    root.traverse(node=>{
-     if(['Wisconsin Road America HURYDW','Wisconsin GETOCRZR'].includes(node.material?.map?.name)){
+     if(['Wisconsin Road America HURYDW','Wisconsin GETOCRZR','Wisconsin FOO'].includes(node.material?.map?.name)){
        window.plate=node.material.map.image.toDataURL('image/png').split(',')[1]
      }
      if(node.isMesh&&!node.geometry.index)node.geometry=mergeVertices(node.geometry,.00001)
@@ -55,11 +55,11 @@ try{
  await page.addScriptTag({content:code.outputFiles[0].text})
  const ids=process.argv.length>2?process.argv.slice(2):['passat']
  for(const id of ids){
-   if(!['passat','formula','redbull','atlas','odyssey','element','crown','camry','tempo'].includes(id))throw Error('Unsupported vehicle '+id)
+   if(!['passat','formula','redbull','atlas','odyssey','element','crown','camry','tempo','prizm'].includes(id))throw Error('Unsupported vehicle '+id)
    const glb=Buffer.from(await page.evaluate(id=>window.exportCar(id),id),'base64')
    const file=id==='formula'?'mclaren':id
    writeFileSync('assets/'+file+'.glb',glb)
-   if(id==='passat'||id==='crown')writeFileSync('assets/'+id+'-plate.png',Buffer.from(await page.evaluate(()=>window.plate),'base64'))
+   if(id==='passat'||id==='crown'||id==='prizm')writeFileSync('assets/'+id+'-plate.png',Buffer.from(await page.evaluate(()=>window.plate),'base64'))
    console.log('Verified',file,glb.length,'bytes')
  }
 }finally{await browser.close()}

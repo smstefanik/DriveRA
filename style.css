@@ -227,6 +227,7 @@ dialog a{color:inherit}
 [data-car=element]{background-image:url(assets/element.jpg)}
 [data-car=camry]{background-image:url(assets/camry.jpg)}
 [data-car=tempo]{background-image:url(assets/tempo.jpg)}
+[data-car=prizm]{background-image:url(assets/prizm.jpg)}
 [data-car=crown]{background-image:url(assets/crown.jpg)}
 #garageBtn{padding:0 14px;gap:8px;border-color:#ff820f99}
 #garageBtn svg{color:var(--orange)}

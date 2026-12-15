@@ -11,13 +11,18 @@ export const vehicles=[
  {id:'element',name:'Honda Element',year:2003,paint:'Gray',color:0x91969b,type:'SUV',length:4.30,width:1.82,height:1.79,base:2.58,radius:.35,top:48,power:4.6,grip:.75,braking:.76},
  {id:'camry',name:'Toyota Camry',year:1999,paint:'Gray',color:0x828893,type:'Sedan',length:4.79,width:1.78,height:1.41,base:2.67,radius:.31,top:55,power:5.1,grip:.82,braking:.8},
  {id:'tempo',name:'Ford Tempo',year:1992,paint:'White',color:0xf6f5ec,type:'2-door coupe',length:4.49,width:1.73,height:1.34,base:2.54,radius:.30,top:49,power:4.6,grip:.81,braking:.76},
- {id:'crown',name:'Ford Crown Victoria',year:1989,paint:'Light gray',color:0xbec1c4,type:'Sedan',length:5.36,width:1.97,height:1.41,base:2.90,radius:.34,top:54,power:4.9,grip:.70,braking:.70}
+ {id:'prizm',name:'Geo Prizm',year:1992,paint:'Mauve',color:0xb47f97,type:'4-door sedan',plate:'FOO',length:4.335,width:1.655,height:1.33,base:2.43,radius:.287,top:48,power:4.45,grip:.81,braking:.77},
+ {id:'crown',plate:'GETOCRZR',name:'Ford Crown Victoria',year:1989,paint:'Light gray',color:0xbec1c4,type:'Sedan',length:5.36,width:1.97,height:1.41,base:2.90,radius:.34,top:54,power:4.9,grip:.70,braking:.70}
 ]
 export const roadCars=vehicles.filter(spec=>spec.year)
-export const roadRival=i=>roadCars[i%roadCars.length]
+export function roadRival(i,player){
+ const car=roadCars[i%roadCars.length]
+ // Seven opponents fill the grid alongside the selected road car.
+ return car.id===player?.id?roadCars.at(-1):car
+}
 
 // Driver's eye in chassis coordinates. The instrument panel uses the same origin.
 export function driverEye(spec){
- const inset={passat:.26,atlas:.32,odyssey:.36,element:.34,camry:.25,tempo:.235,crown:.24}
+ const inset={passat:.26,atlas:.32,odyssey:.36,element:.34,camry:.25,tempo:.235,prizm:.23,crown:.24}
  return [-spec.width*.202,spec.height-inset[spec.id],spec.id==='odyssey'?-.21:spec.id==='atlas'?-.07:.035]
 }

@@ -37,6 +37,7 @@ const profiles={
  element: [.89,1.02,1.02, -1.10,2.08, -.62,1.95, .914,.103,.42],
  camry:   [.65,.84,.93, -1.15,1.62, -.33,.79, .761,.202,.16],
  tempo:   [.63,.79,.85, -1.07,1.54, -.38,.78, .795,.165,.52],
+ prizm:   [.624,.77,.84, -1.013,1.44, -.384,.725, .784,.146,.117],
  crown:   [.81,.86,.89, -1.07,1.43, -.55,.97, .873,.068,.18]
 }
 const mix=(a,b,t)=>a+(b-a)*t
@@ -259,7 +260,7 @@ export function streetCar(spec,detail=true){
  box(cab,lamp,0,roof-.021,b+.065,.35,.024,.026)
  const plateY=tail-.314
  box(g,trim,0,plateY,l+.059,.395,.18,.025)
- sign(g,'WI  '+spec.year,'#18253c','#f5f5ef',0,plateY,l+.074,.36,.146)
+ sign(g,spec.plate||'WI  '+spec.year,'#18253c','#f5f5ef',0,plateY,l+.074,.36,.146)
  sign(g,name.split(' ').slice(1).join(' ').toUpperCase(),'#ffffff','transparent',-.46,tail-.25,l+.018,crown?.48:.259,.046)
  bake(g);bake(cab)
  return {root,wheels,hide:[cab],brake(on){lamp.color.setHex(on?0xff3024:0x881420)}}

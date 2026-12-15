@@ -20,7 +20,18 @@ export function badge(parent,id,x,y,z,r,front=false){
  if(id==='atlas')return emblem(parent,x,y,z,r,angle)
  const g=group(parent,'Emblem')
  g.position.set(x,y,z);g.rotation.y=angle;g.scale.setScalar(r)
- if(id==='camry'){
+ if(id==='prizm'){
+   const map=paint(320,132,c=>{
+     c.fillStyle='#e2e5ed';c.font='italic bold 128px Arial';c.textAlign='center'
+     c.fillText('Ge',107,111,182)
+     c.strokeStyle=c.fillStyle;c.lineWidth=8
+     c.beginPath();c.arc(246,71,45,0,Math.PI*2);c.stroke()
+     c.lineWidth=4
+     c.beginPath();c.ellipse(246,71,20,45,0,0,Math.PI*2);c.stroke()
+     c.fillRect(203,68,86,6);c.fillRect(208,49,76,4);c.fillRect(208,90,76,4)
+   })
+   object(g,new T.PlaneGeometry(2,.825),new T.MeshBasicMaterial({map,transparent:true}),0,0,.1)
+ }else if(id==='camry'){
    oval(g,seal,0,0,0,1,.666,.093)
    for(const [rx,ry,cy] of [[.944,.61,0],[.32,.56,-.018],[.804,.293,.238]]){
      ring(g,chrome,0,cy,.097,1,.081).scale.set(rx,ry,1)
@@ -45,8 +56,8 @@ const steel=finish('Turned steel',0x84868b,.39,.69)
 export function roadWheel(root,s,z,spec){
  const {id,radius:r,width}=spec,classic=id==='crown',atlas=id==='atlas'
  const wheel=group(root,(s<0?'Left':'Right')+(z<0?' front':' rear'))
- const tempo=id==='tempo',camry=id==='camry'
- const half=atlas?.123:tempo?.091:camry?.098:.106,x=width/2-half-.018,lip=atlas?.241:tempo?.178:classic||camry?.191:.203
+ const prizm=id==='prizm',vented=prizm||id==='tempo',camry=id==='camry'
+ const half=atlas?.123:vented?.091:camry?.098:.106,x=width/2-half-.018,lip=atlas?.241:prizm?.17:vented?.178:classic||camry?.191:.203
  wheel.position.set(s*x,r,z)
  const face=group(wheel,'Rim and tire')
  face.rotation.y=s*Math.PI/2
@@ -60,8 +71,8 @@ export function roadWheel(root,s,z,spec){
  for(const radius of [.53,.64,.72])ring(face,black,0,0,.049,lip*radius,.0011)
  ring(face,alloy,0,0,half-.012,lip-.01,.014)
  ring(face,chrome,0,0,half+.001,lip,.004)
- const count=classic?30:tempo?12:camry?8:atlas?5:id==='odyssey'?7:5
- if(tempo){
+ const count=classic?30:prizm?16:vented?12:camry?8:atlas?5:id==='odyssey'?7:5
+ if(vented){
    disc(face,alloy,0,0,half-.009,lip-.014,.013)
    ring(face,chrome,0,0,half,.089,.004)
  }
@@ -69,10 +80,10 @@ export function roadWheel(root,s,z,spec){
  for(let i=0;i<count;i++){
    const a=i*Math.PI*2/count
    const p=(rad,t,h)=>[rad*Math.sin(a)+t*Math.cos(a),rad*Math.cos(a)-t*Math.sin(a),h]
-   if(tempo){
+   if(vented){
      const [x,y]=p(.128,0,0)
      oval(face,black,x,y,half-.002,.019,.026,.006).rotation.z=-a
-     if(i%3===0){
+     if(i%(count/4)===0){
        const [u,v]=p(.054,0,0)
        disc(face,steel,u,v,half,.009,.009)
      }

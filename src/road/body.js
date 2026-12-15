@@ -8,6 +8,7 @@ import {interior} from './interior.js'
 // Body control stations in local metres. Nose and tail terminate at the
 // corners. The curved fascias continue to the full bumper length.
 const shapes={
+ prizm:{nose:.624,cowl:.77,tail:.84,front:-1.013,back:1.44,a:-.384,b:.725,roof:.784,corner:.211,split:.117,post:.969,base:.149},
  camry:{nose:.675,cowl:.828,tail:.912,front:-1.162,back:1.638,a:-.323,b:.818,roof:.763,corner:.292,split:.154,post:1.113,base:.152},
  tempo:{nose:.642,cowl:.794,tail:.869,front:-1.039,back:1.521,a:-.368,b:.743,roof:.779,corner:.218,split:.477,base:.159},
  atlas:{nose:1.026,cowl:1.104,tail:1.147,front:-1.293,back:2.307,a:-.542,b:2.019,roof:.852,corner:.185,split:.236,post:1.304,base:.226},
@@ -24,12 +25,12 @@ export function touringCar(spec){
  root.name=spec.year+' '+spec.name
  const v=shapes[id],{front,back,a,b,roof,split,post,corner,base,cowl,tail,nose}=v
  const atlas=id==='atlas',element=id==='element',van=id==='odyssey',ford=id==='crown'
- const camry=id==='camry',tempo=id==='tempo',low=camry||tempo
+ const camry=id==='camry',tempo=id==='tempo',prizm=id==='prizm',low=camry||tempo||prizm
  const w=width/2,l=length/2,edge=l-corner,axle=spec.base/2,arch=r+(atlas?.054:.046)
  const body=finish(spec.paint+' enamel',spec.color,ford?.286:.236,atlas?.19:.39,{clearcoat:1,clearcoatRoughness:.116})
  const stop=finish('Brake lamp',0x9a0511,.177,.18,{emissive:0x410001,clearcoat:1})
  const belt=z=>z<front?mix(cowl,nose,((front-z)/(front+edge))**(ford?1.18:1.79)):mix(cowl,tail,(z-front)/(edge-front))
- const span=z=>w-.014+.015*Math.exp(-((Math.abs(z)-axle)**2)/.165)-(camry?.092:tempo?.065:van?.074:ford?.019:.041)*Math.max(0,(Math.abs(z)-edge+.45)/.45)**2
+ const span=z=>w-.014+.015*Math.exp(-((Math.abs(z)-axle)**2)/.165)-(camry?.092:prizm?.073:tempo?.065:van?.074:ford?.019:.041)*Math.max(0,(Math.abs(z)-edge+.45)/.45)**2
  const bow=u=>(1-u*u)*(ford?.022:.042)+.011*Math.sin(u*Math.PI)**2
  const under=z=>Math.abs(Math.abs(z)-axle)<=arch+.00001?r+Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-axle)**2)):base
  const wheels=[],zs=new Set([...steps(72,t=>mix(-edge,edge,t)),front,back,-edge,edge])
@@ -69,8 +70,8 @@ export function touringCar(spec){
    if(ford||low)for(const [z1,z2] of [[-edge,-axle-arch],[-rocker,rocker],[axle+arch,edge]]){
      const pts=steps(18,t=>mix(z1,z2,t))
      if(low){
-       const y=tempo?.413:.449
-       sheet(g,tempo?black:body,pts.map(z=>[p(z,y-.032,.009),p(z,y-.022,-.005),p(z,y+.019,-.006),p(z,y+.028,.008)]))
+       const y=prizm?.397:tempo?.413:.449
+       sheet(g,tempo||prizm?black:body,pts.map(z=>[p(z,y-.032,.009),p(z,y-.022,-.005),p(z,y+.019,-.006),p(z,y+.028,.008)]))
        if(tempo)line(g,body,pts.map(z=>p(z,.583,-.004)),.003)
        continue
      }
@@ -80,13 +81,13 @@ export function touringCar(spec){
    for(const z of [-rocker+.048,split,...(tempo?[]:[element?.93:post])]){
      const rear=z>rocker-.011
      line(g,seal,[p(z,belt(z),.057),p(z,belt(z)-.038,.012),p(z,belt(z)-.105,-.003),
-       ...(rear?[p(z-.048,camry?.669:.777,-.004),p(rocker-.012,camry?.514:.609,-.004)]:[]),
+       ...(rear?[p(z-.048,camry||prizm?.669:.777,-.004),p(rocker-.012,camry||prizm?.514:.609,-.004)]:[]),
        p(rear?rocker-.025:z,base+.209,-.001),p(rear?rocker-.025:z,base+.071,.005)],.004)
    }
    for(const z of element||tempo?[split-.151]:[split-.142,van?split+.17:post-.151]){
      const y=belt(z)-.139
      oval(g,seal,s*span(z),y,z,.014,.037,.102)
-     round(g,element||tempo?black:ford||van?chrome:body,s*(span(z)+.014),y+.005,z,.042,.033,.181,.014)
+     round(g,element||tempo||prizm?black:ford||van?chrome:body,s*(span(z)+.014),y+.005,z,.042,.033,.181,.014)
      if(atlas)box(g,chrome,s*(span(z)+.036),y+.01,z,.004,.006,.149)
    }
    if(van)line(g,seal,steps(16,t=>p(1.206+t*.977,.958,-.007)),.012)
@@ -98,7 +99,7 @@ export function touringCar(spec){
    }
    const mz=front+(van?.627:.312),my=belt(mz)+.087,mx=w+.094
    line(g,black,[[s*(w-.091),my-.104,mz],[s*w,my-.043,mz],[s*mx,my,mz]],.031)
-   round(g,ford?chrome:tempo?black:element?cladding:body,s*mx,my,mz,.251,atlas||element?.175:.138,.163,.06)
+   round(g,ford?chrome:tempo||prizm?black:element?cladding:body,s*mx,my,mz,.251,atlas||element?.175:.138,.163,.06)
    round(g,black,s*mx,my,mz+.076,.228,atlas||element?.152:.119,.029,.014)
    oval(g,chrome,s*mx,my,mz+.086,.106,atlas||element?.069:.054,.017)
    if(atlas||van)round(g,reflector,s*mx,my-.014,mz-.082,.18,.014,.012,.006)
@@ -154,7 +155,7 @@ export function touringCar(spec){
        const postZ=split-t*(tempo?.107:.066)
        const glassStart=z+.069+.051*t**7+.034*(1-t)**7
        const row=[z,glassStart,postZ-.051,postZ+.051]
-       if(camry)row.push(end-.215*(1-t)-.056,end-.215*(1-t)-.026)
+       if(camry||prizm)row.push(end-.215*(1-t)-.056,end-.215*(1-t)-.026)
        return [...row,end,zb].map(at)
      }
      const divider=ford?mix(.884,.639,t):post-.045*t

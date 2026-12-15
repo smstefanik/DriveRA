@@ -144,7 +144,7 @@ export class Session {
      b.braking=b.v>max+.1
      const thrust=road?spec.power*(.91-i*.014-.72*(b.v/spec.top)**2):14.1-i*.26-.0012*b.v*b.v
      b.v+=clamp(max-b.v,-(road?12*spec.braking:26)*dt,thrust*dt)
-     const rival=road?roadRival(i):formula
+     const rival=road?roadRival(i,spec):formula
      const bound=roadEdge(b.s)-rival.width/2-.07
      let aim=(i%2?2.25:-2.25)+Math.sin(b.s*.01+i*1.1)*.93
      for(const other of [p,...this.bots]){

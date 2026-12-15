@@ -275,3 +275,11 @@ test('both F1 cars share handling and stay out of the road grid',async()=>{
  assert.equal(a.player.s,b.player.s)
  assert.equal(a.player.x,b.player.x)
 })
+
+test('each road car races the other seven models',async()=>{
+ const {roadCars,roadRival}=await import('../src/vehicles.js')
+ for(const player of roadCars){
+   const field=Array.from({length:7},(_,i)=>roadRival(i,player))
+   assert.deepEqual(new Set([player,...field]),new Set(roadCars))
+ }
+})
