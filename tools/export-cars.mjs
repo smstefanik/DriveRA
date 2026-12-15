@@ -73,7 +73,7 @@ try{
    const glb=Buffer.from(await page.evaluate(id=>window.exportCar(id),id),'base64')
    const file=id==='formula'?'mclaren':id
    writeFileSync('assets/'+file+'.glb',glb)
-   if(id==='passat'||id==='crown'||id==='prizm')writeFileSync('assets/'+id+'-plate.png',Buffer.from(await page.evaluate(()=>window.plate),'base64'))
+   if(['passat','crown','element','prizm','tempo'].includes(id))writeFileSync('assets/'+id+'-plate.png',Buffer.from(await page.evaluate(()=>window.plate),'base64'))
    console.log('Verified',file,glb.length,'bytes')
  }
 }finally{await browser.close()}

@@ -1,3 +1,4 @@
+import {crownProfile,crownTrim,tempoProfile} from './ford.js'
 import {rearLamps} from './lamps.js'
 import {paint} from '../graphics.js'
 import {steps,mix,sheet,sides} from '../passat/parts.js'
@@ -43,8 +44,10 @@ export function ends(g,spec,body,{edge,bow,section,detail=true,plate=wisconsinPl
    const rear=sign>0,row=section(sign*edge).slice(1).reverse()
    const [,top]=row[0],base=row.at(-1)[1]
    const [start,end]=layout[id].slice(rear?2:0,rear?4:2)
+   const profile=id==='crown'?crownProfile[Number(rear)]:id==='tempo'&&!rear?tempoProfile:null
+   if(id==='crown')crownTrim(g,spec,top,base,rear,detail,plate)
    // Include every crease of the adjoining side panel at the seam.
-   const ts=[...new Set([...steps(detail?36:10,t=>t),...row.map(([,y])=>(top-y)/(top-base))])].sort((a,b)=>a-b)
+   const ts=[...new Set([...(profile?profile.map(([v])=>(v-start)/(end-start)):steps(detail?36:10,t=>t)),...row.map(([,y])=>(top-y)/(top-base))])].sort((a,b)=>a-b)
    function point(u,t){
      const y=mix(top,base,t)
      let i=1
@@ -52,18 +55,26 @@ export function ends(g,spec,body,{edge,bow,section,detail=true,plate=wisconsinPl
      const [a,b]=row[i-1],[c,d]=row[i]
      const half=mix(a,c,(y-b)/(d-b))
      const curve=.13*u*u+.87*Math.abs(u)**power
+     if(profile){
+       const v=mix(start,end,t)
+       let k=1
+       while(k<profile.length-1&&profile[k][0]<v)k++
+       const [a,p]=profile[k-1],[b,q]=profile[k]
+       const depth=mix(p,q,(v-a)/(b-a))
+       return [half*u,y+bow(u)*(1-t)**5,sign*mix(spec.length/2-depth,edge,id==='tempo'?curve:Math.abs(u)**16)]
+     }
      const depth=(t<peak?rake*(rear?.76:1)*(1-t/peak)**1.5:tuck*((t-peak)/(1-peak))**2)+.018*(1-t)**25+.015*t**16
      return [half*u,y+bow(u)*(1-t)**5,sign*mix(spec.length/2-depth,edge,curve)]
    }
    const cap=steps(detail?10:3,f=>steps(cols,k=>{
      const [x,y,z]=point(2*k-1,0)
-     return [x,y+.012*Math.sin(Math.PI*f)*(1-(2*k-1)**2),mix(sign*edge,z,rear?1-f:f)]
+     return [x,y+(profile?.003:.012)*Math.sin(Math.PI*f)*(1-(2*k-1)**2),mix(sign*edge,z,rear?1-f:f)]
    }))
    sheet(g,body,cap)
    const rows=ts.map(t=>steps(cols,k=>point(sign*(1-2*k),t)))
    const uv=sheet(g,m,rows).geometry.attributes.uv
    ts.forEach((t,i)=>{
-     const margin=(id==='element'?53:12)+(rear?46:52)*(1-t)**8+30*t**7
+     const margin=profile?0:(id==='element'?53:12)+(rear?46:52)*(1-t)**8+30*t**7
      for(let j=0;j<=cols;j++)uv.setXY(i*(cols+1)+j,mix(1-margin/1254,margin/1254,j/cols),1-mix(start,end,t)/layout[id][3])
    })
  }

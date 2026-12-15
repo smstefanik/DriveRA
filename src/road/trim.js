@@ -82,8 +82,8 @@ export function roadWheel(root,s,z,spec){
    const a=i*Math.PI*2/count
    const p=(rad,t,h)=>[rad*Math.sin(a)+t*Math.cos(a),rad*Math.cos(a)-t*Math.sin(a),h]
    if(vented){
-     const [x,y]=p(.128,0,0)
-     oval(face,black,x,y,half-.002,.019,.026,.006).rotation.z=-a
+     const [x,y]=p(prizm?.128:.145,0,0)
+     oval(face,black,x,y,half-.002,prizm?.019:.025,prizm?.026:.009,.006).rotation.z=-a
      if(i%(count/4)===0){
        const [u,v]=p(.054,0,0)
        disc(face,steel,u,v,half,.009,.009)

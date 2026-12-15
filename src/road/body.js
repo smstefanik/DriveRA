@@ -11,7 +11,7 @@ import {interior} from './interior.js'
 const shapes={
  prizm:{nose:.624,cowl:.77,tail:.84,front:-1.013,back:1.44,a:-.384,b:.725,roof:.784,corner:.211,split:.117,post:.969,base:.149},
  camry:{nose:.675,cowl:.828,tail:.912,front:-1.162,back:1.638,a:-.323,b:.818,roof:.763,corner:.292,split:.154,post:1.113,base:.152},
- tempo:{nose:.642,cowl:.794,tail:.869,front:-1.039,back:1.521,a:-.368,b:.743,roof:.779,corner:.218,split:.477,base:.159},
+ tempo:{nose:.685,cowl:.794,tail:.869,front:-1.039,back:1.521,a:-.368,b:.743,roof:.779,corner:.218,split:.477,base:.159},
  atlas:{nose:1.026,cowl:1.104,tail:1.147,front:-1.293,back:2.307,a:-.542,b:2.019,roof:.852,corner:.185,split:.236,post:1.304,base:.226},
  element:{nose:.892,cowl:1.012,tail:1.048,front:-1.118,back:2.004,a:-.602,b:1.89,roof:.893,corner:.126,split:.398,post:1.09,base:.222},
  odyssey:{nose:.781,cowl:1.012,tail:1.103,front:-1.674,back:2.29,a:-.646,b:2.079,roof:.81,corner:.248,split:.093,post:1.316,base:.185},
@@ -30,8 +30,8 @@ export function touringCar(spec){
  if(van||element){sideGlass.color.setHex(0x203340);sideGlass.opacity=.77}
  const stop=finish('Brake lamp',0x9a0511,.177,.18,{emissive:0x410001,clearcoat:1})
  const belt=z=>z<front?mix(cowl,nose,((front-z)/(front+edge))**(ford?1.18:1.79)):mix(cowl,tail,(z-front)/(edge-front))
- const span=z=>w-.014+.015*Math.exp(-((Math.abs(z)-axle)**2)/.165)-(camry?.092:prizm?.073:tempo?.065:van?.074:ford?.019:.041)*Math.max(0,(Math.abs(z)-edge+.45)/.45)**2
- const bow=u=>(1-u*u)*(ford?.022:.042)+.011*Math.sin(u*Math.PI)**2
+ const span=z=>w-.014+.015*Math.exp(-((Math.abs(z)-axle)**2)/.165)-(camry?.092:prizm?.073:tempo?.044:van?.074:ford?.019:.041)*Math.max(0,(Math.abs(z)-edge+.45)/.45)**2
+ const bow=u=>(1-u*u)*(ford?.022:tempo?.02:.042)+.011*Math.sin(u*Math.PI)**2
  const under=z=>Math.abs(Math.abs(z)-axle)<=arch+.00001?r+Math.sqrt(Math.max(0,arch**2-(Math.abs(z)-axle)**2)):base
  let endPanels
  const wheels=[],zs=new Set([...steps(72,t=>mix(-edge,edge,t)),front,back,-edge,edge])
@@ -74,12 +74,12 @@ export function touringCar(spec){
      const pts=steps(18,t=>mix(z1,z2,t))
      if(low){
        const y=prizm?.397:tempo?.413:.449
-       sheet(g,tempo||prizm?black:body,pts.map(z=>[p(z,y-.032,.009),p(z,y-.022,-.005),p(z,y+.019,-.006),p(z,y+.028,.008)]))
+       sheet(g,prizm?black:body,pts.map(z=>[p(z,y-.032,.009),p(z,y-.022,-.005),p(z,y+.019,-.006),p(z,y+.028,.008)]))
        if(tempo)line(g,body,pts.map(z=>p(z,.583,-.004)),.003)
        continue
      }
-     sheet(g,black,pts.map(z=>[p(z,.437,-.009),p(z,.505,-.008)]))
-     for(const y of [.433,.51])line(g,chrome,pts.map(z=>p(z,y,-.012)),.006)
+     line(g,seal,pts.map(z=>p(z,.49,.004)),.004)
+     sheet(g,chrome,pts.map(z=>[p(z,.235,-.003),p(z,.272,-.003)]))
    }
    for(const z of [-rocker+.048,split,...(tempo?[]:[element?.93:post])]){
      const rear=z>rocker-.011
@@ -90,7 +90,7 @@ export function touringCar(spec){
    for(const z of element||tempo?[split-.151]:[split-.142,van?split+.17:post-.151]){
      const y=belt(z)-.139
      oval(g,seal,s*span(z),y,z,.014,.037,.102)
-     round(g,element||tempo||prizm?black:ford||van?chrome:body,s*(span(z)+.014),y+.005,z,.042,.033,.181,.014)
+     round(g,element||tempo||prizm?black:ford||van?chrome:body,s*(span(z)+.014),y+.005,z,.042,.033,tempo?.135:.181,.014)
      if(atlas)box(g,chrome,s*(span(z)+.036),y+.01,z,.004,.006,.149)
    }
    if(van)line(g,seal,steps(16,t=>p(1.206+t*.977,.958,-.007)),.012)
@@ -102,7 +102,7 @@ export function touringCar(spec){
    }
    const mz=front+(van?.627:.312),my=belt(mz)+.087,mx=w+.094
    line(g,black,[[s*(w-.091),my-.104,mz],[s*w,my-.043,mz],[s*mx,my,mz]],.031)
-   round(g,ford?chrome:tempo||prizm?black:element?cladding:body,s*mx,my,mz,.251,atlas||element?.175:.138,.163,.06)
+   round(g,ford?chrome:tempo||prizm?black:element?cladding:body,s*mx,my,mz,tempo?.217:.251,atlas||element?.175:.138,.163,.06)
    round(g,black,s*mx,my,mz+.076,.228,atlas||element?.152:.119,.029,.014)
    oval(g,chrome,s*mx,my,mz+.086,.106,atlas||element?.069:.054,.017)
    if(atlas||van)round(g,reflector,s*mx,my-.014,mz-.082,.18,.014,.012,.006)

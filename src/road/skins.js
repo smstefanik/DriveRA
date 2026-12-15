@@ -1,3 +1,4 @@
+import {drawCrown,drawTempo} from './ford.js'
 import * as T from 'three'
 import images from './texture-images.js'
 import {paint} from '../graphics.js'
@@ -11,7 +12,7 @@ export const layout={
  camry:  [3,397,425,826,857,144,452,[508,523,240,121],[0,423,415,420]],
  tempo:  [4,407,432,837,873,144,468,[510,527,230,126],[416,423,416,420]],
  prizm:  [3,401,422,827,870,118,451,[501,513,252,122],[835,423,418,420]],
- crown:  [16,405,442,823,891,142,442,[505,550,244,119],[1,844,414,410]],
+ crown:  [16,405,442,823,891,142,442,[526,525,202,86],[1,844,414,410]],
  formula:[[414,891,416,303]],redbull:[[836,899,418,294]]
 }
 const sources=new Map()
@@ -48,9 +49,9 @@ const trim={
    y<202&&y>65-64*(x/600)**4&&y<200-65*(x/600)**3,
  element:(x,y,rear)=>rear?y>743||y>456&&y<697&&x>467||y>519&&y<602||Math.hypot(x,y-462)<28:y>48&&x<550||y>181,
  camry:(x,y,rear)=>rear?y>487&&y<574&&(x>144||y<515):y>50+34*(1-(x/600)**2)&&y<164-16*(x/600)**2,
- tempo:(x,y,rear)=>rear?y>512&&y<642&&x>201||Math.hypot(x,y-473)<38:y>78&&y<201,
+ tempo:(x,y,rear)=>rear?y>512&&y<642&&x>201||Math.hypot(x,y-473)<38:true,
  prizm:(x,y,rear)=>rear?y>484&&y<617&&x>245:y>69&&y<177,
- crown:(x,y,rear)=>rear?y>523&&y<672||y>699||Math.hypot(x,y-478)<37:y>94||x<299&&y>69||x<34&&y<69
+ crown:(x,y,rear)=>rear?x>450||y>=495&&y<=625||y>=646:y>=32
 }
 export function finishEnds(spec,body,plate,detail){
  const {id,color}=spec,[,,rearStart,end,,,,rect]=layout[id]
@@ -70,7 +71,14 @@ export function finishEnds(spec,body,plate,detail){
  }
  function build(){
    const c=map.image.getContext('2d')
-   c.drawImage(img,0,0,w,w)
+   if(id==='crown'){
+     c.save();c.scale(1/scale,1/scale);drawCrown(c,color);c.restore()
+   }else{
+     c.drawImage(img,0,0,w,w)
+     if(id==='tempo'){
+       c.save();c.scale(1/scale,1/scale);drawTempo(c,color);c.restore()
+     }
+   }
    const pixels=c.getImageData(0,0,w,h),p=pixels.data
    const lights=c.createImageData(w,h),surface=c.createImageData(w,h)
    const heights=new Float32Array(w*h),mask=trim[id]
@@ -81,7 +89,7 @@ export function finishEnds(spec,body,plate,detail){
      if(painted){
        p[j]=color>>16;p[j+1]=color>>8&255;p[j+2]=color&255
      }
-     if(rear&&x>190&&r>g*1.6&&r>b*1.4)lights.data[j]=Math.min(255,2*(r-g))
+     if(rear&&(id!=='crown'||x>460&&y<583)&&x>190&&r>g*1.6&&r>b*1.4)lights.data[j]=Math.min(255,2*(r-g))
      lights.data[j+3]=surface.data[j+3]=255
      surface.data[j+1]=painted?body.roughness*255:lum<77?148:67
      heights[i]=painted?1:Math.sqrt(lum/255)

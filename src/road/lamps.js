@@ -10,7 +10,7 @@ const lenses={
  camry:  [513,299,373,562,299,373],
  tempo:  [524,326,413,633,326,413],
  prizm:  [559,236,366,604,236,366],
- crown:  [542,398,452,644,398,452]
+ crown:  [583,0,146,608,0,156]
 }
 
 export function rearLamps(material,id,dim){
