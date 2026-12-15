@@ -74,7 +74,7 @@ try{
  await page.getByText('Main menu').tap()
  console.log('Offline launch, steering + gas, cameras, restart, AI launch, pause and resume passed')
  // Shorten only the approach to the timing stripe to check persistence and results.
- const code=readFileSync('src/game.js','utf8').replace('count=session.race?4.5+delay:3.2;',`
+ const code=readFileSync('src/game.js','utf8').replace('count=free()?-1:session.race?4.5+delay:3.2;',`
    session.player.s=(session.race?3:1)*length-3;session.player.v=60
    if(session.race) session.splits=[102,103]
    session.time=101;count=0;`)

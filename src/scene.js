@@ -1,3 +1,4 @@
+import {tireTrails} from './trails.js'
 import {cinema} from './cinema.js'
 import {lotFrame} from './free-drive.js'
 import {roadRival,formula,redBull} from './vehicles.js'
@@ -85,6 +86,8 @@ function buildScene(renderer,free){
    }
    return {child,center}
  })
+ // Dynamic tracks span the circuit and must stay outside static section culling.
+ const trails=tireTrails(scene)
  const sparks=new T.Group()
  scene.add(sparks)
  for(let i=0;i<24;i++){
@@ -152,6 +155,7 @@ function buildScene(renderer,free){
      renderer.setSize(w,h,false);camera.aspect=w/h
    }
    const flying=!!session.flight
+   trails(session,dt)
    if(flying){
      if(crew)crew(session)
      sparks.visible=false

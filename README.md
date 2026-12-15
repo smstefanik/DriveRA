@@ -60,7 +60,9 @@ In Race, five pairs of red lights come on one column at a time. All go out toget
 
 Open **Controls** or pause while driving to change **Driving difficulty**. Easy helps follow corners and catch slides. Normal (the default) gives partial steering help. Hard leaves cornering and heading corrections to you. The browser remembers the setting across races and time trials. Gear changes and pit guidance stay automatic.
 
-If the front tires lose grip, ease off the steering and slow down. Braking hard while turning can swing the rear out. Release the brake and steer into the slide to catch it. Grip and drag change gradually as the tires cross the pavement edge.
+For a fast lap, brake in a straight line and unwind the wheel as you accelerate. For a slide, turn sharply under power or carry the brakes into the bend. Ease off the pedal, briefly steer opposite the turn, then straighten up as the rear settles. Long slides scrub speed and wear the tires.
+
+Watch the rear tires in chase view. Hard braking and slides leave rubber on the pavement. Grass and gravel pick up tire tracks and throw dust, even if only one wheel goes off. The oldest marks disappear as new ones replace them.
 
 Choose a line, brake before turning and ease back on the gas if you run wide. Tires wear faster under heavy cornering and in the runoff. Grass and gravel reduce grip and slow the car. Brake lights illuminate on your car and on braking rivals. The engine uses the original synthesized engine sound.
 

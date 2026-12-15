@@ -1,3 +1,4 @@
+import {rearSlip} from './handling.js'
 import {Vector3} from 'three'
 import {clamp} from './course.js'
 
@@ -60,7 +61,7 @@ export function chaseDistance(p,dir,back){
 }
 
 // Signed distance to the asphalt. Leave a drivable grass verge beyond the curb.
-function lotDistance(x,z){
+export function lotDistance(x,z){
  let inside=false,nearest=Infinity
  for(const [a,b,u,v] of edges){
    const t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1)
@@ -69,7 +70,7 @@ function lotDistance(x,z){
  }
  return Math.sqrt(nearest)*(inside?-1:1)
 }
-function surface(x,z){
+export function surface(x,z){
  if((z>=-24&&z<=-10&&x>=-72.5&&x<=46)||
     (z>=-10&&z<=-4&&Math.abs(x)<13)||(Math.abs(x)<2.65&&z>=-4&&z<=1))return .13
  const dist=lotDistance(x,z)
@@ -97,7 +98,7 @@ export class FreeDrive{
  doors=portals.map(()=>({age:null,direction:1}))
  brokenCount=0
  bots=[]
- player={x:0,z:41,yaw:0,v:0,steer:0,cooldown:0,reverse:false}
+ player={x:0,z:41,yaw:0,slip:0,skid:0,v:0,steer:0,cooldown:0,reverse:false}
  constructor(spec){this.spec=spec}
  update(dt,{gas,brake,steer}){
    const p=this.player,s=this.spec
@@ -109,10 +110,15 @@ export class FreeDrive{
    const power=p.reverse?brake:gas
    const accel=p.braking?-12*s.braking:power?(p.reverse?3:s.power):-1.1-.03*p.v
    p.v=clamp(p.v+dt*accel,0,p.reverse?7:s.top)
+   const heading=p.yaw-p.slip
+   const load=p.reverse?0:p.steer*Math.min(1,p.v*p.v*.59/(s.base*11*s.grip))
+   rearSlip(p,load,power,p.braking,.8,dt)
+   p.v*=1-dt*Math.abs(p.slip)*.35
    const travel=dt*p.v*(p.reverse?-1:1)
-   const yaw=p.yaw+travel*p.steer*Math.min(.59/s.base,11*s.grip/Math.max(1,p.v*p.v))
+   const direction=heading+travel*p.steer*Math.min(.59/s.base,11*s.grip/Math.max(1,p.v*p.v))
+   const yaw=direction+p.slip
    const dx=Math.sin(yaw),dz=-Math.cos(yaw)
-   const x=p.x+dx*travel,z=p.z+dz*travel
+   const x=p.x+Math.sin(direction)*travel,z=p.z-Math.cos(direction)*travel
    if(lotDistance(x,z)>8){p.v=0;return}
    // Overlapping circles along the chassis allow turning in a parking bay.
    let hit=-1

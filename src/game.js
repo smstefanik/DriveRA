@@ -16,7 +16,7 @@ const held=new Set(),fingers=new Map()
 function clear(){held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
 const assists={
  easy:'Strong steering help smooths out turns and catches slides.',
- normal:'Light cornering help. Steer through bends and brake before turning.',
+ normal:'Brake before turning for a clean line. Stay on the gas to slide, then countersteer to catch it.',
  hard:'No steering help. Unwind the wheel on exit and countersteer to catch slides.'
 }
 let difficulty='normal'

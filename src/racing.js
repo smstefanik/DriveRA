@@ -1,3 +1,4 @@
+import {rearSlip} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep} from './pit.js'
 import {pitDistance,isGravel,margin} from './terrain.js'
@@ -24,7 +25,7 @@ export function format(t){
  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
 }
 function driver(s,x,pace){
- return {s,x,pace,v:0,side:0,slip:0,steer:0,finish:0,braking:false,wear:0,damage:0,crash:0,cooldown:0,surface:''}
+ return {s,x,pace,v:0,side:0,skid:0,slip:0,steer:0,finish:0,braking:false,wear:0,damage:0,crash:0,cooldown:0,surface:''}
 }
 function contact(p,side,severity){
  if(p.cooldown>0)return
@@ -34,7 +35,7 @@ function contact(p,side,severity){
  p.wear=clamp(p.wear+severity*.07,0,1)
  p.v*=1-.66*severity
  p.side=-side*Math.min(p.v*.65,3+severity*6)
- p.slip=0
+ p.slip=p.skid=0
  p.crash=severity>.55?1.35:0
 }
 
@@ -66,23 +67,21 @@ function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
  const lock=Math.min(v*v*.42/spec.base,road?15:assist.follow?37+.004*v*v:40+.009*v*v)
  const help=assist.follow*load-assist.stability*p.side
  const demand=clamp(p.steer*lock+help,-lock,lock)
- // Front saturation widens the line. Braking unloads the rear axle,
- // allowing the body to rotate past the velocity vector until caught.
- const front=grip*(brake?.84:gas?.93:1)
- const rear=grip*(brake?.58:gas?.89:1)
+ // Steering help can follow a bend without kicking the tail out.
+ const front=grip*(brake?.92:1)
  const turn=clamp(demand,-front,front)
- const imbalance=Math.sign(turn)*Math.max(0,Math.abs(turn)-rear)
- const rotation=imbalance/Math.max(v,6)*assist.slide
- const counter=p.steer*p.slip<0?Math.abs(p.steer):0
- p.slip=clamp(p.slip+dt*(rotation-(1.7+counter*7+assist.stability)*p.slip),-.38,.38)
- const lateral=clamp(turn+v*p.slip*1.8,-grip,grip)
+ // Measure driver effort before stability correction cancels the input.
+ const loadRatio=p.steer*Math.min(1,v*v*.42/(spec.base*front))
+ rearSlip(p,loadRatio,gas,brake,assist.slide,dt)
+ // A small slide helps rotate the car. Beyond that the tires scrub speed.
+ const lateral=clamp(turn+v*p.slip*.85,-grip,grip)
  const excess=Math.max(0,Math.abs(demand)-front)
  const drag=(loose*.35+gravel*.48)*Math.max(0,v-4)
- p.v=Math.max(0,v-dt*(drag+excess*.09+Math.abs(p.slip)*v*.35))
+ p.v=Math.max(0,v-dt*(drag+excess*.09+Math.abs(p.slip)*v*.24))
  const travel=clamp(angle+(lateral-load)*dt/Math.max(v,1),-1.24,1.24)
  p.side=p.v*Math.sin(travel)
  p.x+=p.side*dt
- p.wear=Math.min(1,p.wear+p.v*dt/length*(.115+.003*Math.abs(lateral)+.014*excess+loose*.47))
+ p.wear=Math.min(1,p.wear+p.v*dt/length*(.115+.003*Math.abs(lateral)+.46*Math.abs(p.slip)+.014*excess+loose*.47))
  // Follow the actual runoff boundary, including the grass and gravel traps.
  const side=Math.sign(p.x)
  const edge=margin(p.s,side)-spec.width/2-.12
@@ -132,7 +131,7 @@ export class Session {
    p.steer+=((p.crash?0:input.steer)-p.steer)*(1-Math.exp(-dt*9))
    if(this.inPit){
      p.surface=''
-     p.slip=0
+     p.slip=p.skid=0
      pitStep(this,d,dt)
    }else drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle)
    const forward=this.inPit?p.v:Math.sqrt(Math.max(0,p.v*p.v-p.side*p.side))

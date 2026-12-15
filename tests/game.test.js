@@ -283,3 +283,29 @@ test('each road car races the other seven models',async()=>{
    assert.deepEqual(new Set([player,...field]),new Set(roadCars))
  }
 })
+
+test('power oversteer builds progressively, costs speed and wears the tires',()=>{
+ const run=(difficulty,steer)=>{
+   const game=new Session(false,vehicles[0],difficulty)
+   Object.assign(game.player,{s:450,v:30,steer})
+   for(let i=0;i<35;i++)game.update(.01,{steer,gas:true})
+   return game
+ }
+ const easy=run('easy',1).player,normal=run('normal',1),hard=run('hard',1).player
+ const p=normal.player,clean=run('normal',.35).player
+ assert.ok(easy.slip<p.slip&&p.slip<hard.slip)
+ assert.ok(p.slip>.08&&p.skid>.2)
+ assert.ok(clean.skid===0&&clean.v>p.v&&clean.wear<p.wear)
+ for(let i=0;i<20;i++)normal.update(.01,{steer:-1})
+ assert.ok(Math.abs(p.slip)<.04)
+})
+
+test('tire trails distinguish grass, gravel, paved runoff and the pit apron',async()=>{
+ const {trackMaterial}=await import('../src/trails.js')
+ assert.equal(trackMaterial(450,-roadEdge(450)+.2),'rubber')
+ assert.equal(trackMaterial(450,-roadEdge(450)-.2),'grass')
+ assert.equal(trackMaterial(710,-8),'rubber')
+ assert.equal(trackMaterial(710,-12),'gravel')
+ assert.equal(trackMaterial(710+length,-12),'gravel')
+ assert.equal(trackMaterial(0,12),'rubber')
+})
