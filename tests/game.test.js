@@ -94,8 +94,11 @@ test('grid revs rise without moving the car or triggering an early start',()=>{
  const grid=game.player.s
  game.revOnGrid(.1)
  const initial=game.startRevs
- game.revOnGrid(5)
- assert.ok(initial>0&&game.startRevs>initial&&game.startRevs<1)
+ assert.ok(initial>0&&initial<1)
+ for(const elapsed of [.45,1,2.5,4,5]){
+   game.revOnGrid(elapsed)
+   assert.equal(game.startRevs,1)
+ }
  assert.equal(game.player.s,grid)
  assert.equal(game.player.v,0)
  assert.equal(game.falseStart,false)
@@ -242,11 +245,11 @@ test('the painted width varies smoothly and the driving surface follows the pave
    assert.ok(Math.abs(r-roadEdge(s-2))<.02)
    assert.ok(r<margin(s,-1)&&r<margin(s,1))
  }
- for(const s of [120,1950,3800,5200]){
+ for(const [s,verge] of [[120,"Grass"],[1950,"Grass"],[3800,""],[5200,""]]){
    for(const distance of [-.02,.02]){
      Object.assign(game.player,{s,x:-(roadEdge(s)+distance)})
      game.update(.01,{steer:0})
-     assert.equal(game.player.surface,distance>0?'Grass':'')
+     assert.equal(game.player.surface,distance>0?verge:'')
    }
  }
 })
@@ -278,6 +281,24 @@ test('an unsteered car runs straight through a bend on every difficulty',()=>{
  assert.ok(offsets[0]>1)
  assert.equal(offsets[0],offsets[1])
  assert.equal(offsets[0],offsets[2])
+})
+
+test('curbs and paved runoff preserve speed while two wheels on grass add light drag',()=>{
+ for(const spec of vehicles){
+   function coast(s,x){
+     const game=new Session(false,spec)
+     Object.assign(game.player,{s,x,v:30})
+     game.update(.01,{steer:0})
+     return game.player.v
+   }
+   const speed=coast(710,0)
+   assert.equal(coast(710,-9.9),speed)
+   assert.equal(coast(710,roadEdge(710)-.1),speed)
+   assert.ok(coast(710,-12.2)<speed)
+   const half=speed-coast(1950,-roadEdge(1950))
+   const full=speed-coast(1950,-roadEdge(1950)-1.3)
+   assert.ok(half>0&&half<full*.2)
+ }
 })
 
 test('crossing either grass edge changes speed and steering smoothly and allows recovery',()=>{
@@ -357,6 +378,7 @@ test('tire trails distinguish grass, gravel, paved runoff and the pit apron',asy
  const {trackMaterial}=await import('../src/trails.js')
  assert.equal(trackMaterial(450,-roadEdge(450)+.2),'rubber')
  assert.equal(trackMaterial(450,-roadEdge(450)-.2),'grass')
+ assert.equal(trackMaterial(710,roadEdge(710)+.85),'rubber')
  assert.equal(trackMaterial(710,-8),'rubber')
  assert.equal(trackMaterial(710,-12),'gravel')
  assert.equal(trackMaterial(710+length,-12),'gravel')

@@ -2,7 +2,7 @@ import {strikeMarkers} from './markers.js'
 import {rearSlip} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep,rivalPit,pitPenalty} from './pit.js'
-import {pitDistance,isGravel,margin,pitApron,pitBarrier,pitOuter,pitWall} from './terrain.js'
+import {pitDistance,pavement,smooth,margin,pitApron,pitBarrier,pitOuter,pitWall} from './terrain.js'
 import {length,wrap,clamp,sample,gridOffset,roadEdge} from './course.js'
 const lurchTime=.4,stallTime=1.2,recoveryTime=.8
 const n=1800,step=length/n
@@ -59,14 +59,17 @@ const handling={
  hard:{slide:1}
 }
 
-function surfaceGrip(p,spec,d){
- const abs=Math.abs(p.x),edgeX=p.x>0&&pitApron(d)?pitOuter(d):roadEdge(p.s)
- // Blend the contact patches over the car's width, including the gravel lip.
- const coverage=start=>clamp(.5+(abs-start)/spec.width,0,1)
- const loose=coverage(edgeX)
- const gravel=loose&&isGravel(wrap(p.s),Math.sign(p.x))?coverage(11):0
- p.surface=gravel>.5?'Gravel':loose>.5?'Grass':''
- return {loose,gravel,grip:1-.48*loose-.18*gravel}
+function surfaceGrip(p,spec){
+ const {edge,gravel}=pavement(p.s,Math.sign(p.x))
+ const offset=Math.abs(p.x)-edge
+ // Fade each side in over a tire width. The pair still on asphalt
+ // carries most of the load on grass, but gravel still bites immediately.
+ const halfTrack=spec.width*.41
+ const outside=smooth(.5+(offset+halfTrack)/.2)
+ const inside=smooth(.5+(offset-halfTrack)/.2)
+ const loose=gravel?(outside+inside)*.5:.1*outside+.9*inside
+ p.surface=offset>0?(gravel?'Gravel':'Grass'):''
+ return {loose,gravel:gravel?loose:0,grip:1-(gravel?.66:.48)*loose}
 }
 
 function drive(p,k,gas,brake,dt,spec,assist,surface,angle,d,inPit){
@@ -133,8 +136,7 @@ export class Session {
  }
  // Free-rev on the grid without applying throttle to the wheels.
  revOnGrid(elapsed){
-   const pulse=.81+.09*Math.sin(elapsed*9)+.025*Math.sin(elapsed*23)
-   this.gridRevs=clamp(elapsed/.45,0,1)*pulse
+   this.gridRevs=clamp(elapsed/.45,0,1)
  }
  get startRevs(){
    const fade=this.falseStart?lurchTime:.55
@@ -161,7 +163,7 @@ export class Session {
    enterPit(this,d)
    if(!p.v&&!this.service&&launch>0)p.reverse=!!input.brake&&!input.gas
    p.braking=!!(p.reverse?input.gas:input.brake)
-   const surface=surfaceGrip(p,spec,d)
+   const surface=surfaceGrip(p,spec)
    const angle=p.heading
    const power=(.65+.35*surface.grip)*spec.power*(1-.79*(p.v/spec.top)**2)*(1-.32*p.damage)
    const decel=surface.grip*(road?13*spec.braking:30+5*p.v/93)*(1-.22*p.wear)

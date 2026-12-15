@@ -1,4 +1,4 @@
-import {gear,revs} from './racing.js'
+import {revs} from './racing.js'
 let ctx,gain,tones,noise
 export function initSound(){
  if(!window.AudioContext)return
@@ -35,7 +35,7 @@ export function beep(high){
 }
 export function engine(v,gas,enabled){
  if(!ctx)return
- const hz=gear(v)===1?58+v*10:210+revs(v)*85
+ const hz=v<=22?58+v*10:210+revs(v)*85
  tones.forEach((t,i)=>t.frequency.setTargetAtTime(hz*[1,1.014,2.996][i],ctx.currentTime,.034))
  gain.gain.setTargetAtTime(enabled?(gas?.048:.021):0,ctx.currentTime,.028)
 }

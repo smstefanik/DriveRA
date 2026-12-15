@@ -1,7 +1,7 @@
 import {ends} from './road/ends.js'
 import {atlas as atlasModel} from './atlas/body.js'
 import {sculpt} from './road/contours.js'
-import {touringCar} from './road/body.js'
+import {touringCar,tempoSunroof} from './road/body.js'
 import {passat as buildPassat} from './passat/body.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -156,6 +156,7 @@ export function streetCar(spec,detail=true){
    const u=2*f-1
    return [top*u,roof+crownY(u)+Math.sin(t*Math.PI)*(h-roof-crownY(0)),mix(a,b,t)]
  })))
+ if(tempo)tempoSunroof(cab,(x,z)=>roof+crownY(x/top)+Math.sin((z-a)/(b-a)*Math.PI)*(h-roof-crownY(0)))
  for(const s of [-1,1]){
    const sideRows=levels.map(t=>{
      const [x,y,z]=cornerAt(s,false,t),[xb,yb,zb]=cornerAt(s,true,t)

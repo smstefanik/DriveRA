@@ -191,3 +191,17 @@ export const isGravel=(s,side)=>[
          [645,810,-1],[1115,1243,-1],[2298,2416,1],[2614,2724,1],[2890,3000,-1],
          [3260,3371,1],[3500,3912,-1],[5140,5260,-1],[5794,5930,-1]
        ].some(([from,to,dir])=>dir===side&&s>=from&&s<to)
+
+// Match the start station used by each rendered strip, including on later laps.
+export const trackSegments=3240,stripLength=length/trackSegments
+export const curbWidth=.92,gravelEdge=11
+export function hasCurb(s,side,k=sample(s).k){
+ return side*k>.004||Math.abs(k)<.006&&sample(s-64).k*side<-.007
+}
+export function pavement(s,side){
+ const station=Math.floor(wrap(s)/stripLength)*stripLength
+ const d=pitDistance(s)
+ if(side>0&&pitApron(d))return {edge:pitOuter(d),gravel:false}
+ if(isGravel(station,side))return {edge:gravelEdge,gravel:true}
+ return {edge:roadEdge(s)+(hasCurb(station,side)?curbWidth:0),gravel:false}
+}

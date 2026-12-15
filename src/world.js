@@ -2,7 +2,7 @@ import {woodland} from './woodland.js'
 import {buildMarkers} from './marker-art.js'
 import * as T from 'three'
 import {sample,length,turns,wrap,clamp,lineOffset,roadEdge,gridOffset} from './course.js'
-import {isGravel,pitWall,landscape,groundAt,margin,pitDistance,pitBarrier,pitOuter,pitApron} from './terrain.js'
+import {trackSegments,stripLength,hasCurb,curbWidth,gravelEdge,isGravel,pitWall,landscape,groundAt,margin,pitDistance,pitBarrier,pitOuter,pitApron} from './terrain.js'
 import {facilities} from './facilities.js'
 import {object,paint,box,sign,bake,place,random} from './graphics.js'
 
@@ -112,7 +112,7 @@ function track(scene){
  const {road,grass,fence}=surfaces(scene)
  const solid=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})
  const white=solid(0xfff8eb),red=solid(0xd82b1e),yellow=solid(0xffc427),wall=solid(0xbbbaba),rail=solid(0x727778),sand=solid(0xc3a27b)
- const N=3240,ds=length/N
+ const N=trackSegments,ds=stripLength
  const bridges=[length-292,1530,2594,3432,4145]
  // Stone and paint wear use world coordinates so changing runoff width
  // does not stretch the aggregate.
@@ -249,11 +249,11 @@ function track(scene){
      }
      for(const side of [-1,1]){
 
-       const curb=side*a.k>.004||sample(s-64).k*side<-.007&&Math.abs(a.k)<.006
+       const curb=hasCurb(s,side,a.k)
 
        strip(side>0&&lane&&!wallOn?yellow:white,(line-.09)*side,.022,(line+.09)*side,.022,12,1,(line2-.09)*side,(line2+.09)*side)
        if(curb&&!(lane&&side>0)){
-         const profile=[[0,.013],[.12,.042],[.72,.091],[.9,.073],[.92,-.014]]
+         const profile=[[0,.013],[.12,.042],[.72,.091],[.9,.073],[curbWidth,-.014]]
          for(let j=1;j<profile.length;j++){
            const [x,y]=profile[j-1],[u,v]=profile[j]
            strip(color,side*(r+x),y,side*(r+u),v,12,1,side*(r2+x),side*(r2+u))
@@ -266,8 +266,8 @@ function track(scene){
        const end=side*(verge?Math.max(v,pitOuter(d+ds)+.26):v)
        const gravel=!verge&&isGravel(s,side)
        if(gravel){
-         strip(road,x,-.009,side*11,-.01,12,1,x2,side*11)
-         strip(sand,side*11,-.01,edge,0,12,1,side*11,end)
+         strip(road,x,-.009,side*gravelEdge,-.01,12,1,x2,side*gravelEdge)
+         strip(sand,side*gravelEdge,-.01,edge,0,12,1,side*gravelEdge,end)
        }else strip(grass,x,-.01,edge,0,14,Math.abs(edge-x)/12,x2,end)
        // The lower lip overlaps the continuous elevation mesh.
        strip(grass,edge,0,edge,-1.45,12,1,end,end)

@@ -1,15 +1,14 @@
 import * as T from 'three'
 import {paint} from './graphics.js'
-import {sample,roadEdge,wrap,clamp} from './course.js'
-import {pitApron,pitDistance,pitOuter,isGravel} from './terrain.js'
+import {sample,clamp} from './course.js'
+import {pavement} from './terrain.js'
 import {lotDistance,surface,islands} from './free-drive.js'
 import {chassisHeading} from './camera.js'
 
 export function trackMaterial(s,x){
- const d=pitDistance(s)
- if(Math.abs(x)<=roadEdge(s)||x>0&&pitApron(d)&&x<=pitOuter(d))return 'rubber'
- if(isGravel(wrap(s),Math.sign(x)))return Math.abs(x)>=11?'gravel':'rubber'
- return 'grass'
+ const {edge,gravel}=pavement(s,Math.sign(x))
+ if(gravel)return Math.abs(x)>=edge?'gravel':'rubber'
+ return Math.abs(x)>edge?'grass':'rubber'
 }
 
 function patch(session,side){

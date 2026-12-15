@@ -17,6 +17,23 @@ const shapes={
  odyssey:{nose:.781,cowl:1.012,tail:1.103,front:-1.674,back:2.29,a:-.646,b:2.079,roof:.81,corner:.248,split:.093,post:1.316,base:.185},
  crown:{nose:.799,cowl:.849,tail:.894,front:-1.103,back:1.481,a:-.567,b:.973,roof:.84,corner:.124,split:.181,post:.815,base:.176}
 }
+// A closed, smoked panel and rubber surround follow the crown of both roofs.
+export function tempoSunroof(parent,roofAt){
+ const tint=finish('Smoked sunroof glass',0x233746,.09,.32,{clearcoat:1})
+ for(const [material,inset,lift] of [[seal,0,.004],[tint,.025,.007]]){
+   const halfDepth=.286-inset,radius=.074-inset
+   sheet(parent,material,steps(32,t=>{
+     const dz=(1-2*t)*halfDepth
+     const corner=Math.max(0,Math.abs(dz)-halfDepth+radius)
+     const halfWidth=.456-inset-radius+Math.sqrt(Math.max(0,radius**2-corner**2))
+     return steps(24,u=>{
+       const x=(2*u-1)*halfWidth,z=.061+dz
+       return [x,roofAt(x,z)+lift,z]
+     })
+   }))
+ }
+}
+
 export function touringCar(spec){
  const root=new T.Group(),g=group(root,'Coachwork'),windows=group(root,'Windshields')
  const {id,width,length,height:h,radius:r}=spec
@@ -133,6 +150,10 @@ export function touringCar(spec){
    const [x,y,z]=roofPoint(1,1-t)
    return [(2*u-1)*x,y+bow(2*u-1),z]
  })))
+ if(tempo)tempoSunroof(g,(x,z)=>{
+   const [halfWidth,y]=roofPoint(1,(z-a)/(b-a))
+   return y+bow(x/halfWidth)
+ })
  for(const rear of [false,true]){
    const glassPoint=(t,u)=>{
      const [x,y,z]=pillar(1,rear,t)
