@@ -294,3 +294,17 @@ dialog a{color:inherit}
  .openSeat #map svg{width:23vw}
  .openSeat #dash{top:25%}
 }
+
+#venue{font:inherit;letter-spacing:.025em;color:white;background:#15171bdd;border:1px solid #ffffff59;border-radius:6px;padding:.52em .35em;cursor:pointer}
+#town{letter-spacing:.08em}
+.cinema h1{font-size:clamp(38px,min(6.3vw,10vh),122px);white-space:nowrap}
+#freeInfo{font:clamp(17px,2.45vh,26px) Heavy;padding:1em;background:#21170fe6;border:1px solid var(--orange);border-radius:8px}
+@media(max-height:550px){#freeInfo{margin-top:3vh;padding:.4em}}
+@media(max-aspect-ratio:1/1){
+ .cinema h1{font-size:min(11vw,7vh);top:19%}
+ #freeInfo{position:absolute;top:66%;left:var(--pad);width:calc(100% - 2 * var(--pad));padding:.6em}
+}
+
+#hud:has(.readouts[hidden]) nav{margin-left:auto}
+#hud.openSeat:has(#condition[hidden]) #dash{display:none}
+@media(max-aspect-ratio:1/1){.location{top:12%}h1{top:18%}}

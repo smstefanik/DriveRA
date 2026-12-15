@@ -26,7 +26,7 @@ try{
  await snap('garage-wide')
  await page.tap('#closeGarage')
  // Exercise the running HUD at separated lap distances, including an off-track driver.
- const code=readFileSync('src/game.js','utf8').replace("count=session.race?4.5+delay:3.2;phase='running'",`
+ const code=readFileSync('src/game.js','utf8').replace("count=free()?-1:session.race?4.5+delay:3.2;phase='running'",`
  count=-1;phase='running'
  window.nextCar=menu;window.gridView=(seat,speed=0)=>{
    session.player.v=speed

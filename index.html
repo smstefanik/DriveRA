@@ -36,7 +36,7 @@
 </nav>
 </header>
 <section id="setup">
-<div class="location"><svg><use href="#pin"/></svg>Elkhart Lake, Wisconsin</div>
+<div class="location"><svg><use href="#pin"/></svg><select id="venue" aria-label="Choose track"><option value="road">Road America</option><option value="cinema">South Shore Cinema</option></select><span id="town">Elkhart Lake, WI</span></div>
 <h1>Road<br><em>America</em></h1>
 <div class="stats">4.048 miles<i></i>14 turns<i></i>172 ft drop</div>
 <div class="label">Game mode</div>
@@ -45,6 +45,7 @@
 <button id="trial" aria-pressed="false"><svg><use href="#watch"/></svg><span>Time Trial<small id="pb">Unlimited laps</small></span></button>
 <button id="fly" aria-pressed="false"><svg><use href="#flightIcon"/></svg><span>Free Flight<small>Explore track</small></span></button>
 </div>
+<div id="freeInfo" hidden>Free Drive<small>Hold the brake to reverse</small></div>
 <button class="start" id="start"><span>Start Race</span><svg viewBox="0 0 34 24"><path d="m4 3 9 9-9 9m13-18 9 9-9 9" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter"/></svg></button>
 </section>
 <footer>

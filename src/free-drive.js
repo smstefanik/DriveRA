@@ -1,0 +1,101 @@
+import {Vector3} from 'three'
+import {clamp} from './course.js'
+
+// Metres from the entrance, facing south. Positive x points west, z north.
+export const perimeter=[[64,-63],[64,34],[57,39],[30,39],[30,65],[-70,121],[-74,48],[-77,49],[-77,119],[-91,141],[-128,141],[-135,130],[-135,78],[-113,73],[-113,54],[-230,54],[-230,37],[-222,37],[-222,-46],[-230,-46],[-230,-65],[-78,-65]]
+export const islands=[
+ [-158,35,114,5],[-181,-49,70,4],[-73,80,4,66],
+ [42,17,10,25],[30,24,6,6],[-64,13,7,3]
+]
+export const parked=[
+ [21,8,0,0x283344],[-18,8,2,0xe4e3de],[11,34,4,0x783028],
+ [-31,52,1,0x344151],[-102.5,-24.75,3,0xb9c2cb],[-180.5,-1.25,5,0x27435b]
+]
+export const lamps=[]
+for(const x of [-10,-46])for(const z of [34,70])if(x!==-10||z<65)lamps.push([x,z])
+for(const x of [-106,-151,-198])for(const z of [-37,14])lamps.push([x,z])
+export const signPosts=[9,13,17,21,25,29]
+const obstacles=[
+ [-11,-28,114,48],[-61,-27,23,54],[0,-2,10,5],
+ [24,-3,20,4],[-24,-3,20,4],...[-1,1].flatMap(side=>[
+   [side*24,-.25,13,.8],[side*5.6,5,.38,.38],[side*4,1.6,1.1,1.1],
+   ...signPosts.map(x=>[side*x,3.7,.12,.12])
+ ]),
+ ...parked.map(([x,z])=>[x,z,1.95,5,z>20?-.31:0]),...lamps.map(([x,z])=>[x,z,.65,.65])
+]
+const edges=perimeter.map(([x,z],i)=>{
+ const [a,b]=perimeter[(i+1)%perimeter.length]
+ return [x,z,a-x,b-z]
+})
+function blocked(x,z,r){
+ for(const [a,b,w,h,angle=0] of obstacles){
+   const c=Math.cos(angle),s=Math.sin(angle)
+   const dx=Math.max(0,Math.abs((x-a)*c-(z-b)*s)-w/2)
+   const dz=Math.max(0,Math.abs((z-b)*c+(x-a)*s)-h/2)
+   if(dx*dx+dz*dz<r*r)return true
+ }
+ return false
+}
+
+// Signed distance to the asphalt. Leave a drivable grass verge beyond the curb.
+function lotDistance(x,z){
+ let inside=false,nearest=Infinity
+ for(const [a,b,u,v] of edges){
+   const t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1)
+   nearest=Math.min(nearest,(x-a-u*t)**2+(z-b-v*t)**2)
+   if((b>z)!==(b+v>z)&&x<a+u*(z-b)/v)inside=!inside
+ }
+ return Math.sqrt(nearest)*(inside?-1:1)
+}
+function surface(x,z){
+ const dist=lotDistance(x,z)
+ // Ease each tire over the step, including the drop onto the grass.
+ let y=.15*clamp(1-Math.abs(dist)/.49,0,1)-.075*clamp(dist/.49,0,1)
+ for(const [cx,cz,w,d] of raised){
+   const inset=Math.min(w/2-Math.abs(cx-x),d/2-Math.abs(cz-z))
+   y=Math.max(y,.17*clamp(.5+inset/.64,0,1))
+ }
+ return y
+}
+const raised=[...islands,[0,3,16,6],[-21,1.7,26,5],[21,1.7,26,5]]
+export function lotFrame({x,z,yaw},spec){
+ const dx=Math.sin(yaw),dz=-Math.cos(yaw)
+ const base=spec.base,track=spec.width*.84
+ const tire=(i,j)=>surface(x+(i*dx*base-j*dz*track)/2,z+(i*dz*base+j*dx*track)/2)
+ const fl=tire(1,-1),fr=tire(1,1),rl=tire(-1,-1),rr=tire(-1,1)
+ const dir=new Vector3(dx,(fl+fr-rl-rr)/(2*base),dz).normalize()
+ const right=new Vector3(-dz,(fr+rr-fl-rl)/(2*track),dx)
+ right.addScaledVector(dir,-dir.dot(right)).normalize()
+ return {p:new Vector3(x,(fl+fr+rl+rr)/4,z),dir,right,k:0}
+}
+export class FreeDrive{
+ free=true
+ bots=[]
+ player={x:0,z:41,yaw:0,v:0,steer:0,cooldown:0,reverse:false}
+ constructor(spec){this.spec=spec}
+ update(dt,{gas,brake,steer}){
+   const p=this.player,s=this.spec
+   p.cooldown=Math.max(0,p.cooldown-dt)
+   p.steer+=(steer-p.steer)*(1-Math.exp(-dt*8))
+   if(!p.v)p.reverse=brake&&!gas
+   p.braking=p.reverse?gas:brake
+   const power=p.reverse?brake:gas
+   const accel=p.braking?-12*s.braking:power?(p.reverse?3:s.power):-1.1-.03*p.v
+   p.v=clamp(p.v+dt*accel,0,p.reverse?7:s.top)
+   const travel=dt*p.v*(p.reverse?-1:1)
+   const yaw=p.yaw+travel*p.steer*Math.min(.59/s.base,11*s.grip/Math.max(1,p.v*p.v))
+   const dx=Math.sin(yaw),dz=-Math.cos(yaw)
+   const x=p.x+dx*travel,z=p.z+dz*travel
+   if(lotDistance(x,z)>8){p.v=0;return}
+   // Overlapping circles along the chassis allow turning in a parking bay.
+   for(let i=-2;i<=2;i++){
+     const d=i*(s.length-s.width)/4
+     if(blocked(x+d*dx,z+d*dz,s.width/2)){
+       if(p.v>2)p.cooldown=1
+       p.v=0
+       return
+     }
+   }
+   Object.assign(p,{x,z,yaw})
+ }
+}

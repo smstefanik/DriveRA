@@ -1,3 +1,5 @@
+import {cinema} from './cinema.js'
+import {lotFrame} from './free-drive.js'
 import {roadRival,formula,redBull} from './vehicles.js'
 import {streetCar} from './street.js'
 import {pitCrew} from './crew.js'
@@ -11,8 +13,15 @@ import {place} from './graphics.js'
 import {sample,clamp,length,wrap} from './course.js'
 export function createScene(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ let track,lot
+ return (session,cockpit,dt)=>{
+   const draw=session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
+   draw(session,cockpit,dt)
+ }
+}
+function buildScene(renderer,free){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.08,5800)
- const sky=world(scene)
+ const sky=free?cinema(scene):world(scene)
  const colors=[0xde1824,0x1c479f,0x00a98f,0xededf3,0x6f36c9,0x168ad1,0xd42439]
  const players=new Map(),fields=new Map()
  let cars=[],player,wheel,crew,active
@@ -22,22 +31,25 @@ export function createScene(canvas){
    if(crew)crew({flight:true})
    active=spec
    const street=!!spec.year
-   const board=scene.userData.pitBoard
-   const ctx=board.image.getContext('2d'),rb=spec===redBull
-   const {width,height}=board.image
-   ctx.fillStyle=rb?'#1032a0':'#ff7800';ctx.fillRect(0,0,width,height)
-   ctx.fillStyle=rb?'white':'#151515'
-   ctx.fillText(street?'DRIVERA   /   PIT':spec.number+'   /   '+spec.driver.split(' ')[1].toUpperCase(),width/2,height*.54,width*.92)
-   board.needsUpdate=true
+   if(!free){
+     const board=scene.userData.pitBoard
+     const ctx=board.image.getContext('2d'),rb=spec===redBull
+     const {width,height}=board.image
+     ctx.fillStyle=rb?'#1032a0':'#ff7800';ctx.fillRect(0,0,width,height)
+     ctx.fillStyle=rb?'white':'#151515'
+     ctx.fillText(street?'DRIVERA   /   PIT':spec.number+'   /   '+spec.driver.split(' ')[1].toUpperCase(),width/2,height*.54,width*.92)
+     board.needsUpdate=true
+   }
    if(!players.has(spec)){
      const car=street?streetCar(spec):buildCar(spec,true)
      const dash=street?car.dash:cockpitWheel(spec)
      if(!street)car.root.add(dash.group)
      scene.add(car.root)
-     players.set(spec,{car,dash,team:pitCrew(scene,car,spec)})
+     players.set(spec,{car,dash,team:!free&&pitCrew(scene,car,spec)})
    }
    const entry=players.get(spec)
    player=entry.car;wheel=entry.dash;crew=entry.team
+   if(free){cars=[player];return}
    if(street){
      const rivals=colors.map((color,i)=>{
        const model=roadRival(i,spec)
@@ -65,7 +77,7 @@ export function createScene(canvas){
    cars=[player,fields.get(opponent),...fields.get(colors)]
  }
  // Hide sections well beyond the fog to save draw calls on long straights.
- const sections=scene.children.filter(child=>child.isGroup||child.isMesh&&!child.isInstancedMesh&&child!==sky).filter(child=>!child.userData.ground).map(child=>{
+ const sections=free?[]:scene.children.filter(child=>child.isGroup||child.isMesh&&!child.isInstancedMesh&&child!==sky).filter(child=>!child.userData.ground).map(child=>{
    const center=child.position.clone()
    if(child.isMesh){
      if(!child.geometry.boundingSphere)child.geometry.computeBoundingSphere()
@@ -161,22 +173,22 @@ export function createScene(canvas){
    const seat=cockpit&&!session.service&&!p.crash
    cars.forEach(({root,wheels,brake},i)=>{
      const d=i?session.bots[i-1]:p
-     root.visible=!!d&&Math.abs(wrap(d.s-p.s+length/2)-length/2)<450
+     root.visible=free||!!d&&Math.abs(wrap(d.s-p.s+length/2)-length/2)<450
      if(!root.visible)return
-     const frame=sample(d.s,d.x)
+     const frame=free?lotFrame(d,session.spec):sample(d.s,d.x)
      place(root,frame)
      brake(d.braking)
      if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))
      else if(i||session.inPit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
-     else root.rotateY(-chassisHeading(d))
+     else if(!free)root.rotateY(-chassisHeading(d))
      root.rotateZ(-clamp(frame.k*d.v*d.v*.00062,-.055,.055))
      for(const t of wheels){
        t.rotation.order='YXZ'
-       t.rotation.x-=dt*d.v/t.position.y
+       t.rotation.x-=dt*(d.reverse?-1:1)*d.v/t.position.y
        if(t.position.z<0)t.rotation.y=i||session.inPit?-frame.k*2.8:-d.steer*Math.min(.42,65*session.spec.base/Math.max(1,d.v*d.v))
      }
    })
-   crew(session)
+   if(crew)crew(session)
    sparks.visible=p.cooldown>1.02
    if(sparks.visible){
      place(sparks,sample(p.s,p.x))
@@ -190,7 +202,7 @@ export function createScene(canvas){
    wheel.group.visible=seat
    if(cockpit||wheel.screen){
      const speed=wheel.screen?p.v*formula.top/session.spec.top:p.v
-     wheel.update(gear(speed),Math.round(p.v*2.23694),revs(speed),p.steer,seat?camera.aspect:2)
+     wheel.update(p.reverse?"R":gear(speed),Math.round(p.v*2.23694),revs(speed),p.steer,seat?camera.aspect:2)
    }
    player.hide.forEach(m=>m.visible=!seat)
    let {pos,aim,fov}=drivingView(session,seat,camera.aspect)

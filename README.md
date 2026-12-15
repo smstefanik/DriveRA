@@ -4,6 +4,12 @@ See [PROJECT.md](PROJECT.md) for the architecture, track data decisions and prop
 
 Open [DriveRA.html](DriveRA.html) in a WebGL 2 browser. The file includes the game, artwork, fonts and renderer. You can copy it to another computer and play offline.
 
+## South Shore Cinema
+
+Use the track selector above the title to choose **South Shore Cinema** in Oak Creek, then select **Start Free Drive**. Any garage car can explore the front lot, east parking rows and rear lane. Hold S, ↓ or the brake pedal after stopping to reverse. Pause and choose Restart to return to the entrance aisle.
+
+The lot and building are approximate, based on [satellite imagery and Street View](https://www.google.com/maps/place/Marcus+South+Shore+Cinema/@42.9132414,-87.9344911,279m/data=!3m1!1e3!4m6!3m5!1s0x88051407d33af44b:0x7c8168dff9bee704!8m2!3d42.9129967!4d-87.9341471!16s%2Fg%2F1td7trq7) and [exterior photos](https://www.bigscreen.com/j/Oak-Creek-WI-Take-a-Look-at-Marcus-South-Shore-Cinema-Over/7309). The surrounding roads are scenery.
+
 ## Garage
 
 Open **Garage**, choose a vehicle to preview it, then press **Select car**. You can switch vehicles from the main menu between sessions. Race and Time Trial use your selection. Each car has a separate best time, and the browser remembers your selection when local storage is available. Formula races have open-wheel opponents. Road races have a mixed field whose pace adjusts to the selected vehicle.

@@ -63,10 +63,10 @@ function treeMap(seed){
    }
  })
 }
-function forest(scene,trees){
+export function forest(scene,trees,height=groundAt){
  const groups=[[],[],[]]
  for(const {x,z,h,tint} of trees){
-   const p=new T.Vector3(x,groundAt(x,z)+h*.5-.55,z)
+   const p=new T.Vector3(x,height(x,z)+h*.5-.55,z)
    groups[Math.floor(h*13)%3].push({p,h,tint})
  }
  groups.forEach((trees,i)=>{
@@ -207,7 +207,7 @@ function track(scene){
    }
  }
 }
-export function world(scene){
+export function daylight(scene){
 
  scene.background=new T.Color(0xd9e6ec)
  scene.fog=new T.FogExp2(0xd9e5e9,.0026)
@@ -232,6 +232,10 @@ export function world(scene){
      #include <colorspace_fragment>
    }`
  }))
+ return sky
+}
+export function world(scene){
+ const sky=daylight(scene)
  forest(scene,landscape(scene));track(scene)
  function station(s){
    const g=new T.Group()

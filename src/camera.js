@@ -1,3 +1,4 @@
+import {lotFrame} from './free-drive.js'
 import {driverEye} from './vehicles.js'
 import {sample,clamp} from './course.js'
 
@@ -5,7 +6,15 @@ export function chassisHeading(p){
  return Math.asin(clamp(p.side/Math.max(1,p.v),-.95,.95))+(p.slip??0)
 }
 
-export function drivingView({player:p,inPit,spec},cockpit,aspect){
+export function drivingView({player:p,inPit,spec,free},cockpit,aspect){
+ if(free){
+   const {p:origin,dir}=lotFrame(p,spec)
+   const pos=origin.clone().addScaledVector(dir,cockpit?0:aspect<1?-9:-7.5)
+   pos.y=origin.y+(cockpit?1.15:spec.height+1.85)
+   const aim=origin.addScaledVector(dir,12)
+   aim.y=pos.y-(cockpit?1.15-6*dir.y:2.25)
+   return {pos,aim,fov:(cockpit?69:55)+(aspect<1?12:0)}
+ }
  const f=sample(p.s,p.x),narrow=aspect<1.17
  const street=!!spec?.year
  // Move the driver's head with the chassis, keeping the wheel at the

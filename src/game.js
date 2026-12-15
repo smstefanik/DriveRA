@@ -1,3 +1,4 @@
+import {FreeDrive} from './free-drive.js'
 import {vehicles,formula} from './vehicles.js'
 import {createScene} from './scene.js'
 import {Session,gear,revs,format} from './racing.js'
@@ -66,9 +67,19 @@ $('chooseCar').onclick=()=>{
  $('garage').close()
 }
 function save(k,v){try{localStorage.setItem(k,v)}catch{}}
+const free=()=>$('venue').value==='cinema'
+$('venue').onchange=refresh
 function refresh(){
+ const lot=free()
+ $('menu').classList.toggle('cinema',lot)
+ $('town').textContent=lot?'Oak Creek, WI':'Elkhart Lake, WI'
+ document.querySelector('h1').innerHTML=lot?'South Shore<br><em>Cinema</em>':'Road<br><em>America</em>'
+ document.querySelector('.stats').innerHTML=lot?'Marcus Theatres<i></i>7261 S 13th St':'4.048 miles<i></i>14 turns<i></i>172 ft drop'
+ document.querySelector('.modes').hidden=lot
+ document.querySelector('.circuit').hidden=lot
+ $('freeInfo').hidden=!lot
  for(const k of ['race','trial','fly'])$(k).setAttribute('aria-pressed',mode===k)
- $('start').firstElementChild.textContent=mode==='fly'?'Start Free Flight':mode==='race'?'Start Race':'Start Time Trial'
+ $('start').firstElementChild.textContent=lot?'Start Free Drive':mode==='fly'?'Start Free Flight':mode==='race'?'Start Race':'Start Time Trial'
  $('pb').textContent=best?'Best '+format(best):'Unlimited laps'
  document.querySelectorAll('.sound').forEach(b=>{
    b.innerHTML=icon(sound?'sound':'mute')+(b.closest('dialog')?'Sound '+(sound?'on':'off'):'')
@@ -117,6 +128,10 @@ function handlingPicker(){
  panel.querySelector('h2').after(group)
 }
 function controls(){
+ if(free()){
+   show('Controls','<p>W / ↑ accelerates. Hold S / ↓ or the brake pedal to stop and reverse. A / D or ← / → steers.</p><p>C switches cameras. P or Esc pauses. Restart returns you to the entrance aisle.</p>',[['Back',closePanel,'start']])
+   return
+ }
  show('Controls',[
   ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
@@ -138,12 +153,12 @@ function menu(){
 }
 function start(){
  if(phase==='loading')return
- panel.close();clear();phase='loading';$('start').firstElementChild.textContent='Preparing grid…'
- if(sound&&mode!=='fly')initSound()
+ panel.close();clear();phase='loading';$('start').firstElementChild.textContent=free()?'Loading cinema…':'Preparing grid…'
+ if(sound&&(free()||mode!=='fly'))initSound()
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
    try{
      render??=createScene($('view'))
-     if(mode==='fly'){
+     if(!free()&&mode==='fly'){
        session=new Flight()
        phase='flying'
        $('menu').hidden=true;$('flight').hidden=false
@@ -153,11 +168,13 @@ function start(){
        fly(0);last=performance.now()
        return
      }
-     session=new Session(mode==='race',selected,difficulty)
+     session=free()?new FreeDrive(selected):new Session(mode==='race',selected,difficulty)
+     for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
+     $('hud').querySelector('[data-key="ArrowDown"]').textContent=free()?'Brake / R':'Brake'
      $('placeBox').hidden=!session.race
      $('dots').innerHTML=session.bots.map(()=>'<circle r="30"/>').join('')
      delay=1+Math.random()*1.8
-     count=session.race?4.5+delay:3.2;phase='running'
+     count=free()?-1:session.race?4.5+delay:3.2;phase='running'
      render(session,cockpit,0);updateHUD()
      $('menu').hidden=true;$('hud').hidden=false
      last=performance.now()
@@ -168,9 +185,9 @@ function start(){
  }))
 }
 function pauseMenu(){
- show('Paused','<p>'+(session.race?'Race':'Time Trial')+' &nbsp; / &nbsp; Lap '+session.lap+' &nbsp; / &nbsp; '+format(lapTime())+'</p>',[
+ show('Paused',session.free?'<p>South Shore Cinema · Free Drive</p>':'<p>'+(session.race?'Race':'Time Trial')+' &nbsp; / &nbsp; Lap '+session.lap+' &nbsp; / &nbsp; '+format(lapTime())+'</p>',[
  ['Resume',resume,'start'],['Restart',start],['Controls',controls],['Sound',toggleSound,'sound'],['Main menu',menu]])
- handlingPicker()
+ if(!session.free)handlingPicker()
 }
 function pause(){
  if(phase!=='running')return
@@ -188,15 +205,23 @@ function finish(){
 }
 function camera(){cockpit=!cockpit}
 function updateHUD(){
- const p=session.player,t=ahead(p.s),distance=wrap(t.s-p.s)
+ const p=session.player
+ $('speed').textContent=Math.round(p.v*2.23694)
+ const engineSpeed=p.v*formula.top/selected.top
+ $('gear').textContent=p.reverse?'R':gear(engineSpeed)
+ $('rpm').style.transform='scaleX('+revs(engineSpeed)+')'
+ $('hud').classList.toggle('openSeat',cockpit&&!selected.year&&!p.crash)
+ if(session.free){
+   $('lights').hidden=true
+   $('service').hidden=true
+   $('hud').classList.remove('working')
+   return
+ }
+ const t=ahead(p.s),distance=wrap(t.s-p.s)
  $('place').innerHTML=session.rank+'<em> / 8</em>'
  $('lap').innerHTML=(session.ended?3:session.lap)+(session.race?'<em> / 3</em>':'')
  $('time').textContent=format(lapTime())
  $('record').textContent=(session.last?'Last '+format(session.last)+'  ':'')+(!session.race&&best?'Best '+format(best):'')
- $('speed').textContent=Math.round(p.v*2.23694)
- const engineSpeed=p.v*formula.top/selected.top
- $('gear').textContent=gear(engineSpeed)
- $('rpm').style.transform='scaleX('+revs(engineSpeed)+')'
  const direction=sample(t.s).k>0?'↱':'↰'
  let msg=direction+'  '+(t.name.startsWith('Turn ')?t.name:'T'+t.n+' · '+t.name)+(distance<length/2?'  /  '+Math.round(distance*3.28084)+' ft':'')
  const warn=p.v>session.target(p.s+15)*(1-.09*p.wear)+1||!!p.surface||p.cooldown>0
@@ -219,7 +244,6 @@ function updateHUD(){
  $('hint').textContent=msg;$('hint').classList.toggle('warn',warn&&!session.inPit)
  $('service').hidden=!service
  $('hud').classList.toggle('working',!!service)
- $('hud').classList.toggle('openSeat',cockpit&&!selected.year&&!p.crash)
  if(service){
    $('task').textContent=service<.6?'Jacks up':service<1.7?'Wheels off':service<3?'New tires':service<3.7?'Tightening':'Clear'
    $('stopTime').textContent=service.toFixed(2)+' s'
@@ -253,14 +277,14 @@ function loop(now){
    session.update(step,input)
    remaining-=step
  }
- if(session.lap>laps&&!session.race){
+ if(!session.free&&session.lap>laps&&!session.race){
    const pb=!best||session.last<best
    if(pb){best=session.last;save(bestKey(),best)}
    session.flash=pb?'New best!':'Lap '+laps+' complete'
  }
  if(sound&&session.player.cooldown>oldHit)impact()
  if(sound&&session.stops>stops)beep(true)
- engine(session.player.v*formula.top/selected.top,input.gas&&!input.brake&&!session.service&&!session.player.crash,sound)
+ engine(session.player.v*formula.top/selected.top,(session.player.reverse?input.brake:input.gas)&&!session.player.braking&&!session.service&&!session.player.crash,sound)
  updateHUD();render(session,cockpit,dt)
  if(session.ended)finish()
 }
@@ -293,7 +317,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault()
  if(e.code==='Escape'||e.code==='KeyP')pause()
  else if(e.code==='KeyC')camera()
- else if(e.code==='KeyB')session.togglePit()
+ else if(e.code==='KeyB'&&!session.free)session.togglePit()
  else held.add(e.code)
 })
 window.addEventListener('keyup',e=>held.delete(e.code))
