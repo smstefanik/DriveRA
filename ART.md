@@ -33,18 +33,22 @@ Run `node tools/export-cars.mjs formula redbull` to generate and reload-check
 both GLB models. Run `node tools/garage.mjs formula redbull` and then
 `npm run build` to update the garage stills and offline game.
 
-## Atlas, Element, Odyssey and Crown Victoria
+## Atlas, Element, Odyssey, Crown Victoria, Camry and Tempo
 
 The player cars and gallery stills use the detailed models in `src/road/`.
 Body stations and pillar locations are in `body.js`, fascias and lighting
 in `ends.js`, and wheel assemblies and badges in `trim.js`. The interiors
 share the Passat's driver camera and live centre mirror. The side mirrors
-use environmental reflections. The four opponents use the lighter meshes
+use environmental reflections. The road opponents use the lighter meshes
 in `src/street.js` to limit the rendering cost of an eight-car field.
 
-Run `node tools/export-cars.mjs atlas element odyssey crown` to validate
-the gauges and export the four standalone GLBs. The exports show the
-instruments at rest. Run `node tools/garage.mjs atlas element odyssey crown`
+Run `node tools/export-cars.mjs atlas element odyssey crown camry tempo` to validate
+the gauges and export the six standalone GLBs. The exports show the
+instruments at rest. Run `node tools/garage.mjs atlas element odyssey crown camry tempo`
 and `npm run build` to refresh the gallery and offline game. With the local
 server running, `node tests/garage.mjs` captures chase, portrait, landscape
 and 55 mph driver views.
+
+The Camry uses a gray cloth interior and paired analog gauges. The two-door
+Tempo has longer doors, fixed rear quarter windows and a central speedometer.
+The Crown Victoria uses a standard white Wisconsin plate with GETOCRZR.

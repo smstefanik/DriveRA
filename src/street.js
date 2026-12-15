@@ -1,6 +1,5 @@
 import {touringCar} from './road/body.js'
 import {passat as buildPassat} from './passat/body.js'
-import {driverEye} from './vehicles.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {object,box,oval,rod,bake,sign,paint,mat} from './graphics.js'
@@ -62,7 +61,8 @@ const lens=new T.MeshBasicMaterial({color:0xf5faff,side:T.DoubleSide})
 
 export function streetCar(spec,detail=true){
  if(spec.id==='passat')return buildPassat(spec,detail)
- if(detail&&['atlas','odyssey','element','crown'].includes(spec.id))return touringCar(spec)
+ if(detail)return touringCar(spec)
+ // Reduced mesh for opponents. No dashboard or interior camera is needed.
  const {id,name,width,height:h,base,radius:r}=spec
  const w=width/2,l=spec.length/2
  const element=id==='element',atlas=id==='atlas',van=id==='odyssey',camry=id==='camry'
@@ -263,135 +263,4 @@ export function streetCar(spec,detail=true){
  sign(g,name.split(' ').slice(1).join(' ').toUpperCase(),'#ffffff','transparent',-.46,tail-.25,l+.018,crown?.48:.259,.046)
  bake(g);bake(cab)
  return {root,wheels,hide:[cab],brake(on){lamp.color.setHex(on?0xff3024:0x881420)}}
-}
-function instruments(dash,spec,accent){
- const vintage=spec.id==='crown',max=vintage?85:spec.id==='tempo'?100:140
- const scale=(value,total)=>2.36+4.71*value/total
- const tex=paint(900,360,(c,W,H)=>{
-   c.fillStyle='#080c11';c.fillRect(0,0,W,H)
-   c.textAlign='center';c.textBaseline='middle'
-   if(vintage){
-     c.fillStyle='#e9e0bc';c.font='bold 35px monospace'
-     for(let i=0;i<=max;i+=5){
-       const x=60+i/max*780
-       c.fillRect(x,138,4,i%10?20:36)
-       if(i%10===0)c.fillText(i,x,99)
-     }
-     c.fillStyle=accent;c.fillRect(45,175,810,5)
-     c.fillText('M P H',450,278)
-     return
-   }
-   for(const [x,limit,label] of [[207,8,'RPM × 1000'],[693,max,'MPH']]){
-     const step=limit===8?1:20
-     for(let i=0;i<=limit;i+=step/4){
-       const a=scale(i,limit),major=i%step===0
-       c.save();c.translate(x,180);c.rotate(a)
-       c.fillStyle=limit===8&&i>=6.5?'#ff4732':major?'#fff':accent
-       c.fillRect(major?132:144,-2,major?25:13,major?6:3);c.restore()
-       if(major){
-         c.font='bold 30px Arial'
-         c.fillText(i,x+105*Math.cos(a),180+105*Math.sin(a))
-       }
-     }
-     c.lineWidth=6;c.strokeStyle=accent;c.beginPath();c.arc(x,180,164,2.32,7.12);c.stroke()
-     c.font='bold 20px Arial';c.fillStyle='#d4dfef';c.fillText(label,x,244)
-   }
-   c.fillStyle=accent;c.font='bold 31px Arial';c.fillText('P  R  N  D',450,99)
-   c.fillStyle='#25343e';c.fillRect(386,180,128,66)
-   c.fillStyle=accent;c.font='bold 25px monospace';c.fillText('E ▰▰▰ F',450,213)
- })
- object(dash,new T.PlaneGeometry(.422,.169),new T.MeshBasicMaterial({map:tex}),0,-.29,-.758)
- const needles=(vintage?[0]:[-.114,.114]).map(x=>{
-   const pivot=new T.Group()
-   pivot.position.set(x,-.29,-.751);dash.add(pivot)
-   const red=new T.MeshBasicMaterial({color:0xff4727})
-   if(vintage)box(pivot,red,0,.009,0,.005,.066,.004)
-   else{
-     box(pivot,red,.03,0,0,.071,.003,.003)
-     oval(pivot,trim,0,0,.003,.01,.01,.005)
-   }
-   return pivot
- })
- return (mph,rpm)=>{
-   if(vintage)needles[0].position.x=.366*(Math.min(mph/max,1)-.5)
-   else{
-     needles[0].rotation.z=-scale(rpm,1)
-     needles[1].rotation.z=-scale(Math.min(mph,max),max)
-   }
- }
-}
-
-export function roadDash(car,spec){
- if(car.dash)return car.dash
- const {id,width}=spec,eye=new T.Vector3(...driverEye(spec))
- const [,cowl,,front,,a,,roofWidth]=profiles[id]
- const vintage=id==='crown',vw=id==='atlas'||id==='passat',honda=id==='element'||id==='odyssey'
- const dash=new T.Group(),rim=new T.Group()
- car.root.add(dash);dash.position.copy(eye)
- const center=-eye.x,w=width/2
- const leather=panel(vintage?0x372d29:id==='odyssey'?0x42424a:id==='camry'?0x33383d:honda?0x292e34:0x191c22,.76,0)
- const bright=vintage?0x88502e:vw?0xabb2b6:0x60666f
- const accent=vintage?'#fcdfa6':vw?'#89ceff':honda?'#ff9744':'#96eac7'
- // Padded cowl, windshield posts and door tops.
- const depth=eye.z-front
- rounded(dash,leather,center,-.557,-.29-depth/2,width-.08,.298,depth-.48,.068)
- const headerY=Math.max(spec.height-eye.y-.05,(eye.z-a)*.515)
- rounded(dash,leather,center,headerY+.082,a-eye.z,width*.99,.185,.101,.023)
- // Seal the space behind the binnacle up to the actual curved hood edge.
- surface(dash,leather,samples(16,t=>{
-   const u=2*t-1,x=center+u*(w-.033)
-   return [[x,cowl-eye.y+.046,-depth-.018],[x,-.284,-.94],[x,-.326,-.81],[x,-.409,-.73]]
- }))
- for(const s of [-1,1]){
-   rod(dash,trim,[center+s*.08,-.277,-.937],[center+s*.57,-.277,-.937],.009)
- }
- for(const s of [-1,1]){
-   const foot=[center+s*(w-.06),cowl-eye.y+.036,-depth]
-   const header=[center+s*w*roofWidth,headerY+.02,a-eye.z]
-   rod(dash,leather,foot,header,.035)
-   rod(dash,trim,[center+s*(w-.04),-.27,-depth],[center+s*(w-.04),-.27,.23],.064)
-   box(dash,leather,center+s*(w-.04),-.59,-.36,.086,.56,1.12)
- }
- rounded(dash,leather,center,-.53,-.671,width-.06,.286,.225,.052)
- box(dash,bright,center,-.421,-.55,width-.1,vintage?.082:.02,.02)
- rounded(dash,leather,0,-.303,-.846,.504,.22,.156,vintage?.023:.068)
- rounded(dash,trim,0,-.294,-.778,.451,.19,.032,.015)
- const updateGauges=instruments(dash,spec,accent)
- for(const x of [center-.083,center+.083,-.326]){
-   if(id==='element'){
-     rod(dash,silver,[x,-.384,-.59],[x,-.384,-.527],.072)
-     rod(dash,trim,[x,-.384,-.528],[x,-.384,-.52],.062)
-     for(let i=-2;i<=2;i++)box(dash,cladding,x,-.384+i*.019,-.512,.113-.009*i*i,.009,.009)
-     continue
-   }
-   rounded(dash,bright,x,-.39,-.547,.147,.091,.035,.013)
-   box(dash,trim,x,-.39,-.525,.136,.078,.014)
-   for(let i=-2;i<=2;i++)box(dash,cladding,x,-.39+i*.013,-.515,.125,.005,.009)
-   box(dash,silver,x,-.39,-.508,.034,.007,.007)
- }
- rounded(dash,trim,center,-.482,-.543,.317,.158,.059,.021)
- sign(dash,vintage?'FM  98.5':spec.name.split(' ')[1].toUpperCase(),accent,'#111822',center,-.463,-.509,.187,.044)
- for(const s of [-1,1])rod(dash,silver,[center+s*.126,-.465,-.515],[center+s*.126,-.465,-.496],.018)
- const column=new T.Group()
- dash.add(column);column.rotation.x=-.21;column.position.set(0,-.297,-.554)
- column.add(rim)
- object(rim,new T.TorusGeometry(.183,vintage?.014:.019,12,64),leather)
- for(const s of [-1,1]){
-   box(rim,leather,s*.115,-.002,0,.128,.052,.036).rotation.z=s*.12
-   box(rim,bright,s*.12,-.018,.02,.106,.009,.007).rotation.z=s*.12
-   if(vw||honda)for(let i=-1;i<=1;i++)box(rim,cladding,s*(.12+i*.017),.003,.022,.014,.016,.006)
-   rod(column,trim,[s*.036,0,-.106],[s*.214,.035,-.082],.012)
- }
- if(!vintage){
-   const spread=vw?.031:honda?.055:.069
-   for(const s of [-1,1])box(rim,vw?bright:leather,s*spread,-.103,0,.036,.141,.03).rotation.z=s*spread*5
- }
- rounded(rim,leather,0,-.014,.004,vintage?.224:.169,vintage?.068:.122,.057,.026)
- oval(rim,silver,0,0,.031,.035,.021,.004)
- sign(rim,vw?'VW':honda?'H':id==='camry'?'T':'Ford','#17212e','transparent',0,0,.036,.056,.025)
- bake(rim);bake(dash)
- return {group:dash,eye,update(gear,mph,rpm,steer){
-   rim.rotation.z=-steer*.97
-   updateGauges(mph,rpm)
- }}
 }

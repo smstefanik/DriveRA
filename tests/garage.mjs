@@ -72,7 +72,7 @@ try{
    }
    await page.evaluate(()=>window.gridView(true))
    await snap(car.id+'-seat')
-   if(['atlas','element','odyssey','crown'].includes(car.id)){
+   if(car.year){
      await page.evaluate(()=>window.gridView(true,24.587))
      assert.equal(await page.textContent('#speed'),'55')
      await snap(car.id+'-moving')

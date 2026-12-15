@@ -19,7 +19,12 @@ export function badge(parent,id,x,y,z,r,front=false){
  if(id==='atlas')return emblem(parent,x,y,z,r,angle)
  const g=group(parent,'Emblem')
  g.position.set(x,y,z);g.rotation.y=angle;g.scale.setScalar(r)
- if(id==='crown'){
+ if(id==='camry'){
+   oval(g,seal,0,0,0,1,.666,.093)
+   for(const [rx,ry,cy] of [[.944,.61,0],[.32,.56,-.018],[.804,.293,.238]]){
+     ring(g,chrome,0,cy,.097,1,.081).scale.set(rx,ry,1)
+   }
+ }else if(id==='crown'||id==='tempo'){
    oval(g,chrome,0,0,0,1,.441,.132)
    oval(g,0x072557,0,0,.049,.919,.373,.11)
    const map=paint(256,108,c=>{
@@ -39,7 +44,8 @@ const steel=finish('Turned steel',0x84868b,.39,.69)
 export function roadWheel(root,s,z,spec){
  const {id,radius:r,width}=spec,classic=id==='crown',atlas=id==='atlas'
  const wheel=group(root,(s<0?'Left':'Right')+(z<0?' front':' rear'))
- const half=atlas?.123:.106,x=width/2-half-.018,lip=atlas?.241:classic?.191:.203
+ const tempo=id==='tempo',camry=id==='camry'
+ const half=atlas?.123:tempo?.091:camry?.098:.106,x=width/2-half-.018,lip=atlas?.241:tempo?.178:classic||camry?.191:.203
  wheel.position.set(s*x,r,z)
  const face=group(wheel,'Rim and tire')
  face.rotation.y=s*Math.PI/2
@@ -53,12 +59,23 @@ export function roadWheel(root,s,z,spec){
  for(const radius of [.53,.64,.72])ring(face,black,0,0,.049,lip*radius,.0011)
  ring(face,alloy,0,0,half-.012,lip-.01,.014)
  ring(face,chrome,0,0,half+.001,lip,.004)
- const count=classic?30:atlas?5:id==='odyssey'?7:5
+ const count=classic?30:tempo?12:camry?8:atlas?5:id==='odyssey'?7:5
+ if(tempo){
+   disc(face,alloy,0,0,half-.009,lip-.014,.013)
+   ring(face,chrome,0,0,half,.089,.004)
+ }
  disc(face,classic?chrome:alloy,0,0,half-.019,classic?.106:.072,.029)
  for(let i=0;i<count;i++){
    const a=i*Math.PI*2/count
    const p=(rad,t,h)=>[rad*Math.sin(a)+t*Math.cos(a),rad*Math.cos(a)-t*Math.sin(a),h]
-   if(classic){
+   if(tempo){
+     const [x,y]=p(.128,0,0)
+     oval(face,black,x,y,half-.002,.019,.026,.006).rotation.z=-a
+     if(i%3===0){
+       const [u,v]=p(.054,0,0)
+       disc(face,steel,u,v,half,.009,.009)
+     }
+   }else if(classic){
      for(const t of sides)line(face,chrome,[p(.065,0,half),p(.129,t*.024,half-.021),p(.179,t*.039,half-.006)],.003,4)
    }else{
      for(const k of atlas?sides:[0]){
@@ -70,6 +87,10 @@ export function roadWheel(root,s,z,spec){
      const [x,y]=p(.052,0,0)
      disc(face,seal,x,y,half,.01,.006);disc(face,steel,x,y,half+.005,.006,.005)
    }
+ }
+ if(camry)for(let j=0;j<5;j++){
+   const angle=j*2*Math.PI/5
+   disc(face,steel,.052*Math.sin(angle),.052*Math.cos(angle),half,.008,.011)
  }
  if(classic)ring(face,chrome,0,0,half+.002,.097,.008)
  bake(face)

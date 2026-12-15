@@ -77,9 +77,15 @@ for(const x of (road?[-2.51,2.55]:[-2.51,3.49])){
  add(black,x,2.23,4.42,1.55,1.03,.14)
  object(scene,new T.PlaneGeometry(1.44,.92),new T.MeshBasicMaterial({map:display}),x,2.23,4.34).rotation.y=Math.PI
 }
+let stackY=0
 for(let i=0;i<3;i++){
  const tire=car.wheels[1].clone()
- tire.position.set(3.42,road?.12+.24*i:.24+.465*i,-1.93);tire.rotation.z=-Math.PI/2;scene.add(tire)
+ tire.rotation.z=-Math.PI/2
+ tire.position.set(3.42,0,-1.93)
+ const bounds=new T.Box3().setFromObject(tire,true)
+ tire.position.y=stackY-bounds.min.y
+ stackY+=bounds.max.y-bounds.min.y
+ scene.add(tire)
 }
 for(const [x,z,angle,pose] of [[-1.77,2.37,2.42,0],[-2.58,1.62,2,1],[1.61,-1.5,-.96,1],[1.72,.16,-1.83,0],[1.83,2.59,-2.66,0],[-2.65,-1.23,1.14,0]]){
  if(x<0&&z<0)continue

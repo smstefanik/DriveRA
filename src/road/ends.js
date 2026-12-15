@@ -4,10 +4,38 @@ import {sides,steps,mix,sheet,group,finish,round,line,disc,ring,chrome,alloy,sea
 import {badge,cladding} from './trim.js'
 
 const amber=finish('Amber reflector',0xff8714,.23,.17,{clearcoat:1})
+function crownPlate(){
+ const texture=paint(1024,512,(c,w,h)=>{
+   c.fillStyle='#fafaf6';c.fillRect(0,0,w,h)
+   c.strokeStyle='#acafb2';c.lineWidth=5
+   c.beginPath();c.roundRect(5,5,w-10,h-10,26);c.stroke()
+   c.textAlign='center'
+   c.fillStyle='#be2229';c.font='bold 78px Arial'
+   c.fillText('WISCONSIN',512,98,484)
+   c.font='bold 48px Arial';c.fillText("America’s Dairyland",512,475)
+   // Small farm vignette and lake scene flank the red state name.
+   c.fillStyle='#ca302a'
+   c.fillRect(112,69,80,39);c.fillRect(81,52,23,56)
+   c.fill(new Path2D('M104 70 L132 45 L166 45 L201 70 Z M81 52 Q92 28 104 52 Z'))
+   c.fillStyle='white';c.fillRect(143,83,19,25)
+   c.fillStyle='#f2b631';c.beginPath();c.arc(868,69,30,0,2*Math.PI);c.fill()
+   c.strokeStyle='#183863';c.lineWidth=5
+   c.stroke(new Path2D('M794 55 Q807 51 817 63 Q822 49 838 47 M897 77 Q910 71 919 84 Q928 72 942 74'))
+   c.fillStyle='#183863';c.fillRect(41,109,942,6);c.fillRect(41,120,942,3)
+   c.font='bold 281px Arial';c.fillStyle='#101216'
+   c.fillText('GETOCRZR',512,374,936)
+   for(const x of [194,830])for(const y of [28,484]){
+     c.fillStyle='#55595e';c.beginPath();c.arc(x,y,11,0,2*Math.PI);c.fill()
+     c.fillStyle='#c1c3c5';c.fillRect(x-7,y-2,14,4)
+   }
+ })
+ texture.name='Wisconsin GETOCRZR'
+ return texture
+}
 function plate(g,spec,y,z){
  round(g,seal,0,y,z,.352,.185,.021,.01)
  round(g,chrome,0,y,z+.011,.326,.166,.011,.005)
- const texture=paint(512,256,(c,w,h)=>{
+ const texture=spec.id==='crown'?crownPlate():paint(512,256,(c,w,h)=>{
    c.fillStyle='#f6f6ed';c.fillRect(0,0,w,h);c.textAlign='center'
    c.fillStyle='#a62d27';c.font='bold 38px Arial';c.fillText('WISCONSIN',256,49)
    c.fillStyle='#1e2736';c.font='bold 111px Arial';c.fillText('WI • '+spec.year,256,174,472)
@@ -52,6 +80,10 @@ export function ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base}){
      })))
      if(ford||element)sheet(g,black,pts.map((p,i)=>[y-.031,y+.031].map(h=>[s*(span(p)+.019),h,e*(p+.051*Math.max(0,1-i/5))])))
      if(atlas)sheet(g,black,pts.map((p,i)=>[base+.028,y+.068].map(h=>[s*(span(p)+.019),h,e*(p+.049*Math.max(0,1-i/5))])))
+   }
+   if(id==='camry'||id==='tempo'){
+     sedanTrim(g,spec,body,stop,{face,strip,rear,d,l,y,w})
+     continue
    }
    if(!rear){
      const inner=atlas?.6:van?.418:ford?.441:.498
@@ -164,4 +196,74 @@ export function ends(g,spec,body,stop,{edge,span,bow,belt,pillar,base}){
      plate(g,spec,mid-.228,l+.048)
    }
  }
+}
+
+// Low sedan and coupe fascias. Lens strips wrap back into the fenders.
+function sedanTrim(g,spec,body,stop,{face,strip,rear,d,l,y,w}){
+ const tempo=spec.id==='tempo'
+ const band=(s,m,start,end,lo,hi,offset)=>{
+   sheet(g,m,steps(32,t=>{
+     const u=mix(start,end,t)
+     const lift=(tempo?.019:rear?.026:.065)*u*u
+     return [face(s*u,lo+lift,offset),face(s*u,hi+lift,offset)]
+   }))
+ }
+ if(tempo)strip(black,-.993,.993,.389,.433,.021)
+ if(!rear){
+   const inner=tempo?.434:.393,cy=d-.098
+   const h=tempo?.037:.061
+   strip(seal,-inner,inner,cy-h,cy+h,.019)
+   for(let j=-1;j<=1;j++)strip(tempo?black:alloy,-inner,inner,cy+j*h*.56-.004,cy+j*h*.56+.004,.023)
+   if(!tempo)for(const s of sides)strip(chrome,-inner,inner,cy+s*h-.005,cy+s*h+.005,.021)
+   badge(g,spec.id,0,cy,-l-.033,tempo?.061:.067,true)
+   strip(seal,-.65,.65,y-.044,y+.061,.052)
+   for(const t of [-.023,.004,.031])strip(black,-.641,.641,y+t,y+t+.008,.058)
+   for(const s of sides){
+     const low=cy-(tempo?.079:.093),high=cy+.06
+     band(s,seal,inner,1,low-.008,high+.006,.013)
+     band(s,reflector,inner+.007,.996,low,high,.019)
+     // Ribbed covers over a pair of reflector bowls.
+     for(const u of [inner+.113,inner+.329]){
+       const bulb=group(g,'Halogen reflector')
+       bulb.position.set(...face(u*s,cy+(tempo?.008:.063)*u*u-.016,.023))
+       bulb.rotation.y=Math.PI-s*(u<.65?.086:tempo?.239:.403)
+       const width=w*.194
+       round(bulb,alloy,0,0,0,width,.109,.024,.011)
+       disc(bulb,reflector,0,0,.013,.049,.009)
+       disc(bulb,white,0,0,.019,.022,.006)
+       for(let j=-5;j<=5;j++)box(bulb,reflector,j*width/12,0,.023,.003,.092,.003)
+     }
+     band(s,amber,tempo?.855:.921,.995,low+.007,high-.009,.027)
+     if(tempo){
+       band(s,white,inner,.854,low,low+.02,.031)
+       strip(amber,s*.69,s*.896,y-.013,y+.031,.057)
+     }else{
+       band(s,chrome,inner,.921,high-.011,high,.028)
+       strip(black,s*.68,s*.816,y-.035,y+.052,.055)
+       strip(reflector,s*.701,s*.797,y-.018,y+.034,.06)
+     }
+   }
+   return
+ }
+ const mid=d-(tempo?.13:.144),inner=tempo?.413:.391
+ strip(tempo?black:red,-inner,inner,mid-.073,mid+.061,.013)
+ strip(red,-inner,inner,mid-.017,mid+.046,.017)
+ if(!tempo)strip(chrome,-.477,.477,mid-.089,mid-.08,.019)
+ for(const s of sides){
+   band(s,seal,inner,1,mid-.094,mid+.084,.014)
+   band(s,red,inner+.004,.996,mid-.085,mid+.078,.019)
+   band(s,stop,inner+.026,.971,mid-.072,mid+.05,.025)
+   band(s,tempo?amber:reflector,tempo?.803:inner+.029,tempo?.989:.644,mid-.067,mid-.012,.029)
+   if(tempo)band(s,reflector,inner+.011,.527,mid-.061,mid+.025,.03)
+   for(const t of [-.048,-.024,0,.024,.048])band(s,red,tempo?.537:.642,.986,mid+t,mid+t+.004,.032)
+   band(s,seal,.627,.635,mid-.088,mid+.082,.034)
+   line(g,seal,[face(s*.63,d-.038,.007),face(s*.632,mid-.081,.008),face(s*.567,mid-.13,.007),
+     face(s*.533,mid-.296,.008),face(s*.401,mid-.31,.008),face(0,mid-.314,.008)],.003)
+ }
+ const badgeX=tempo?.252:0
+ badge(g,spec.id,badgeX,mid+.002,l+.034,tempo?.066:.064)
+ sign(g,tempo?'TEMPO GL':'CAMRY','#f5f5f5','transparent',-.487,mid-.147,l+.031,.167,.031)
+ plate(g,spec,mid-.205,l+.047)
+ disc(g,chrome,-.478,.158,l-.031,.038,.109)
+ disc(g,seal,-.478,.158,l+.026,.031,.007)
 }

@@ -1,5 +1,5 @@
 import {roadRival,formula,redBull} from './vehicles.js'
-import {streetCar,roadDash} from './street.js'
+import {streetCar} from './street.js'
 import {pitCrew} from './crew.js'
 import {smooth} from './terrain.js'
 import * as T from 'three'
@@ -31,7 +31,7 @@ export function createScene(canvas){
    board.needsUpdate=true
    if(!players.has(spec)){
      const car=street?streetCar(spec):buildCar(spec,true)
-     const dash=street?roadDash(car,spec):cockpitWheel(spec)
+     const dash=street?car.dash:cockpitWheel(spec)
      if(!street)car.root.add(dash.group)
      scene.add(car.root)
      players.set(spec,{car,dash,team:pitCrew(scene,car,spec)})

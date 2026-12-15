@@ -76,6 +76,7 @@ function fordCluster(dash){
 
 export function instruments(dash,id){
  if(id==='atlas')return {update:gauges(dash,'ATLAS'),wheel:steering(dash)}
+ if(id==='camry'||id==='tempo')return sedanInstruments(dash,id)
  const ford=id==='crown',element=id==='element'
  let update
  if(ford)update=fordCluster(dash)
@@ -117,4 +118,78 @@ export function instruments(dash,id){
  badge(wheel,id,0,0,.047,ford?.04:.026)
  bake(column);bake(wheel)
  return {wheel,update}
+}
+
+function sedanInstruments(dash,id){
+ const tempo=id==='tempo',ink=tempo?'#c2f6db':'#eff4e6'
+ const cluster=group(dash,'Analog instruments')
+ cluster.position.set(0,-.266,-.754)
+ const dial=(name,x,r,max,step)=>{
+   const speed=name==='Speedometer',tach=name==='Tachometer'
+   const texture=paint(512,512,c=>{
+     c.translate(256,256);c.textAlign='center';c.textBaseline='middle'
+     c.fillStyle=tempo?'#101619':'#111216';c.fillRect(-256,-256,512,512)
+     const divisions=5*max/step
+     for(let i=0;i<=divisions;i++){
+       const a=arc(i/divisions),major=i%5===0
+       c.fillStyle=tach&&i/divisions>=.8?'#ed5427':ink
+       c.save();c.rotate(a);c.fillRect(major?199:219,-2,major?39:17,major?6:4);c.restore()
+       if(major){
+         const value=i/5*step
+         const label=speed||tach?value:value===0?name==='Fuel'?'E':'C':value===max?name==='Fuel'?'F':'H':''
+         c.font='bold '+(speed?36:41)+'px Arial'
+         c.fillText(label,157*Math.cos(a),157*Math.sin(a))
+       }
+     }
+     c.font='bold 26px Arial';c.fillStyle=ink
+     c.fillText(speed?'MPH':tach?'×1000 r/min':name.toUpperCase(),0,speed&&!tempo?57:-68)
+     if(speed){
+       if(!tempo){
+       c.strokeStyle=ink;c.lineWidth=4;c.beginPath();c.arc(0,-45,51,Math.PI,2*Math.PI);c.stroke()
+       c.fillText('E',-65,-49);c.fillText('F',65,-49)
+       c.strokeStyle='#ff6930';c.lineWidth=6;c.beginPath();c.moveTo(0,-45);c.lineTo(32,-75);c.stroke()
+     }
+     c.fillStyle='#040505';c.fillRect(-105,87,210,49)
+       c.font='bold 35px monospace';c.fillStyle=ink;c.fillText(tempo?'0 1 9 9 2':'0 1 9 9 9',0,112)
+     }
+   })
+   disc(cluster,seal,x,0,0,r+.005,.015)
+   ring(cluster,tempo?black:leather,x,0,.009,r+.001,.003)
+   object(cluster,new T.CircleGeometry(r,64),new T.MeshBasicMaterial({map:texture}),x,0,.011)
+   const pivot=group(cluster,name)
+   pivot.position.set(x,0,.016)
+   box(pivot,pointer,r*.38,0,0,r*.985,.003,.002)
+   disc(cluster,black,x,0,.018,.009,.005)
+   return value=>pivot.rotation.z=-arc(Math.min(1,value/max))
+ }
+ const speed=dial('Speedometer',tempo?0:.069,tempo?.084:.072,tempo?100:140,tempo?10:20)
+ const tach=tempo?null:dial('Tachometer',-.084,.066,8,1)
+ if(tempo)dial('Fuel',.138,.041,4,1)(3)
+ if(tempo)dial('Temp',-.138,.041,4,1)(1.9)
+ bake(cluster)
+ const column=group(dash,'Column'),wheel=group(column,'Steering wheel')
+ column.position.set(0,-.307,-.566);column.rotation.x=-.205
+ ring(wheel,leather,0,0,0,.184,tempo?.015:.018)
+ ring(wheel,seal,0,0,.009,.17,.0017)
+ disc(column,black,0,-.023,-.089,.047,.125)
+ for(const s of sides){
+   rod(column,black,[0,0,-.089],[s*.206,.032,-.079],.009)
+   round(column,black,s*.193,.031,-.079,.066,.024,.026,.01).rotation.z=s*.151
+   round(wheel,leather,s*.126,.002,0,.119,tempo?.059:.048,.042,.018).rotation.z=s*(tempo?.065:.173)
+   if(tempo){
+     round(wheel,black,s*.134,.001,.019,.048,.039,.009,.004)
+     for(const y of [-.009,.009])box(wheel,leather,s*.134,y,.024,.041,.014,.005)
+   }else{
+     line(wheel,leather,[[s*.053,-.046,0],[s*.048,-.099,.002],[s*.026,-.173,0]],.02)
+   }
+ }
+ round(wheel,leather,0,-.007,.01,tempo?.211:.181,tempo?.122:.137,.059,tempo?.015:.029)
+ round(wheel,black,0,-.005,.04,tempo?.182:.166,tempo?.099:.111,.009,.004)
+ round(wheel,leather,0,-.005,.044,tempo?.178:.162,tempo?.095:.107,.009,.004)
+ badge(wheel,id,0,0,.052,tempo?.036:.029)
+ bake(wheel);bake(column)
+ return {wheel,update(gear,mph,rpm){
+   speed(mph)
+   if(tach)tach(.78+5.65*rpm)
+ }}
 }
