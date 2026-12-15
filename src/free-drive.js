@@ -15,8 +15,22 @@ export const lamps=[]
 for(const x of [-10,-46])for(const z of [34,70])if(x!==-10||z<65)lamps.push([x,z])
 for(const x of [-106,-151,-198])for(const z of [-37,14])lamps.push([x,z])
 export const signPosts=[9,13,17,21,25,29]
+// Each doorway has its own glass and outward-facing normal.
+export const portals=[
+ {x:0,z:.65,nx:0,nz:1,panels:4},
+ {x:-72.3,z:-17,nx:-1,nz:0,panels:10},
+ {x:45.8,z:-17,nx:1,nz:0,panels:10}
+]
+// Solid portions of the theater, shared by the renderer and collision checks.
+// The cross hall runs from z=-10 to -24, with a glass exit at either end.
+export const shell=[
+ [-11,-38,114,28],[-61,-39,23,30],[-61,-5,23,10],
+ [-31.25,-7,36.5,6],[29.5,-7,33,6],
+ ...[-1,1].flatMap(side=>[[side*9,-4.25,8,.5],[side*3.82,-2,2.36,5]])
+]
 const obstacles=[
- [-11,-28,114,48],[-61,-27,23,54],[0,-2,10,5],
+ ...shell,[0,-22,16,4],
+ ...portals.slice(1).flatMap(({x})=>[[x,-10.2,.4,.4],[x,-23.8,.4,.4]]),
  [24,-3,20,4],[-24,-3,20,4],...[-1,1].flatMap(side=>[
    [side*24,-.25,13,.8],[side*5.6,5,.38,.38],[side*4,1.6,1.1,1.1],
    ...signPosts.map(x=>[side*x,3.7,.12,.12])
@@ -37,6 +51,14 @@ function blocked(x,z,r){
  return false
 }
 
+// Keep the chase camera on the same side of walls as the car.
+export function chaseDistance(p,dir,back){
+ for(let d=.5;d<=back;d+=.2){
+   if(blocked(p.x-dir.x*d,p.z-dir.z*d,.38))return Math.max(.45,d-.25)
+ }
+ return back
+}
+
 // Signed distance to the asphalt. Leave a drivable grass verge beyond the curb.
 function lotDistance(x,z){
  let inside=false,nearest=Infinity
@@ -48,6 +70,8 @@ function lotDistance(x,z){
  return Math.sqrt(nearest)*(inside?-1:1)
 }
 function surface(x,z){
+ if((z>=-24&&z<=-10&&x>=-72.5&&x<=46)||
+    (z>=-10&&z<=-4&&Math.abs(x)<13)||(Math.abs(x)<2.65&&z>=-4&&z<=1))return .13
  const dist=lotDistance(x,z)
  // Ease each tire over the step, including the drop onto the grass.
  let y=.15*clamp(1-Math.abs(dist)/.49,0,1)-.075*clamp(dist/.49,0,1)
@@ -70,11 +94,14 @@ export function lotFrame({x,z,yaw},spec){
 }
 export class FreeDrive{
  free=true
+ doors=portals.map(()=>({age:null,direction:1}))
+ brokenCount=0
  bots=[]
  player={x:0,z:41,yaw:0,v:0,steer:0,cooldown:0,reverse:false}
  constructor(spec){this.spec=spec}
  update(dt,{gas,brake,steer}){
    const p=this.player,s=this.spec
+   for(const door of this.doors)if(door.age!==null)door.age=Math.min(2,door.age+dt)
    p.cooldown=Math.max(0,p.cooldown-dt)
    p.steer+=(steer-p.steer)*(1-Math.exp(-dt*8))
    if(!p.v)p.reverse=brake&&!gas
@@ -88,13 +115,29 @@ export class FreeDrive{
    const x=p.x+dx*travel,z=p.z+dz*travel
    if(lotDistance(x,z)>8){p.v=0;return}
    // Overlapping circles along the chassis allow turning in a parking bay.
+   let hit=-1
    for(let i=-2;i<=2;i++){
      const d=i*(s.length-s.width)/4
-     if(blocked(x+d*dx,z+d*dz,s.width/2)){
+     const cx=x+d*dx,cz=z+d*dz
+     for(let j=0;j<portals.length;j++){
+       if(this.doors[j].age!==null)continue
+       const {x:a,z:b,nx,nz,panels}=portals[j]
+       const normal=(cx-a)*nx+(cz-b)*nz
+       const across=(cx-a)*nz-(cz-b)*nx
+       if(Math.abs(across)<panels*.66&&Math.abs(normal)<s.width/2)hit=j
+     }
+     if(blocked(cx,cz,s.width/2)){
        if(p.v>2)p.cooldown=1
        p.v=0
        return
      }
+   }
+   if(hit!==-1){
+     const portal=portals[hit]
+     const distance=(p.x-portal.x)*portal.nx+(p.z-portal.z)*portal.nz
+     this.doors[hit]={age:0,direction:distance>0?-1:1}
+     this.brokenCount++
+     p.v=Math.min(7,p.v*.72)
    }
    Object.assign(p,{x,z,yaw})
  }

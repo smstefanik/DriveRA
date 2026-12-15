@@ -1,4 +1,4 @@
-import {lotFrame} from './free-drive.js'
+import {lotFrame,chaseDistance} from './free-drive.js'
 import {driverEye} from './vehicles.js'
 import {sample,clamp} from './course.js'
 
@@ -9,10 +9,11 @@ export function chassisHeading(p){
 export function drivingView({player:p,inPit,spec,free},cockpit,aspect){
  if(free){
    const {p:origin,dir}=lotFrame(p,spec)
-   const pos=origin.clone().addScaledVector(dir,cockpit?0:aspect<1?-9:-7.5)
-   pos.y=origin.y+(cockpit?1.15:spec.height+1.85)
+   const back=cockpit?0:chaseDistance(p,dir,aspect<1?9:7.5)
+   const pos=origin.clone().addScaledVector(dir,-back)
+   pos.y=origin.y+(cockpit?1.15:Math.min(3.16,spec.height+1.85))
    const aim=origin.addScaledVector(dir,12)
-   aim.y=pos.y-(cockpit?1.15-6*dir.y:2.25)
+   aim.y=pos.y-(cockpit?1.15-6*dir.y:2.25+Math.max(0,6-back)*1.25)
    return {pos,aim,fov:(cockpit?69:55)+(aspect<1?12:0)}
  }
  const f=sample(p.s,p.x),narrow=aspect<1.17

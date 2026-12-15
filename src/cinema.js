@@ -1,20 +1,25 @@
+import {lobby,cinemaDoors} from './lobby.js'
 import {moviePoster} from './posters.js'
 import * as T from 'three'
 import {bake,box,object,oval,paint,random,rod,sign} from './graphics.js'
 import {daylight,forest} from './world.js'
-import {perimeter,islands,lamps,parked,signPosts} from './free-drive.js'
+import {perimeter,islands,lamps,parked,signPosts,shell} from './free-drive.js'
 import {streetCar} from './street.js'
 import {roadRival} from './vehicles.js'
 
 const sand=0xdac6aa,stone=0xb29880,cream=0xffecd1,iron=0x302f32,gold=0xe99539
-function facade(g){
+function facade(g,posters){
  const block=(x,z,w,d,h,color)=>box(g,color,x,h/2,z,w,h,d)
- block(-11,-28,114,48,6.35,stone)
- block(-11,-38,114,28,8.2,stone)
+ for(const [x,z,w,d] of shell)block(x,z,w,d,5.5,Math.abs(x)<5?sand:stone)
+ // Roof steps sit above the continuous drive-through corridor.
+ box(g,stone,-11,5.925,-28,114,.85,48)
+ box(g,stone,-11,7.275,-38,114,1.85,28)
  for(const side of [-1,1]){
    for(let i=0;i<5;i++){
+     if(i===1)continue
      const x=side>0?46.05:-72.55,z=-6-i*10
      box(g,sand,x,side>0?3.15:5,z,.24,side>0?6.3:10,1.05)
+     if(i===0)continue
      box(g,iron,x+side*.16,1.28,z-3,.15,2.55,2.35)
      box(g,cream,x+side*.34,2.73,z-3,.53,.14,2.66)
    }
@@ -25,10 +30,10 @@ function facade(g){
    box(g,iron,x-3,1.36,-52.08,2.5,2.72,.18)
    box(g,cream,x-3,2.86,-52.29,2.8,.18,.62)
  }
- block(-61,-27,23,54,12,0xae8d73)
- block(-41,-27,14,44,8.1,sand)
+ box(g,0xae8d73,-61,8.75,-27,23,6.5,54)
+ box(g,sand,-41,6.8,-27,14,2.6,44)
  for(let i=0;i<4;i++)box(g,sand,0,4+i*.48,-3.96,29,.14,.1)
- block(0,-2,10,5,11.6,sand)
+ box(g,sand,0,7.65,-2,10,7.9,5)
  box(g,cream,0,11.62,-2,10.2,.22,5.2)
  for(const side of [-1,1]){
    const x=side*24
@@ -48,7 +53,7 @@ function facade(g){
      const u=x+(i-3)*1.77
      box(g,cream,u,2.2,-.28,1.72,2.5,.54)
      box(g,iron,u,2.2,.01,1.43,2.09,.07)
-     const map=moviePoster((side<0?0:7)+i)
+     const map=posters[(side<0?0:7)+i]
      object(g,new T.PlaneGeometry(1.32,1.98),new T.MeshBasicMaterial({map}),u,2.2,.06)
      rod(g,iron,[u,3.6,-.9],[u,3.8,.21],.045)
      oval(g,iron,u,3.77,.21,.18,.09,.18)
@@ -75,13 +80,6 @@ function facade(g){
      box(g,0x2e3d40,x,1.69,-3.89,1.49,3.31,.12)
      box(g,stone,x,1.44,-3.79,1.51,.065,.1)
    }
- }
- for(let i=0;i<4;i++){
-   const x=(i-1.5)*1.32
-   box(g,cream,x,1.85,.54,1.32,3.55,.16)
-   box(g,0x24343c,x,1.83,.64,1.16,3.12,.06)
-   box(g,0x47545b,x,2.56,.68,1.15,1.56,.04)
-   box(g,cream,x,1.4,.73,1.18,.067,.12)
  }
  box(g,cream,0,5.28,1.54,13.6,1.72,4.35)
  box(g,gold,0,5.28,3.75,13.4,1.49,.12)
@@ -168,7 +166,10 @@ export function cinema(scene){
    const {root}=streetCar({...roadRival(i),color},false)
    root.position.set(x,0,z);root.rotation.y=(i%2?Math.PI:0)+(z>20?-.31:0);scene.add(root)
  }
- facade(g)
+ const posters=Array.from({length:14},(_,i)=>moviePoster(i))
+ facade(g,posters)
+ lobby(g,posters)
+ scene.userData.updateDoors=cinemaDoors(scene)
  const trees=[]
  function tree(x,z){trees.push({x,z,h:6+rand()*11,tint:.75+rand()*.35})}
  for(let i=0;i<180;i++){

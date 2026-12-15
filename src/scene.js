@@ -166,6 +166,7 @@ function buildScene(renderer,free){
      renderer.render(scene,camera)
      return
    }
+   if(free)scene.userData.updateDoors(session)
    selectCar(session.spec)
    scene.fog.density=.00245
    camera.near=cockpit?.08:.22

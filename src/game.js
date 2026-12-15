@@ -6,7 +6,7 @@ import {Flight} from './flight.js'
 import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
 import {boxAt,serviceTime} from "./pit.js"
-import {beep,impact,initSound,engine} from './sound.js'
+import {beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
@@ -269,6 +269,7 @@ function loop(now){
  const prev=count;count-=dt
  const tick=v=>session.race?Math.max(0,Math.ceil(v-delay)):Math.ceil(v)
  if(sound&&prev>0&&(count<=0||tick(prev)!==tick(count)))beep(count<=0)
+ const broken=session.brokenCount
  const oldHit=session.player.cooldown,stops=session.stops
  const laps=session.lap
  let remaining=Math.min(dt,-count)
@@ -282,6 +283,7 @@ function loop(now){
    if(pb){best=session.last;save(bestKey(),best)}
    session.flash=pb?'New best!':'Lap '+laps+' complete'
  }
+ if(sound&&session.brokenCount>broken)glassBreak()
  if(sound&&session.player.cooldown>oldHit)impact()
  if(sound&&session.stops>stops)beep(true)
  engine(session.player.v*formula.top/selected.top,(session.player.reverse?input.brake:input.gas)&&!session.player.braking&&!session.service&&!session.player.crash,sound)

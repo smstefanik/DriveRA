@@ -39,3 +39,17 @@ export function engine(v,gas,enabled){
  tones.forEach((t,i)=>t.frequency.setTargetAtTime(hz*[1,1.014,2.996][i],ctx.currentTime,.034))
  gain.gain.setTargetAtTime(enabled?(gas?.048:.021):0,ctx.currentTime,.028)
 }
+
+export function glassBreak(){
+ if(!ctx)return
+ impact()
+ for(let i=0;i<18;i++){
+   const t=ctx.currentTime+.015+i*i*.002
+   const ring=ctx.createOscillator(),volume=ctx.createGain()
+   ring.frequency.value=1350+Math.random()*5100
+   volume.gain.setValueAtTime(.038/(1+i*.2),t)
+   volume.gain.exponentialRampToValueAtTime(.0001,t+.22)
+   ring.connect(volume);volume.connect(ctx.destination)
+   ring.start(t);ring.stop(t+.23)
+ }
+}
