@@ -29,7 +29,7 @@ Choose Oscar Piastri’s #81 McLaren MCL40 or Max Verstappen’s #3 Red Bull RB2
 | [2009 Honda Odyssey](https://hondanews.com/en-US/honda-automobiles/releases/release-c0fe0dfee5573ce4bac3eb004c34bc52-2009-honda-odyssey-specifications-and-features) | Light blue | Minivan |
 | [2003 Honda Element](https://hondanews.com/en-US/honda-automobiles/releases/release-a210260c9e9f42523fce50004c34c6b4-2003-honda-element-specifications) | Gray | SUV |
 | [1999 Toyota Camry](https://www.edmunds.com/toyota/camry/1999/features-specs/) | Gray | Sedan |
-| [1992 Ford Tempo](https://www.edmunds.com/ford/tempo/1992/coupe/features-specs/) | White | Two-door coupe |
+| [1993 Ford Tempo](https://www.edmunds.com/ford/tempo/1993/coupe/features-specs/) | White | Two-door coupe |
 | [1992 Geo Prizm](https://news.chevrolet.com/content/dam/company/no_search/heritage-archive-docs/vehicle-information-kits/geo/1992-GEO-Prizm.pdf#page=37) | Mauve | Four-door sedan |
 | [1989 Ford Crown Victoria](https://www.automobile-catalog.com/car/1989/1493255/ford_ltd_crown_victoria_lx_4-door_sedan.html) | Light gray | Sedan |
 
