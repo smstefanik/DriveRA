@@ -142,7 +142,7 @@ function controls(){
  graphicsPicker(panel)
 }
 function lapTime(){
- return session.player.s<0?0:session.time-session.lapStart
+ return !session.started?0:session.time-session.lapStart
 }
 function closePanel(){
  if(phase==='paused')pauseMenu()
@@ -269,7 +269,8 @@ function updateHUD(){
      'Pit lane  /  '+pitMph+' mph'+(session.serviced?'':'  /  '+Math.round(remaining*3.28084)+' ft')
  }else if(!warn&&session.pitRequested&&d< -480&&d> -900)msg='Pit booked  /  Next entry'
  else if(!warn&&d>=-732&&d< -480)msg='Pit lane  /  B or tap Pit'
- $('hint').textContent=msg;$('hint').classList.toggle('warn',warn&&!session.inPit)
+ $('hint').textContent=session.wrongWay?'⚠  WRONG WAY':msg
+ $('hint').classList.toggle('warn',session.wrongWay||warn&&!session.inPit)
  updateRadio()
  const panel=$('service')
  panel.hidden=!docking&&!released

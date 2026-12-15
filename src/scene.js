@@ -12,7 +12,7 @@ import {smooth} from './terrain.js'
 import * as T from 'three'
 import {drivingView,chassisHeading} from './camera.js'
 import {world} from './world.js'
-import {gear,revs} from './racing.js'
+import {gear,revs,rearLight} from './racing.js'
 import {buildCar,cockpitWheel} from './car.js'
 import {place} from './graphics.js'
 import {sample,clamp,length,wrap} from './course.js'
@@ -186,10 +186,10 @@ function buildScene(renderer,free){
      }
      const frame=free?lotFrame(d,session.spec):sample(d.s,d.x)
      place(root,frame)
-     brake(d.braking)
-     if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))
-     else if(i||session.inPit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
+     brake(rearLight(session,d))
+     if(i||session.inPit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
      else if(!free)root.rotateY(-chassisHeading(d))
+     if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))
      const roll=-clamp(frame.k*d.v*d.v*.00062,-.055,.055)
      root.rotateZ(roll)
      if(!free){

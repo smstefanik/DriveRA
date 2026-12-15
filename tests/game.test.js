@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Session, target, format } from '../src/racing.js'
+import { Session, target, format, rearLight } from '../src/racing.js'
 import { vehicles } from '../src/vehicles.js'
 import { length, turns, sample, roadEdge, lineOffset, gridOffset } from '../src/course.js'
 import { boxAt,boxX,serviceTime,pitLimit } from '../src/pit.js'
@@ -317,4 +317,81 @@ test('tire trails distinguish grass, gravel, paved runoff and the pit apron',asy
  assert.equal(trackMaterial(710,-12),'gravel')
  assert.equal(trackMaterial(710+length,-12),'gravel')
  assert.equal(trackMaterial(0,12),'rubber')
+})
+
+test('every car can turn a full circle either way with steering assistance',()=>{
+ for(const spec of vehicles)for(const steer of [-1,1]){
+   const game=new Session(false,spec),p=game.player
+   p.s=450
+   let warned=false
+   for(let i=0;i<1000;i++){
+     const prev=p.s
+     game.update(.01,{steer,gas:p.v<6})
+     if(game.wrongWay){
+       warned=true
+       assert.ok(p.s<prev)
+     }
+     if(p.heading*steer>=2*Math.PI)break
+   }
+   assert.ok(p.heading*steer>=2*Math.PI&&warned&&!game.wrongWay,spec.id)
+   assert.equal(p.damage,0)
+ }
+})
+
+test('both cameras face backwards and recrossing the start cannot reset timing',()=>{
+ const game=new Session(false),p=game.player
+ Object.assign(p,{v:10,heading:Math.PI})
+ game.update(.01,{steer:0})
+ assert.ok(game.wrongWay&&p.s<0)
+ for(const seat of [true,false]){
+   const {pos,aim}=drivingView(game,seat,1.6)
+   assert.ok(aim.sub(pos).dot(sample(p.s).dir)<0)
+ }
+ p.heading=0
+ game.update(.02,{steer:0,gas:true})
+ assert.ok(p.s>0&&!game.wrongWay)
+ assert.equal(game.lapStart,0)
+ assert.equal(game.lap,1)
+ game.togglePit()
+ Object.assign(p,{s:-520,heading:Math.PI})
+ game.update(.01,{steer:0})
+ assert.ok(game.wrongWay&&!game.inPit&&game.pitRequested)
+})
+
+test('pit flashing overrides braking for player and rivals in both fields',()=>{
+ for(const spec of [vehicles[0],vehicles[2]]){
+   const game=new Session(true,spec)
+   game.inPit=true
+   for(const d of [game.player,...game.bots]){
+     d.inPit=true
+     game.time=.1
+     assert.equal(rearLight(game,d),true)
+     d.braking=true
+     game.time=.4
+     assert.equal(rearLight(game,d),false)
+   }
+ }
+})
+
+test('rival lights hold through brief speed changes and Formula lights pulse on lift',()=>{
+ const game=new Session(true,vehicles[2]),b=game.bots[0]
+ b.s=410;b.v=40
+ game.target=()=>20
+ game.update(.01,{steer:0})
+ game.target=()=>55
+ for(let i=0;i<25;i++){
+   game.update(.01,{steer:0})
+   assert.ok(rearLight(game,b))
+ }
+ for(let i=0;i<15;i++)game.update(.01,{steer:0})
+ assert.ok(!rearLight(game,b))
+ const race=new Session(true)
+ race.player.v=50
+ race.target=()=>20
+ Object.assign(race.bots[0],{s:450,v:60})
+ for(let i=1;i<=45;i++){
+   race.update(.01,{steer:0})
+   if([10,25,45].includes(i))for(const d of [race.player,race.bots[0]])
+     assert.equal(rearLight(race,d),i!==25)
+ }
 })
