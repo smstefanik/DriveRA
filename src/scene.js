@@ -171,9 +171,13 @@ function buildScene(renderer,free){
      renderer.render(scene,camera)
      return
    }
-   if(free)scene.userData.updateDoors(session)
+   if(free){
+     scene.userData.updateDoors(session)
+     scene.userData.updateLights(session)
+     scene.userData.updatePosts(session)
+   }
    selectCar(session.spec)
-   scene.fog.density=.00245
+   if(!free)scene.fog.density=.00245
    camera.near=cockpit?.08:.22
    const p=session.player
    const seat=cockpit&&!session.service&&!p.crash

@@ -2,12 +2,15 @@ import {lobby,cinemaDoors} from './lobby.js'
 import {moviePoster} from './posters.js'
 import * as T from 'three'
 import {bake,box,object,oval,paint,random,rod,sign} from './graphics.js'
-import {daylight,forest} from './world.js'
-import {perimeter,islands,lamps,parked,signPosts,shell} from './free-drive.js'
+import {nightSky,lightLot,haloFactory} from './cinema-night.js'
+import {forest} from './world.js'
+import {perimeter,islands,posts,parked,shell} from './free-drive.js'
 import {streetCar} from './street.js'
 import {roadRival} from './vehicles.js'
 
 const sand=0xdac6aa,stone=0xb29880,cream=0xffecd1,iron=0x302f32,gold=0xe99539
+const warm=new T.MeshBasicMaterial({color:0xffedbf})
+const cool=new T.MeshBasicMaterial({color:0xe1f3ff})
 function facade(g,posters){
  const block=(x,z,w,d,h,color)=>box(g,color,x,h/2,z,w,h,d)
  for(const [x,z,w,d] of shell)block(x,z,w,d,5.5,Math.abs(x)<5?sand:stone)
@@ -44,7 +47,7 @@ function facade(g,posters){
      box(g,0x906f59,u,4,-.94,5.45,6.3,.17)
      box(g,sand,u,4,-.83,4.77,5.6,.14)
      box(g,0xc87b42,u+2.98,4,-.89,.52,6.35,.24)
-     box(g,cream,u+2.98,4,-.7,.2,1.2,.22)
+     box(g,warm,u+2.98,4,-.7,.2,1.2,.22)
    }
    sign(g,side<0?'Take Five':'ZAFFIRO’S','#302f32','#ead4ac',x,5.3,.12,4,1.3)
    if(side<0)sign(g,'SuperScreen DLX','#341c21','#d7bfa4',x,7.63,-.64,7,.84)
@@ -60,18 +63,9 @@ function facade(g,posters){
    }
    for(let i=0;i<3;i++)box(g,stone,side*4,7+i*1.4,.56,2,.28,.16)
    for(let i=0;i<6;i++)oval(g,i%2?0x647937:0x43582b,side*(6+i*1.32),.62,-.9,.95,.48+i%3*.23,1)
-   const u=side*5.6
-   rod(g,iron,[u,.12,5],[u,6,5],.09)
-   rod(g,iron,[u,.12,5],[u,.94,5],.19)
-   oval(g,cream,u,6.13,5,.35,.49,.35)
-   oval(g,iron,u,6.62,5,.1,.12,.1)
    rod(g,stone,[side*4,0,1.6],[side*4,.85,1.6],.56)
    oval(g,0x607038,side*4,.98,1.6,.66,.4,.66)
-   box(g,cream,side*3.65,2.55,.63,.3,1.2,.22)
-   for(const u of signPosts){
-     rod(g,iron,[side*u,0,3.7],[side*u,3.1,3.7],.054)
-     sign(g,'♿','white','#153675',side*u,2.72,3.79,.48,.68)
-   }
+   box(g,warm,side*3.65,2.55,.63,.3,1.2,.22)
  }
  // Recessed lobby glazing and horizontal mullions.
  for(const side of [-1,1]){
@@ -82,20 +76,74 @@ function facade(g,posters){
    }
  }
  box(g,cream,0,5.28,1.54,13.6,1.72,4.35)
- box(g,gold,0,5.28,3.75,13.4,1.49,.12)
+ box(g,new T.MeshBasicMaterial({color:0xe37b20}),0,5.28,3.75,13.4,1.49,.12)
  for(const [word,y,z,w,h] of [['MARCUS',10.21,.61,5.6,1.32],['SOUTH',8.78,.61,5.6,1.65],['SHORE',7.4,.61,5.6,1.65],['CINEMA',5.28,3.84,5.7,1.47]]){
    const map=paint(768,192,(c,W,H)=>{
-     c.textAlign='center';c.font='900 167px Arial';c.shadowColor='#362222';c.shadowBlur=8;c.shadowOffsetY=10;c.shadowOffsetX=6
-     c.fillStyle=word==='CINEMA'?'#fff9e9':'#c52123';c.fillText(word,W/2,150,W-24)
+     c.textAlign='center';c.font='900 167px Arial';c.shadowColor='#8c150f';c.shadowBlur=10;c.shadowOffsetY=6
+     c.fillStyle=word==='CINEMA'?'#fff9e9':'#ff3927';c.fillText(word,W/2,150,W-24)
    })
    object(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}),0,y,z)
  }
 }
 
+function movablePosts(scene,halo,redraw){
+ const dark=new T.MeshStandardMaterial({color:0x444551})
+ const models=posts.map(({kind,x,z,radius,height})=>{
+   const pivot=new T.Group(),bulbs=[],glows=[]
+   const base=kind==='lot'?0:.12
+   scene.add(pivot)
+   pivot.position.set(x,base,z)
+   rod(pivot,iron,[0,0,0],[0,height-base,0],kind==='sign'?radius:.09)
+   if(kind==='sign'){
+     const plate=sign(pivot,'♿','white','#153675',0,2.6,.09,.48,.68)
+     plate.material.side=T.DoubleSide
+   }else if(kind==='globe'){
+     rod(pivot,iron,[0,0,0],[0,.82,0],radius)
+     bulbs.push(oval(pivot,warm,0,6.01,0,.35,.49,.35))
+     oval(pivot,iron,0,6.5,0,.1,.12,.1)
+     glows.push(halo(x,6.13,z+.36,5,0xffbf72))
+   }else{
+     rod(pivot,stone,[0,0,0],[0,.92,0],radius)
+     box(pivot,iron,0,11,0,2.7,.1,.1)
+     for(const side of [-1,1]){
+       box(pivot,iron,side*1.18,11,0,.75,.27,.52)
+       bulbs.push(box(pivot,cool,side*1.18,10.84,0,.72,.07,.5))
+       glows.push(halo(x+side*1.18,10.78,z,5,0xbbdbff))
+     }
+   }
+   return {pivot,bulbs,glows,base,down:false}
+ })
+ return ({fallen})=>{
+   let changed=false
+   models.forEach((model,i)=>{
+     const {pivot,bulbs,glows,base,down}=model
+     const state=fallen[i],{kind,radius}=posts[i]
+     if(!down&&!state)return
+     if(down!==!!state){
+       model.down=!!state
+       if(bulbs.length){
+         for(const bulb of bulbs)bulb.material=state?dark:kind==='lot'?cool:warm
+         for(const glow of glows)glow.visible=!state
+         changed=true
+       }
+     }
+     const tilt=state?.tilt??0,angle=state?.angle??0
+     // Rotate around a horizontal axis perpendicular to the strike.
+     pivot.quaternion.setFromAxisAngle(new T.Vector3(Math.cos(angle),0,-Math.sin(angle)),tilt)
+     if(kind==='lot'){
+       // Twist the wide lamp head so both fixtures land on the pavement.
+       const twist=Math.atan2(Math.sin(2*angle),Math.cos(2*angle))/2
+       pivot.rotateY(twist*tilt/(Math.PI/2))
+     }
+     pivot.position.y=base+Math.sin(tilt)*(kind==='globe'?.35:radius)
+   })
+   if(changed)redraw(fallen)
+ }
+}
+
 export function cinema(scene){
- const sky=daylight(scene),g=new T.Group(),rand=random(712)
+ const sky=nightSky(scene),halo=haloFactory(scene),g=new T.Group(),rand=random(712)
  scene.add(g)
- scene.children.find(m=>m.isDirectionalLight).position.set(-85,120,80)
  box(g,0x778846,0,-.3,0,1800,.45,1800)
  const map=paint(512,512,(c,w,h)=>{
    c.fillStyle='#898681';c.fillRect(0,0,w,h)
@@ -155,23 +203,19 @@ export function cinema(scene){
    for(let x=start;x<=end;x+=3)box(g,white,x,.004,z,.093,.008,11)
    box(g,white,(start+end)/2,.005,z,end-start,.01,.1)
  }
- for(const [x,z] of lamps){
-   rod(g,stone,[x,0,z],[x,.92,z],.33)
-   rod(g,iron,[x,.9,z],[x,11,z],.093)
-   box(g,iron,x,11,z,2.7,.1,.1)
-   for(const s of [-1,1])box(g,iron,x+s*1.18,11,z,.75,.27,.52)
-   box(g,0x63615e,x+3.7,.009,z-3.45,10.1,.007,.13).rotation.y=.75
- }
  for(const [x,z,i,color] of parked){
    const {root}=streetCar({...roadRival(i),color},false)
    root.position.set(x,0,z);root.rotation.y=(i%2?Math.PI:0)+(z>20?-.31:0);scene.add(root)
  }
  const posters=Array.from({length:14},(_,i)=>moviePoster(i))
  facade(g,posters)
- lobby(g,posters)
+ const interior=new T.Group()
+ scene.add(interior)
+ lobby(interior,posters)
+ bake(interior)
  scene.userData.updateDoors=cinemaDoors(scene)
  const trees=[]
- function tree(x,z){trees.push({x,z,h:6+rand()*11,tint:.75+rand()*.35})}
+ function tree(x,z){trees.push({x,z,h:6+rand()*11,tint:.035+rand()*.035})}
  for(let i=0;i<180;i++){
    tree(rand()*340-252,-73-rand()*11)
    tree(24-i*.55,78+i*.31+rand()*14)
@@ -187,5 +231,6 @@ export function cinema(scene){
  for(let i=0;i<4;i++)box(g,stone,-170-i*38,4,101,32,8,43)
  box(g,stone,-256,5,0,36,10,135)
  bake(g)
+ scene.userData.updatePosts=movablePosts(scene,halo,lightLot(g))
  return sky
 }

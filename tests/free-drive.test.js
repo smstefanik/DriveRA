@@ -74,3 +74,30 @@ test('either side can be entered from outdoors without breaking the front doors'
    assert.ok(new FreeDrive(game.spec).doors.every(d=>d.age===null))
  }
 })
+
+for(const [kind,x,z] of [['sign',13,3.7],['globe',5.6,5],['lot',-10,34]]){
+ test(kind+' falls on impact, settles, stays down on a second pass and resets',()=>{
+   const game=new FreeDrive(vehicles[2]),p=game.player
+   Object.assign(p,{x,z:z+5,v:9})
+   drive(game,{},40)
+   const down=game.fallen.filter(Boolean)
+   assert.equal(down.length,1)
+   const post=down[0]
+   assert.ok(Math.cos(post.angle)<-.99&&post.tilt>0&&post.tilt<Math.PI/2)
+   assert.ok(p.v>0&&p.cooldown>0)
+   drive(game,{},350)
+   assert.equal(post.tilt,Math.PI/2)
+   assert.equal(post.omega,0)
+   Object.assign(p,{x,z:z+5,v:9,cooldown:0})
+   drive(game,{},65)
+   assert.ok(p.z<z&&p.v>8&&p.cooldown===0)
+   assert.ok(new FreeDrive(game.spec).fallen.every(v=>v===null))
+ })
+}
+test('reversing topples the light away from the rear bumper',()=>{
+ const game=new FreeDrive(vehicles[2])
+ Object.assign(game.player,{x:-10,z:29,reverse:true,v:6})
+ drive(game,{brake:true},65)
+ const [lamp]=game.fallen.filter(Boolean)
+ assert.ok(Math.cos(lamp.angle)>.99)
+})

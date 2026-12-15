@@ -12,10 +12,16 @@ export const parked=[
  [21,8,0,0x283344],[-18,8,2,0xe4e3de],[11,34,4,0x783028],
  [-31,52,1,0x344151],[-102.5,-24.75,3,0xb9c2cb],[-180.5,-1.25,5,0x27435b]
 ]
-export const lamps=[]
+const lamps=[]
 for(const x of [-10,-46])for(const z of [34,70])if(x!==-10||z<65)lamps.push([x,z])
 for(const x of [-106,-151,-198])for(const z of [-37,14])lamps.push([x,z])
-export const signPosts=[9,13,17,21,25,29]
+export const posts=[
+ ...lamps.map(([x,z])=>({kind:'lot',x,z,height:11,radius:.33})),
+ ...[-1,1].flatMap(side=>[
+   {kind:'globe',x:side*5.6,z:5,height:6.13,radius:.19},
+   ...[9,13,17,21,25,29].map(u=>({kind:'sign',x:side*u,z:3.7,height:3.1,radius:.055}))
+ ])
+]
 // Each doorway has its own glass and outward-facing normal.
 export const portals=[
  {x:0,z:.65,nx:0,nz:1,panels:4},
@@ -33,10 +39,9 @@ const obstacles=[
  ...shell,[0,-22,16,4],
  ...portals.slice(1).flatMap(({x})=>[[x,-10.2,.4,.4],[x,-23.8,.4,.4]]),
  [24,-3,20,4],[-24,-3,20,4],...[-1,1].flatMap(side=>[
-   [side*24,-.25,13,.8],[side*5.6,5,.38,.38],[side*4,1.6,1.1,1.1],
-   ...signPosts.map(x=>[side*x,3.7,.12,.12])
+   [side*24,-.25,13,.8],[side*4,1.6,1.1,1.1]
  ]),
- ...parked.map(([x,z])=>[x,z,1.95,5,z>20?-.31:0]),...lamps.map(([x,z])=>[x,z,.65,.65])
+ ...parked.map(([x,z])=>[x,z,1.95,5,z>20?-.31:0])
 ]
 const edges=perimeter.map(([x,z],i)=>{
  const [a,b]=perimeter[(i+1)%perimeter.length]
@@ -93,8 +98,40 @@ export function lotFrame({x,z,yaw},spec){
  right.addScaledVector(dir,-dir.dot(right)).normalize()
  return {p:new Vector3(x,(fl+fr+rl+rr)/4,z),dir,right,k:0}
 }
+// Resolve each strike once, even when several points along the chassis overlap.
+function strikePosts(states,p,s,x,z,dx,dz){
+ const half=(s.length-s.width)/2
+ for(let i=0;i<posts.length;i++){
+   if(states[i])continue
+   const {x:a,z:b,radius,height,kind}=posts[i]
+   const d=clamp((a-x)*dx+(b-z)*dz,-half,half)
+   const nx=a-x-d*dx,nz=b-z-d*dz
+   const dist=Math.hypot(nx,nz)
+   if(dist>radius+s.width/2)continue
+   const angle=Math.atan2(nx,nz)
+   states[i]={angle,tilt:0,omega:Math.min(7,(6+p.v*1.4)/height)}
+   p.v*=kind==='sign'?.94:kind==='globe'?.8:.65
+   p.cooldown=1
+ }
+}
+
+function fallPosts(states,dt){
+ for(let i=0;i<states.length;i++){
+   const post=states[i]
+   if(!post||post.omega===0)continue
+   // Gravity accelerates a pole around its base. A small rebound settles it flat.
+   post.omega+=dt*14.715*Math.sin(post.tilt)/posts[i].height
+   post.tilt+=dt*post.omega
+   if(post.tilt>=Math.PI/2){
+     post.tilt=Math.PI/2
+     post.omega=post.omega>.7?-post.omega*.13:0
+   }
+ }
+}
+
 export class FreeDrive{
  free=true
+ fallen=posts.map(()=>null)
  doors=portals.map(()=>({age:null,direction:1}))
  brokenCount=0
  bots=[]
@@ -102,6 +139,7 @@ export class FreeDrive{
  constructor(spec){this.spec=spec}
  update(dt,{gas,brake,steer}){
    const p=this.player,s=this.spec
+   fallPosts(this.fallen,dt)
    for(const door of this.doors)if(door.age!==null)door.age=Math.min(2,door.age+dt)
    p.cooldown=Math.max(0,p.cooldown-dt)
    p.steer+=(steer-p.steer)*(1-Math.exp(-dt*8))
@@ -138,6 +176,7 @@ export class FreeDrive{
        return
      }
    }
+   if(travel)strikePosts(this.fallen,p,s,x,z,dx,dz)
    if(hit!==-1){
      const portal=portals[hit]
      const distance=(p.x-portal.x)*portal.nx+(p.z-portal.z)*portal.nz
