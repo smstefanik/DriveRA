@@ -3,6 +3,7 @@ import {paint,oval,box,bake,object,random} from '../graphics.js'
 import {finish,group,line,emblem,chrome,round,seal,alloy,disc,ring,sides,black,sheet} from '../passat/parts.js'
 
 export const cladding=finish('Textured graphite',0x454951,.62,.09)
+export const crownVinyl=finish('Light gray vinyl',0xc2bfb9,.64)
 export const blue=finish('Slate blue',0x30465a,.65)
 export const wood=finish('Walnut',0xffffff,.32,.07,{clearcoat:.75,map:paint(512,128,c=>{
  const rnd=random(66)

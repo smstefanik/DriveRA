@@ -4,11 +4,12 @@ import {driverEye} from '../vehicles.js'
 import {steps,sides,group,sheet,round,ring,line,disc,chrome,alloy,black,seal,leather,dashSkin,piano,decal,grain} from '../passat/parts.js'
 import {driverView,vents} from '../passat/cabin.js'
 import {instruments} from './instruments.js'
-import {wood,blue} from './trim.js'
+import {wood,blue,crownVinyl} from './trim.js'
 
 const cloth=grain('Gray upholstery',0x72767b,.81)
 const graphite=grain('Graphite cloth',0x424854,.83)
-const velour=grain('Blue velour',0x334761,.85)
+const velour=grain('Light gray velour',0xd3d0cb,.85)
+const crownDash=grain('Warm gray dash pad',0xaba9a3,.78)
 function seating(root,spec,v,eye){
  const {id,width}=spec,ford=id==='crown',van=id==='odyssey',element=id==='element'
  const low=id==='camry'||id==='tempo',coupe=id==='tempo'
@@ -25,6 +26,15 @@ function seating(root,spec,v,eye){
    }
    for(const s of sides){
      const x=s*(i===2?.447:-eye.x)
+     if(ford){
+       // Stitched channels in the split bench and a padded centre armrest.
+       for(let j=-3;j<=3;j++){
+         const xx=x+j*.068
+         line(interior,crownDash,[[xx,y+.109,z-.128],[xx,y+.326,z-.095],[xx,y+.531,z-.064]],.002)
+         line(interior,crownDash,[[xx,y+.085,z-.446],[xx,y+.092,z-.352],[xx,y+.092,z-.128]],.002)
+       }
+       if(!i&&s===1)round(interior,velour,0,y+.156,z-.24,.209,.135,.408,.052)
+     }
      if(!bench){
        round(interior,fabric,x,y,z-.246,.507,.166,.511,.073)
        round(interior,fabric,x,y+.301,z,.487,.671,.179,.076).rotation.x=.167
@@ -46,7 +56,7 @@ function seating(root,spec,v,eye){
    }
  }
  for(const s of sides){
-   round(interior,ford?blue:dashSkin,s*w,v.cowl-.322,.125,.096,.632,2.48,.046)
+   round(interior,ford?crownVinyl:dashSkin,s*w,v.cowl-.322,.125,.096,.632,2.48,.046)
    round(interior,fabric,s*(w-.036),v.cowl-.289,.108,.147,.098,1.914,.041)
    for(const z of coupe?[-.34]:[-.5,.715]){
      round(interior,ford?wood:low?graphite:alloy,s*(w-.053),v.cowl-.099,z,.026,.054,.954,.01)
@@ -169,14 +179,14 @@ export function interior(root,spec,v){
  dash.position.copy(eye)
  seating(root,spec,v,eye)
  const low=id==='tempo'||id==='camry'
- const upper=ford?blue:id==='tempo'?graphite:dashSkin,strip=low?graphite:ford?wood:element?blue:alloy
+ const upper=ford?crownDash:id==='tempo'?graphite:dashSkin,strip=low?graphite:ford?wood:element?blue:alloy
  sheet(dash,upper,steps(44,t=>{
    const x=w*(t*2-1)+center
    const rise=.112*Math.exp(-((x/.241)**6))
    return [[x,v.cowl-eye.y+.032,-depth-.019],[x,-.286,-depth*.86],[x,-.277+rise*.62,-.921],
      [x,-.329+rise,-.802],[x,-.376,-.788],[x,-.434,-.671]]
  }))
- round(dash,upper,center,-.549,-.696,width-.151,.324,.173,.05)
+ round(dash,ford?crownVinyl:upper,center,-.549,-.696,width-.151,.324,.173,.05)
  // Split the trim around the binnacle to keep the scale and needle visible.
  const opening=ford?.243:.209
  for(const s of sides){
@@ -195,7 +205,7 @@ export function interior(root,spec,v){
    const x=center+s*w*.43
    line(dash,seal,[[x-.238,-.273,-depth*.89],[x,-.269,-depth*.89],[x+.238,-.273,-depth*.89]],.006)
  }
- round(dash,ford?blue:seal,center,roof+.007,(header+v.b-eye.z)/2,w*v.roof*1.96,.034,v.b-v.a,.016)
+ round(dash,ford?velour:seal,center,roof+.007,(header+v.b-eye.z)/2,w*v.roof*1.96,.034,v.b-v.a,.016)
  line(dash,upper,[[center-w*v.roof,roof,header],[center,roof+.018,header],[center+w*v.roof,roof,header]],.027)
  if(element)circularVent(dash,-.308,-.324,-.604)
  else if(low){

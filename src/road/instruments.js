@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {paint,object,box,bake,rod} from '../graphics.js'
-import {sides,group,round,line,disc,ring,chrome,alloy,seal,black,leather,decal} from '../passat/parts.js'
-import {badge,wood,blue} from './trim.js'
+import {finish,sides,group,round,line,disc,ring,chrome,alloy,seal,black,leather,decal} from '../passat/parts.js'
+import {badge,wood,blue,crownVinyl} from './trim.js'
 import {gauges,steering} from '../passat/instruments.js'
 
 const pointer=new T.MeshBasicMaterial({color:0xff572a})
@@ -91,16 +91,16 @@ export function instruments(dash,id){
  }
  const column=group(dash,'Column'),wheel=group(column,'Steering wheel')
  column.position.set(0,-.308,-.563);column.rotation.x=-.21
- const rim=ford?blue:leather
+ const rim=ford?crownVinyl:leather
  ring(wheel,rim,0,0,0,ford?.19:.181,ford?.014:.019)
- ring(wheel,seal,0,0,.009,ford?.182:.165,.0015)
+ ring(wheel,ford?crownVinyl:seal,0,0,.009,ford?.182:.165,.0015)
  disc(column,black,0,-.023,-.083,.046,.114)
  for(const s of sides){
    rod(column,black,[0,0,-.091],[s*.197,.023,-.087],.01)
    round(column,black,s*.189,.023,-.087,.059,.025,.026,.011)
    if(ford){
-     round(wheel,blue,s*.119,0,0,.149,.061,.033,.012)
-     box(wheel,wood,s*.134,0,.019,.107,.028,.004)
+     round(wheel,rim,s*.125,.011,0,.138,.048,.033,.012).rotation.z=s*.17
+     round(wheel,rim,s*.091,-.098,0,.039,.137,.031,.012).rotation.z=s*.49
    }else{
      round(wheel,leather,s*.128,0,0,.113,.066,.041,.019).rotation.z=s*.12
      round(wheel,element?blue:alloy,s*.126,.004,.021,.069,.045,.013,.006)
@@ -111,11 +111,14 @@ export function instruments(dash,id){
  }
  if(ford){
    line(column,chrome,[[.041,0,-.137],[.144,.016,-.109],[.237,.052,-.097]],.007)
-   round(column,blue,.237,.052,-.097,.062,.028,.033,.013).rotation.z=.48
+   round(column,chrome,.237,.052,-.097,.062,.028,.033,.013).rotation.z=.48
  }
- round(wheel,rim,0,-.008,.012,ford?.207:.169,ford?.086:.132,.056,.027)
- if(ford)round(wheel,wood,0,-.006,.04,.171,.055,.009,.004)
- badge(wheel,id,0,0,.047,ford?.04:.026)
+ round(wheel,rim,0,-.008,.012,ford?.207:.169,ford?.12:.132,.056,.027)
+ if(ford){
+   round(wheel,finish('Horn pad piping',0x888681,.64),0,-.006,.04,.176,.088,.009,.004)
+   round(wheel,rim,0,-.006,.044,.172,.084,.009,.004)
+ }
+ badge(wheel,id,0,0,ford?.05:.047,ford?.023:.026)
  bake(column);bake(wheel)
  return {wheel,update}
 }
