@@ -187,7 +187,7 @@ function buildScene(renderer,free){
      const frame=free?lotFrame(d,session.spec):sample(d.s,d.x)
      place(root,frame)
      brake(rearLight(session,d))
-     if(i||session.inPit)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
+     if(i)root.rotateY(-clamp(d.side/(d.v+10),-.16,.16))
      else if(!free)root.rotateY(-chassisHeading(d))
      if(d.crash)root.rotateY(d.impactSide*Math.PI*2*smooth(d.crash/1.35))
      const roll=-clamp(frame.k*d.v*d.v*.00062,-.055,.055)
@@ -200,7 +200,7 @@ function buildScene(renderer,free){
        t.rotation.order='YXZ'
        const spin=t.position.z>0&&d.burnout?24*d.burnout:0
        t.rotation.x-=dt*((d.reverse?-1:1)*d.v+spin)/(t.userData.radius||t.position.y)
-       if(t.position.z<0)t.rotation.y=i||session.inPit?-frame.k*2.8:-d.steer*Math.min(.42,65*session.spec.base/Math.max(1,d.v*d.v))
+       if(t.position.z<0)t.rotation.y=i?-frame.k*2.8:-d.steer*Math.min(.42,65*session.spec.base/Math.max(1,d.v*d.v))
      }
    })
    if(crew)crew(session)

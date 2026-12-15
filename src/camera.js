@@ -6,7 +6,7 @@ export function chassisHeading(p){
  return (p.heading??0)+(p.slip??0)
 }
 
-export function drivingView({player:p,inPit,spec,free},cockpit,aspect){
+export function drivingView({player:p,spec,free},cockpit,aspect){
  if(free){
    const {p:origin,dir}=lotFrame(p,spec)
    const back=cockpit?0:chaseDistance(p,dir,aspect<1?9:7.5)
@@ -20,7 +20,7 @@ export function drivingView({player:p,inPit,spec,free},cockpit,aspect){
  const street=!!spec?.year
  // Move the driver's head with the chassis, keeping the wheel at the
  // same distance from the eye on both sides of a crest.
- const heading=inPit?0:chassisHeading(p)
+ const heading=chassisHeading(p)
  const forward=f.dir.clone().multiplyScalar(Math.cos(heading)).addScaledVector(f.right,Math.sin(heading))
  const right=f.right.clone().multiplyScalar(Math.cos(heading)).addScaledVector(f.dir,-Math.sin(heading))
  let pos
@@ -30,11 +30,10 @@ export function drivingView({player:p,inPit,spec,free},cockpit,aspect){
    pos=f.p.clone().addScaledVector(up,y).addScaledVector(forward,-z).addScaledVector(right,x)
  }else{
    const back=(narrow?8.6:6.85)+(street?spec.height-.76:0)
-   pos=inPit?sample(p.s-back,p.x).p:f.p.clone().addScaledVector(forward,-back)
+   pos=f.p.clone().addScaledVector(forward,-back)
    pos.y+=street?spec.height+1.65:2.52
  }
- const aim=inPit?sample(p.s+(cockpit?13:7.8),p.x).p:(cockpit?pos:f.p).clone().addScaledVector(forward,13)
- if(inPit)aim.addScaledVector(f.right,p.side*.058+(street&&cockpit?driverEye(spec)[0]:0))
+ const aim=(cockpit?pos:f.p).clone().addScaledVector(forward,13)
  // Stabilize pitch against the horizon. Average the grade over a fixed
  // distance so crests roll into view smoothly even at low frame rates.
  const grade=(sample(p.s+21).p.y-sample(p.s-15).p.y)/36

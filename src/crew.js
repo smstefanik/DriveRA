@@ -84,6 +84,11 @@ export function pitCrew(scene,player,spec){
      for(const {wheel,x,z} of workers)wheel.position.set(x,wheel.position.y,z)
      return
    }
+   // Bring the tools to the stationary car, leaving its position and yaw intact.
+   if(!game.serviced){
+     place(bay,t?sample(p.s,p.x):sample(boxAt,boxX))
+     if(t)bay.rotateY(-p.heading)
+   }
    const release=game.serviced?smooth(d/5):0
    const clear=game.serviced?1:t?smooth((t-3.15)/.85):smooth((d+.65)/1.35)
    marshal.g.position.set(.63+1.96*clear,0,-4.4)

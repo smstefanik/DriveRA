@@ -55,16 +55,16 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Accelerate | W or ↑ | Gas |
-| Brake | S or ↓ | Brake |
+| Brake / hold at a stop to reverse | S or ↓ | Brake / R |
 | Steer | A and D or ← and → | Left and right arrows |
 | Request or cancel a pit stop | B | Pit |
 | Cockpit or chase | C | Camera |
 | Pause or resume | Esc or P | Pause and Resume |
 | Sound | M | Speaker on the menu or Sound while paused |
 
-In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. The car stays on the grid until lights out. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
+In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. Wait for lights out before pressing the gas. Even a quick tap before the start stalls your car for 1.2 seconds while rivals launch. Power returns gradually over the next 0.8 seconds. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
 
-Open **Controls** or pause while driving to change **Driving difficulty**. Easy helps follow corners and catch slides. Normal (the default) gives partial steering help. Hard leaves cornering and heading corrections to you. The browser remembers the setting across races and time trials. Gear changes and pit guidance stay automatic.
+Open **Controls** or pause while driving to change **Driving difficulty**. You steer on every difficulty. Easy reduces rear slide, Normal (the default) allows moderate slides and Hard lets the rear step out the most. The browser remembers the setting across races and time trials. Forward gears shift automatically. Hold the brake after stopping to select **R**. Steer as you back up, then release the brake to stop or press the gas to return to forward drive.
 
 For a fast lap, brake in a straight line and unwind the wheel as you accelerate. For a slide, turn sharply under power or carry the brakes into the bend. Ease off the pedal, briefly steer opposite the turn, then straighten up as the rear settles. Long slides scrub speed and wear the tires.
 
@@ -80,9 +80,9 @@ In a race, **complete a stop on lap 2**. Team radio calls “Box box box!” ear
 
 Press **B** or tap **Pit** anywhere on the lap to book the next stop. Repeat to cancel before entry. You can also steer right across the pit entry line after Turn 14 without booking. Requests after the split carry over to the next entry. Both Race and Time Trial allow repeat visits.
 
-The lane assist guides you to the crew and limits speed to 70 mph. You control the final stop. Brake when prompted and bring the white pointer to rest in the green band. If you stop short, ease forward. If you overshoot, release the gas and hold **S**, **↓** or **Brake / R** to back up. Release the brake in the green band to stop.
+Even with a booking, steer right after Turn 14 to enter the lane. The limiter holds you to 70 mph. Steer toward your crew on the right and follow the alignment prompts. Brake when prompted and bring the white pointer to rest in the green band. If you stop short, ease forward. If you overshoot, release the gas and hold **S**, **↓** or **Brake / R** to back up. Release the brake in the green band to stop.
 
-The timer starts when the car stops on its marks. A tire change and damage repair normally take 4.20 seconds. A tire fitting problem has a 15% chance of adding 1–3 seconds. Accelerate on the green **GO** light for an automatic burnout as you leave the box. The pit lane crosses the timing line and counts the lap.
+The timer starts when the car stops on its marks. A tire change and damage repair normally take 4.20 seconds. A tire fitting problem has a 15% chance of adding 1–3 seconds. Accelerate on the green **GO** light for an automatic burnout as you leave the box. Steer left to merge once the wall ends. The pit lane crosses the timing line and counts the lap.
 
 ## Local server and testing
 

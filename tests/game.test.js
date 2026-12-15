@@ -1,19 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Session, target, format, rearLight } from '../src/racing.js'
+import { Session, format, rearLight } from '../src/racing.js'
 import { vehicles } from '../src/vehicles.js'
 import { length, turns, sample, roadEdge, lineOffset, gridOffset } from '../src/course.js'
 import { boxAt,boxX,serviceTime,pitLimit } from '../src/pit.js'
 import { buildings } from '../src/facilities.js'
-import { margin, pitApron, pitDistance, pitOuter } from '../src/terrain.js'
+import { margin, pitApron, pitDistance, pitOuter, smooth } from '../src/terrain.js'
 import { drivingView } from '../src/camera.js'
 
 // Test driver requests the required stop and brakes on the HUD cue.
-function driveInput(game,input){
+function driveInput(game){
  if(game.race&&game.lap===2&&!game.inPit&&!game.pitRequested&&game.player.s>2*length-1100)game.togglePit()
- if(!game.inPit)return input
- const brake=!game.serviced&&boxAt-pitDistance(game.player.s)<2.5
- return {steer:0,gas:!brake,brake}
+ const {s,v,x,side,steer}=game.player
+ const d=pitDistance(s)
+ const pit=game.inPit||game.pitRequested&&d<0
+ const aim=pit?boxX*smooth((d+565)/195)*smooth((510-d)/156):0
+ const turn=sample(s+.13*v).k*v*v-5*side+7*(aim-x)
+ const lock=game.spec.year?15:40+.009*v*v
+ const error=turn/lock-steer
+ const brake=game.inPit?!game.serviced&&boxAt-d<2.5:v>game.target(s+12)+1
+ return {gas:!brake,brake,steer:Math.abs(error)<.05?0:Math.sign(error)}
 }
 
 function grade(s){
@@ -78,36 +84,53 @@ test('both cameras track part of the slope and stay continuous over the stripe',
 test('time trial continues across the line and keeps last lap',()=>{
  const s=new Session(false)
  assert.equal(s.bots.length,0)
- for(let i=0;i<70000&&s.lap<3;i++)s.update(.01,{gas:true,steer:0})
+ for(let i=0;i<70000&&s.lap<3;i++)s.update(.01,driveInput(s))
  assert.equal(s.lap,3)
  assert.equal(s.last,s.splits[1])
  assert.equal(format(102.456),'1:42.456')
 })
-for(const skilled of [false,true])test(skilled?'steering and braking can win':'full throttle alone loses',()=>{
- const game=new Session(true,vehicles[0],'normal',()=>.5)
- let steer=0,brake=false
- for(let i=0;i<100000&&!game.ended;i++){
-   const p=game.player
-   if(i%19===0&&skilled){
-     const correction=sample(p.s+14).k*p.v*p.v*.091-p.x*.9
-     steer=Math.abs(correction)>1.6?Math.sign(correction):0
-     brake=p.v>target(p.s+12)+1
-   }
-   game.update(.01,skilled?driveInput(game,{steer,gas:true,brake}):{steer,gas:true,brake})
+test('early throttle stalls only the player, then power ramps up automatically',()=>{
+ const early=new Session(true),clean=new Session(true)
+ const gas={gas:true,steer:0}
+ early.falseStart=true
+ const grid=early.player.s
+ for(let i=0;i<119;i++){
+   early.update(.01,gas)
+   clean.update(.01,gas)
  }
- assert.equal(game.splits.length,3)
- assert.equal(game.penalty,skilled?0:60)
- assert.equal(game.rank,skilled?1:8)
- assert.ok(game.splits.every(lap=>lap>70&&lap<(skilled?140:350)))
- if(!skilled)assert.ok(game.player.damage>0)
+ assert.equal(early.player.s,grid)
+ assert.equal(early.player.v,0)
+ assert.ok(clean.player.s>grid)
+ assert.equal(clean.launchPower,1)
+ assert.ok(early.bots[0].v>0)
+ for(let i=0;i<41;i++)early.update(.01,gas)
+ assert.ok(Math.abs(early.launchPower-.5)<.001)
+ assert.ok(early.player.v>0&&early.player.v<early.spec.power*.2)
+ for(let i=0;i<41;i++)early.update(.01,gas)
+ assert.equal(early.launchPower,1)
 })
 
-test('pit request guides the car past the wall and over the timing line exactly once',()=>{
+test('full throttle alone runs off the course',()=>{
+ const game=new Session(true)
+ for(let i=0;i<3000&&!game.player.damage;i++)game.update(.01,{gas:true,steer:0})
+ assert.ok(game.player.damage>0)
+ assert.equal(game.lap,1)
+})
+test('steering and braking can win',()=>{
+ const game=new Session(true,vehicles[0],'normal',()=>.5)
+ for(let i=0;i<100000&&!game.ended;i++)game.update(.01,driveInput(game))
+ assert.equal(game.splits.length,3)
+ assert.equal(game.penalty,0)
+ assert.equal(game.rank,1)
+ assert.ok(game.splits.every(lap=>lap>70&&lap<140))
+})
+
+test('manual pit steering takes the car past the wall and over the timing line exactly once',()=>{
  for(const race of [false,true]){
    const game=new Session(race),p=game.player
    game.togglePit()
    for(let i=0;i<36000&&p.s<length+580;i++){
-     game.update(.01,{...driveInput(game,{gas:true}),steer:game.inPit?-1:0})
+     game.update(.01,driveInput(game))
      const d=p.s-length
      if(d>=-398&&d<348){
        assert.ok(game.inPit)
@@ -127,7 +150,7 @@ test('a cancelled pit request leaves the car on the racing surface',()=>{
  const game=new Session(false)
  game.player.s=length-650
  game.togglePit();game.togglePit()
- for(let i=0;i<1200;i++)game.update(.01,{gas:true,steer:0})
+ for(let i=0;i<1200;i++)game.update(.01,driveInput(game))
  assert.equal(game.inPit,false)
  assert.ok(game.player.s>length)
 })
@@ -135,19 +158,21 @@ test('a cancelled pit request leaves the car on the racing surface',()=>{
 test('manual entry and late requests get a full stationary tire change and repair',()=>{
  for(const manual of [true,false]){
    const game=new Session(false,vehicles[0],'normal',()=>.5),p=game.player
-   Object.assign(p,{s:length-518,v:41,x:manual?7:0,steer:manual?1:0,wear:.7,damage:.4})
+   Object.assign(p,{s:length-518,v:41,x:6,steer:0,wear:.7,damage:.4})
    if(!manual)game.togglePit()
-   game.update(.01,{gas:true,steer:manual?1:0})
+   game.update(.01,{gas:true,steer:0})
    assert.ok(game.inPit)
-   let held=0
+   let held=0,parked
    for(let i=0;i<3000&&!game.stops;i++){
-     game.update(.01,{...driveInput(game,{gas:true}),steer:1})
+     game.update(.01,driveInput(game))
      if(game.service){
        held+=.01
        assert.equal(p.v,0)
-       assert.ok(Math.abs(p.s-length-boxAt)<.002&&Math.abs(p.x-boxX)<.002)
+       assert.ok(Math.abs(p.s-length-boxAt)<=1.25&&Math.abs(p.x-boxX)<=1.25)
+       parked??=[p.s,p.x,p.wear]
+       assert.deepEqual([p.s,p.x,p.wear],parked)
        assert.equal(p.damage,.4)
-       assert.equal(p.wear,.7)
+       assert.ok(p.wear>=.7)
        assert.ok(p.braking)
      }
    }
@@ -204,14 +229,8 @@ test('the painted width varies smoothly and the driving surface follows the pave
 })
 for(const spec of vehicles.filter(v=>v.year))test(spec.name+' can race, brake and pit on the narrower course',()=>{
  const race=new Session(true,spec,'normal',()=>.5),p=race.player
- let brake=false,steer=0
  for(let i=0;i<90000&&!race.ended;i++){
-   if(i%17===0){
-     brake=p.v>race.target(p.s+12)+1
-     const correction=sample(p.s+12).k*p.v*p.v*.32-p.x*.9
-     steer=Math.abs(correction)>1.6?Math.sign(correction):0
-   }
-   race.update(.01,driveInput(race,{gas:true,steer,brake}))
+   race.update(.01,driveInput(race))
    assert.ok(p.v<=spec.top)
  }
  assert.equal(race.splits.length,3)
@@ -219,21 +238,23 @@ for(const spec of vehicles.filter(v=>v.year))test(spec.name+' can race, brake an
  const trial=new Session(false,spec)
  Object.assign(trial.player,{s:length-630,v:40,wear:.5})
  trial.togglePit()
- for(let i=0;i<8000&&trial.player.s<length+580;i++)trial.update(.01,driveInput(trial,{gas:true,steer:0}))
+ for(let i=0;i<8000&&trial.player.s<length+580;i++)trial.update(.01,driveInput(trial))
  assert.equal(trial.stops,1)
  assert.equal(trial.inPit,false)
  assert.equal(trial.lap,2)
  assert.ok(trial.player.wear<.02)
 })
 
-test('steering help progressively reduces how far an unsteered car runs wide',()=>{
+test('an unsteered car runs straight through a bend on every difficulty',()=>{
  const offsets=['easy','normal','hard'].map(level=>{
    const game=new Session(false,vehicles[0],level)
    Object.assign(game.player,{s:680,v:35})
    for(let i=0;i<45;i++)game.update(.01,{steer:0})
    return -game.player.x
  })
- assert.ok(offsets[0]<offsets[1]&&offsets[1]<offsets[2]&&offsets[2]>1)
+ assert.ok(offsets[0]>1)
+ assert.equal(offsets[0],offsets[1])
+ assert.equal(offsets[0],offsets[2])
 })
 
 test('crossing either grass edge changes speed and steering smoothly and allows recovery',()=>{
@@ -319,7 +340,7 @@ test('tire trails distinguish grass, gravel, paved runoff and the pit apron',asy
  assert.equal(trackMaterial(0,12),'rubber')
 })
 
-test('every car can turn a full circle either way with steering assistance',()=>{
+test('every car can turn a full circle either way under manual steering',()=>{
  for(const spec of vehicles)for(const steer of [-1,1]){
    const game=new Session(false,spec),p=game.player
    p.s=450

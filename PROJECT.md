@@ -4,8 +4,8 @@ DriveRA is a local, single-player browser game set at Road America in Elkhart La
 
 ## What to preserve
 
-- Keep adjustable steering assistance and automatic gears for keyboard and touch. Reward braking before turn-in, tire management and clean racing. Use the full runoff to the barriers. Hard impacts trigger a spin and damage.
-- Keep unlimited time trials, three-lap races with seven AI opponents, assisted pit entry and exit, and car-free exploration. Allow requests at any time and manual entry after Turn 14. Races require a lap-two stop with a 60-second penalty for missing it. The pit lane has a 70 mph limiter, manual braking and reverse at the box, and a 4.2-second service with occasional tire fitting delays.
+- Keep manual steering, adjustable rear slip and automatic gears for keyboard and touch. Reward braking before turn-in, tire management and clean racing. Use the full runoff to the barriers. Hard impacts trigger a spin and damage.
+- Keep unlimited time trials, three-lap races with seven AI opponents, manual pit entry, box alignment and exit, and car-free exploration. Allow requests at any time and manual entry after Turn 14. Races require a lap-two stop with a 60-second penalty for missing it. The pit lane has a 70 mph limiter, manual braking and hold-to-reverse throughout the circuit, and a 4.2-second service with occasional tire fitting delays.
 - Support keyboard and mobile touch, switchable cockpit and chase cameras, and Free Flight with jumps to all 14 turns. Preserve the offline HTML build.
 - Prioritize recognizable terrain, sightlines, braking boards and landmarks. Garage offers the #81 McLaren, the #3 Red Bull and eight road cars. The selected vehicle sets cockpit height, braking references, collision size and rival pace. The Formula entries display Oscar Piastri and Max Verstappen with generic helmets.
 

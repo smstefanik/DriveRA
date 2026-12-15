@@ -7,7 +7,7 @@ import {Session,gear,revs,format} from './racing.js'
 import {Flight} from './flight.js'
 import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
-import {boxAt,serviceTime,crewTime,pitMph,tolerance,pitPenalty} from './pit.js'
+import {boxAt,boxX,serviceTime,crewTime,pitMph,tolerance,pitPenalty} from './pit.js'
 import {beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
@@ -17,9 +17,9 @@ let mode='race',sound=true,best=0,cockpit=false,render,session,phase='menu',coun
 const held=new Set(),fingers=new Map()
 function clear(){held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
 const assists={
- easy:'Strong steering help smooths out turns and catches slides.',
+ easy:'Extra rear grip makes slides easier to control.',
  normal:'Brake before turning for a clean line. Stay on the gas to slide, then countersteer to catch it.',
- hard:'No steering help. Unwind the wheel on exit and countersteer to catch slides.'
+ hard:'Less rear grip. Unwind the wheel on exit and countersteer to catch slides.'
 }
 let difficulty='normal'
 let selected=formula,preview
@@ -135,9 +135,9 @@ function controls(){
    return
  }
  show('Controls',[
-  ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
+  ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake / hold to reverse','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
- '<p>Press B or tap Pit anytime to book the next stop. Or steer right into the marked lane after Turn 14. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. If you pass them, hold S / ↓ or Brake to reverse and release to stop. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
+ '<p>Hold S / ↓ or Brake / R at a standstill to reverse. Release to stop. Press B or tap Pit to book a stop. Steer right after Turn 14, line up with the crew and steer left to merge after the wall. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
  handlingPicker()
  graphicsPicker(panel)
@@ -174,7 +174,7 @@ function start(){
      }
      session=free()?new FreeDrive(selected):new Session(mode==='race',selected,difficulty)
      for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
-     $('hud').querySelector('[data-key="ArrowDown"]').textContent=free()?'Brake / R':'Brake'
+     $('hud').querySelector('[data-key="ArrowDown"]').textContent='Brake / R'
      $('placeBox').hidden=!session.race
      $('dots').innerHTML=session.bots.map(()=>'<circle r="30"/>').join('')
      delay=1+Math.random()*1.8
@@ -221,7 +221,7 @@ function updateRadio(){
  radio.classList.toggle('penalty',!!missed)
  const text=missed?'+'+pitPenalty+' s penalty':'Box box box!'
  if(radio.querySelector('strong').textContent!==text)radio.querySelector('strong').textContent=text
- const detail=missed?'Missed lap 2 stop':session.pitRequested?'Pit confirmed · Stop on the marks':'Lap 2 · Press B or tap Pit'
+ const detail=missed?'Missed lap 2 stop':session.pitRequested?'Pit confirmed · Steer right after T14':'Lap 2 · Press B or tap Pit'
  if(radio.querySelector('span').textContent!==detail)radio.querySelector('span').textContent=detail
 }
 
@@ -260,17 +260,16 @@ function updateHUD(){
  $('pit').setAttribute('aria-pressed',session.inPit||session.pitRequested)
  $('pit').disabled=session.inPit
  const remaining=boxAt-d
- const docking=session.inPit&&!session.serviced&&remaining<45
+ const docking=session.inPit&&!session.serviced&&remaining<45&&remaining> -45
  const released=session.inPit&&session.serviced&&remaining> -36
  const service=session.service
- const brake=$('hud').querySelector('[data-key="ArrowDown"]')
- brake.textContent=docking&&remaining< -tolerance?'Brake / R':'Brake'
  if(session.inPit){
-   msg=d< -398?'Pit entry':d>348?'Pit exit  /  Merge':released?'GO  /  Fresh tires':
+   msg=d< -398?'Pit entry':d>348?'Pit exit  /  Merge left':released?'GO  /  Fresh tires':
      service?'Pit stop  /  Hold':docking?'Box '+(selected.number||81)+'  /  Stop on marks':
      'Pit lane  /  '+pitMph+' mph'+(session.serviced?'':'  /  '+Math.round(remaining*3.28084)+' ft')
- }else if(!warn&&session.pitRequested&&d< -480&&d> -900)msg='Pit booked  /  Next entry'
+ }else if(!warn&&session.pitRequested&&d< -398&&d> -900)msg=d< -565?'Pit booked  /  After T14':'Pit entry  /  Steer right'
  else if(!warn&&d>=-732&&d< -480)msg='Pit lane  /  B or tap Pit'
+ if(session.race&&count>0)msg=session.falseStart?'Early throttle / Stalled start':'Wait for lights out'
  $('hint').textContent=session.wrongWay?'⚠  WRONG WAY':msg
  $('hint').classList.toggle('warn',session.wrongWay||warn&&!session.inPit)
  updateRadio()
@@ -283,9 +282,11 @@ function updateHUD(){
    const past=remaining< -tolerance
    const stop=!past&&remaining<10&&remaining<=tolerance+p.v*p.v/20
    panel.className=released?'go':service?'hold':stop||past?'braking':'approach'
+   const offset=boxX-p.x
+   const align=Math.abs(offset)>tolerance
    $('task').textContent=released?'GO':service?
      (problem?'Tire stuck':t<.6?'Jacks up':t<1.7?'Wheels off':t<3?'New tires':t<3.7?'Tightening':'Lowering'):
-     p.reverse?(past?'Reversing':'Release brake'):past?'Hold brake to reverse':p.v<.1?'Roll forward':stop?'Brake now':'To marks'
+     align?(offset>0?'Move right':'Move left'):p.reverse?(past?'Reversing':'Release brake'):past?'Hold brake to reverse':p.v<.1?'Roll forward':stop?'Brake now':'To marks'
    $('stopTime').textContent=service||released?(service||session.lastStop).toFixed(2)+' s':
      (Math.abs(remaining)*3.28084).toFixed(1)+' ft'
    const bar=panel.querySelector('i')
@@ -294,7 +295,7 @@ function updateHUD(){
  }
  $('lights').hidden=!(session.race&&count>0)
  if(!$('lights').hidden)Array.from($('lights').children).forEach((lamp,i)=>lamp.classList.toggle('on',count<=delay+4-i))
- $('center').textContent=count>0?(session.race?'':Math.min(3,Math.ceil(count))):count>-.82?'GO!':session.flash&&session.time-session.lapStart<1.8?session.flash:''
+ $('center').textContent=count>0?(session.race?'':Math.min(3,Math.ceil(count))):session.launchPower===0?'STALLED':session.launchPower<1||count>-.82?'GO!':session.flash&&session.time-session.lapStart<1.8?session.flash:''
  function dot(el,d){
    // The race map shows lap progress. Only Free Flight needs lateral position.
    const [x,y]=mapPoint(d.s)
@@ -329,7 +330,7 @@ function loop(now){
  if(sound&&session.brokenCount>broken)glassBreak()
  if(sound&&(session.player.cooldown>oldHit||session.brokenMarkers?.size>markers))impact()
  if(sound&&session.stops>stops)beep(true)
- engine(Math.max(session.player.v*formula.top/selected.top,21*(session.player.burnout||0)),(session.player.reverse?input.brake:input.gas)&&!session.player.braking&&!session.service&&!session.player.crash,sound)
+ engine(Math.max(session.player.v*formula.top/selected.top,21*(session.player.burnout||0)),(session.player.reverse?input.brake:input.gas)&&session.launchPower!==0&&!session.player.braking&&!session.service&&!session.player.crash,sound)
  updateHUD();render(session,cockpit,dt)
  if(session.ended)finish()
 }
@@ -343,6 +344,9 @@ for(const k of ['race','trial','fly'])$(k).onclick=()=>{mode=k;refresh()}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound'))resume();else if(phase!=='finished')closePanel()}
+function checkStart(key){
+ if(phase==='running'&&session.race&&count>0&&(key==='ArrowUp'||key==='KeyW'))session.falseStart=true
+}
 window.addEventListener('keydown',e=>{
  if($('garage').open||e.target===$('venue'))return
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey)return
@@ -363,13 +367,14 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'||e.code==='KeyP')pause()
  else if(e.code==='KeyC')camera()
  else if(e.code==='KeyB'&&!session.free)session.togglePit()
- else held.add(e.code)
+ else {checkStart(e.code);held.add(e.code)}
 })
 window.addEventListener('keyup',e=>held.delete(e.code))
 window.addEventListener('blur',()=>{clear();resetStick();pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 document.querySelectorAll('[data-key]').forEach(b=>{
  b.onpointerdown=e=>{
+   checkStart(b.dataset.key)
    e.preventDefault();b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,b.dataset.key);b.classList.add('pressed')
  }
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{fingers.delete(e.pointerId);b.classList.remove('pressed')}

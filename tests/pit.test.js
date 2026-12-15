@@ -2,15 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Session} from '../src/racing.js'
 import {length} from '../src/course.js'
-import {boxAt,serviceTime,crewTime} from '../src/pit.js'
-import {pitDistance} from '../src/terrain.js'
+import {boxAt,boxX,pitLimit,serviceTime,crewTime} from '../src/pit.js'
+import {pitDistance,pitWall,pitOuter} from '../src/terrain.js'
 
 const gas={steer:0,gas:true},brake={steer:0,brake:true},lift={steer:0}
 function approach(random=()=>.5,lap=2){
  const g=new Session(true,undefined,'normal',random)
  g.splits=Array(lap-1).fill(100)
  g.time=g.lapStart=100*(lap-1)
- Object.assign(g.player,{s:lap*length-620,v:45})
+ Object.assign(g.player,{s:lap*length-240,x:boxX,v:30})
  g.togglePit()
  g.update(.01,gas)
  assert.ok(g.inPit)
@@ -24,7 +24,8 @@ const distance=g=>boxAt-pitDistance(g.player.s)
 
 test('a drive-through cannot start service and reversing back onto the marks counts',()=>{
  const g=approach()
- until(g,gas,()=>distance(g)<-6&&!g.player.v)
+ until(g,gas,()=>distance(g)<-5)
+ until(g,brake,()=>!g.player.v)
  assert.equal(g.service,0)
  assert.equal(g.stops,0)
  until(g,brake,()=>distance(g)>-.7)
@@ -92,7 +93,7 @@ test('every green release waits for gas and triggers exactly one burnout',()=>{
  for(let lap=2;lap<=3;lap++){
    if(lap===3){
      until(g,gas,()=>!g.inPit)
-     g.player.s=3*length-620
+     Object.assign(g.player,{s:3*length-240,x:boxX,heading:0,steer:0})
      g.togglePit()
    }
    until(g,gas,()=>g.inPit&&distance(g)<2)
@@ -108,5 +109,54 @@ test('every green release waits for gas and triggers exactly one burnout',()=>{
    until(g,brake,()=>!g.player.v)
    g.update(.01,gas)
    assert.equal(g.player.burnout,0)
+ }
+})
+
+test('booking does not move the car, and driving past the crew does not pull it into the box',()=>{
+ const booked=new Session(false),plain=new Session(false)
+ booked.togglePit()
+ for(const game of [booked,plain]){
+   Object.assign(game.player,{s:-530,v:35})
+   for(let i=0;i<225;i++)game.update(.01,gas)
+   assert.equal(game.inPit,false)
+ }
+ assert.deepEqual(booked.player,plain.player)
+ const g=new Session(false),p=g.player
+ Object.assign(p,{s:boxAt-60,x:11,v:50})
+ until(g,gas,()=>distance(g)<-10)
+ assert.ok(g.inPit)
+ assert.ok(Math.abs(p.x-11)<.25)
+ assert.equal(g.stops,0)
+ assert.equal(p.v,pitLimit)
+ Object.assign(p,{s:boxAt,v:0})
+ g.update(.01,lift)
+ assert.equal(g.service,0)
+})
+
+test('manual pit steering works both ways and the wall separates traffic',()=>{
+ for(const steer of [-1,1]){
+   const g=new Session(false),p=g.player
+   Object.assign(p,{s:-300,x:12,v:24})
+   for(let i=0;i<40;i++)g.update(.01,{steer,gas:true})
+   assert.ok((p.x-12)*steer>.5)
+   until(g,{steer,gas:true},()=>p.damage>0)
+   assert.ok(g.inPit&&p.x>pitWall+.44&&p.x<pitOuter(pitDistance(p.s)))
+ }
+})
+
+test('hold brake to stop, reverse and steer, then accelerate forward on track or in the pits',()=>{
+ for(const pit of [false,true]){
+   const g=new Session(false),p=g.player
+   Object.assign(p,{s:-250,x:pit?12:0,v:8})
+   until(g,brake,()=>!p.v)
+   const stopped=p.s
+   until(g,brake,()=>p.v>2)
+   assert.ok(p.reverse&&p.s<stopped&&!g.wrongWay)
+   for(let i=0;i<45;i++)g.update(.01,{steer:1,brake:true})
+   assert.ok(p.heading<-.1&&p.x>(pit?12:0))
+   until(g,gas,()=>!p.reverse)
+   const backed=p.s
+   for(let i=0;i<50;i++)g.update(.01,gas)
+   assert.ok(p.s>backed&&!p.reverse)
  }
 })

@@ -1,4 +1,4 @@
-import {pitCenter,smooth} from './terrain.js'
+import {pitCenter,smooth,pitApron,pitBarrier,pitWall} from './terrain.js'
 import {clamp,lerp,lineOffset,length} from './course.js'
 
 export const boxAt=-106,boxX=16.35,serviceTime=4.2
@@ -6,23 +6,20 @@ export const pitMph=70,pitLimit=pitMph*.44704
 export const tolerance=1.25,pitPenalty=60
 const approachBrake=10
 
-// A request made after the split stays queued until the next entry.
+// The booking is a reminder. Only crossing onto the apron selects the lane.
 export function enterPit(game,d){
  const p=game.player
- if(game.inPit||p.crash>0||d< -629||d> -480)return
- const manual=d>=-540&&p.x>lineOffset(p.s)&&p.steer>.35
- if(!game.pitRequested&&!manual)return
+ const inside=pitBarrier(d)?p.x>pitWall+.22:
+   pitApron(d)&&p.x>lineOffset(p.s)+(game.inPit?0:.5)
+ if(!inside){game.inPit=false;return}
+ if(game.inPit)return
  game.inPit=true
  game.pitRequested=false
- game.entryX=p.x
- game.entryAt=d
- game.pitShift=0
  game.serviced=false
  game.service=game.delay=0
  game.troubleWheel=-1
  game.launchAt=null
  p.burnout=0
- p.reverse=false
 }
 
 // Hold the affected wheel at the hub until it seats. The rest of the
@@ -32,15 +29,13 @@ export function crewTime(game){
  return t-clamp(t-2.6,0,game.delay)
 }
 
-function service(game,dt,remaining){
+function service(game,dt){
  const p=game.player
  if(!game.service){
    if(game.random()<.15){
      game.troubleWheel=Math.floor(game.random()*4)
      game.delay=1+Math.round(game.random()*200)/100
    }
-   // Center the car on the jack only after a stationary, in-zone stop.
-   p.s+=remaining
  }
  p.v=0
  p.reverse=false
@@ -60,51 +55,33 @@ function limit(d){
 
 export function pitStep(game,d,dt,input,before){
  const p=game.player,remaining=boxAt-d
- if(d<348)p.v=Math.min(p.v,limit(d))
- if(!game.serviced){
-   if(game.service){
-     service(game,dt,remaining)
-   }else{
-     // Guide the approach down to a rolling 13 mph. The pedals control
-     // the last ten metres, including backing up after an overshoot.
-     if(remaining<12){
-       if(!before&&remaining< -tolerance&&input.brake)p.reverse=true
-       if(p.reverse){
-         p.v=input.brake&&!input.gas?Math.min(3,before+dt*4):Math.max(0,before-dt*9)
-         if(!p.v||remaining>=6){p.reverse=false;p.v=0}
-       }else{
-         const a=input.brake?-approachBrake:input.gas?4:-3
-         p.v=clamp(before+a*dt,0,Math.sqrt(20*Math.max(0,8+remaining)))
-       }
-     }
-     if(!p.reverse)p.v=Math.min(p.v,Math.sqrt(36+30*Math.max(0,remaining-10)))
-     if(!p.v&&Math.abs(remaining)<=tolerance){
-       service(game,dt,remaining)
-     }
+ if(d<=348)p.v=Math.min(p.v,limit(d))
+ const aligned=Math.abs(p.x-boxX)<=tolerance
+ if(game.service){
+   service(game,dt)
+ }else if(!game.serviced&&!p.reverse&&Math.abs(p.x-boxX)<3&&remaining>=-tolerance){
+   // Slow for the crew only on the box approach. Leave the through lane open.
+   if(remaining<12){
+     const a=input.brake?-approachBrake:input.gas?4:-3
+     p.v=Math.max(0,before+a*dt)
    }
+   p.v=Math.min(p.v,Math.sqrt(36+30*Math.max(0,remaining-10)))
+ }
+ if(!game.serviced&&!game.service&&!p.v&&aligned&&Math.abs(remaining)<=tolerance){
+   service(game,dt)
  }
  // Arm one launch per stop. Waiting at green never consumes the burnout.
  if(game.serviced){
    if(game.launchAt===null){
      if(input.gas&&!input.brake&&p.v>0)game.launchAt=game.time
-     else p.v=0
+     else {p.v=0;p.reverse=false}
    }
    if(game.launchAt!==null){
      if(input.brake)game.launchAt=-Infinity
      p.burnout=1-smooth((game.time-game.launchAt-.45)/.75)
-     p.skid=p.burnout
    }
  }
- p.braking=(!p.reverse&&input.brake)||before>p.v||game.service>0
- const move=smooth((d-game.entryAt)/(-420-game.entryAt))
- const dock=smooth((d-boxAt+43)/39)*smooth((boxAt+42-d)/38)
- game.pitShift=clamp(game.pitShift+p.steer*dt*Math.min(4,p.v*.24),-3.4,2.6)
- const line=pitCenter(d)+game.pitShift*smooth((d+399)/46)*smooth((355-d)/46)
- const old=p.x
- p.x=lerp(game.entryX,lerp(line,boxX,dock),move)
- p.side=(p.x-old)/dt
- p.steer*=1-dock
- if(d>=533)game.inPit=false
+ p.braking=p.braking||before>p.v||game.service>0
 }
 
 // Rivals take the same lap-two detour and use separate stalls.

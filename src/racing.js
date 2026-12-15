@@ -2,7 +2,7 @@ import {strikeMarkers} from './markers.js'
 import {rearSlip} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep,rivalPit,pitPenalty} from './pit.js'
-import {pitDistance,isGravel,margin} from './terrain.js'
+import {pitDistance,isGravel,margin,pitApron,pitBarrier,pitOuter,pitWall} from './terrain.js'
 import {length,wrap,clamp,sample,gridOffset,roadEdge} from './course.js'
 const n=1800,step=length/n
 // Local speed references from apex radius. Propagate braking distances
@@ -26,11 +26,11 @@ export function format(t){
  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
 }
 function driver(s,x,pace){
- return {s,x,pace,v:0,side:0,lightUntil:0,skid:0,slip:0,steer:0,finish:0,braking:false,wear:0,damage:0,crash:0,cooldown:0,surface:''}
+ return {s,x,pace,reverse:false,v:0,side:0,lightUntil:0,skid:0,slip:0,steer:0,finish:0,braking:false,wear:0,damage:0,crash:0,cooldown:0,surface:''}
 }
 // Keep the direction of travel when the lateral velocity changes on impact.
 function rebound(p){
- const angle=Math.asin(clamp(p.side/Math.max(.01,p.v),-1,1))
+ const angle=Math.asin(clamp((p.reverse?-p.side:p.side)/Math.max(.01,p.v),-1,1))
  p.heading=Math.cos(p.heading)<0?Math.PI-angle:angle
 }
 export function rearLight(session,d){
@@ -53,13 +53,13 @@ function contact(p,side,severity){
 }
 
 const handling={
- easy:{follow:.9,stability:5,slide:.23},
- normal:{follow:.6,stability:4.5,slide:.65},
- hard:{follow:0,stability:0,slide:1}
+ easy:{slide:.23},
+ normal:{slide:.65},
+ hard:{slide:1}
 }
 
-function surfaceGrip(p,spec){
- const abs=Math.abs(p.x),edgeX=roadEdge(p.s)
+function surfaceGrip(p,spec,d){
+ const abs=Math.abs(p.x),edgeX=p.x>0&&pitApron(d)?pitOuter(d):roadEdge(p.s)
  // Blend the contact patches over the car's width, including the gravel lip.
  const coverage=start=>clamp(.5+(abs-start)/spec.width,0,1)
  const loose=coverage(edgeX)
@@ -68,26 +68,20 @@ function surfaceGrip(p,spec){
  return {loose,gravel,grip:1-.48*loose-.18*gravel}
 }
 
-function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
+function drive(p,k,gas,brake,dt,spec,assist,surface,angle,d,inPit){
  const {loose,gravel}=surface
  const traction=(1-.19*p.wear)*surface.grip
  const road=!!spec.year,v=p.v
  const grip=(road?12*spec.grip+.0009*v*v:31+.009*v*v)*traction
  // Track-relative velocity. Subtract the rotation of the road from the
- // actual change in travel direction. With no assist a straight wheel
+ // actual change in travel direction. A straight wheel
  // keeps the world heading through a bend.
  const load=k*v*v*Math.cos(angle)/clamp(1-p.x*k,.75,1.35)
  const steeringRatio=.42+.34*clamp((16-v)/8,0,1)
- const lock=Math.min(v*v*steeringRatio/spec.base,road?15:assist.follow?37+.004*v*v:40+.009*v*v)
- // Ease off assistance during tight turns. Stabilize toward the nearest
- // track direction so the driver can also follow the circuit backwards.
- const maneuver=clamp((24-v)/10,0,1)*Math.abs(p.steer)
- const help=(1-maneuver)*(assist.follow*load-assist.stability*p.side*Math.cos(angle))
- const demand=clamp(p.steer*lock+help,-lock,lock)
- // Steering help can follow a bend without kicking the tail out.
+ const lock=Math.min(v*v*steeringRatio/spec.base,road?15:40+.009*v*v)
+ const demand=p.steer*lock
  const front=grip*(brake?.92:1)
  const turn=clamp(demand,-front,front)
- // Measure driver effort before stability correction cancels the input.
  const loadRatio=p.steer*Math.min(1,v*v*.42/(spec.base*front))
  rearSlip(p,loadRatio,gas,brake,assist.slide,dt)
  // A small slide helps rotate the car. Beyond that the tires scrub speed.
@@ -95,17 +89,22 @@ function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
  const excess=Math.max(0,Math.abs(demand)-front)
  const drag=(loose*.35+gravel*.48)*Math.max(0,v-4)
  p.v=Math.max(0,v-dt*(drag+excess*.09+Math.abs(p.slip)*v*.24))
- p.heading=angle+(lateral-load)*dt/Math.max(v,1)
- p.side=p.v*Math.sin(p.heading)
+ const direction=p.reverse?-1:1
+ p.heading=angle+direction*(lateral-load)*dt/Math.max(v,1)
+ p.side=direction*p.v*Math.sin(p.heading)
  p.x+=p.side*dt
  p.wear=Math.min(1,p.wear+p.v*dt/length*(.115+.003*Math.abs(lateral)+.46*Math.abs(p.slip)+.014*excess+loose*.47))
  // Follow the actual runoff boundary, including the grass and gravel traps.
- const side=Math.sign(p.x)
- const edge=margin(p.s,side)-spec.width/2-.12
- if(Math.abs(p.x)>edge){
+ const clearance=spec.width/2+.12
+ const divided=pitBarrier(d)
+ const left=divided&&inPit?pitWall+.44+clearance:-margin(p.s,-1)+clearance
+ const outer=pitApron(d)&&(!divided||inPit)?Math.max(margin(p.s,1),pitOuter(d)+.26):margin(p.s,1)
+ const right=outer-clearance
+ if(p.x<left||p.x>right){
+   const side=p.x<left?-1:1
    const severity=clamp((Math.abs(p.side)+p.v*.23)/22,.09,1)
    contact(p,side,severity)
-   p.x=side*(edge-.08)
+   p.x=side<0?left+.08:right-.08
    if(p.side*side>0){p.side=0;rebound(p)}
  }
 }
@@ -119,6 +118,7 @@ export class Session {
    this.spec=spec
    this.target=!spec.year?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
    this.race=race
+   this.falseStart=false
    this.started=!race;this.wrongWay=false
    this.pitRequested=false;this.inPit=false
    this.service=0;this.serviced=false;this.stops=0;this.delay=0;this.lastStop=0
@@ -129,6 +129,8 @@ export class Session {
  togglePit(){
    if(!this.inPit)this.pitRequested=!this.pitRequested
  }
+ // Race time starts at lights out, including the stall and engine recovery.
+ get launchPower(){return this.falseStart?clamp((this.time-1.2)/.8,0,1):1}
  get rank(){return this.bots.filter(d=>this.ended?d.finish&&d.finish<this.player.finish:d.s>this.player.s).length+1}
  get lap(){return this.splits.length+1}
  get ended(){return !!this.player.finish}
@@ -137,29 +139,34 @@ export class Session {
    this.time+=dt
    const p=this.player,prev=p.s,spec=this.spec,road=!!spec.year
    const {k,dir}=sample(p.s)
-   const gas=input.gas&&!input.brake
+   const launch=this.launchPower
+   const gas=input.gas&&!input.brake&&launch>0
    const d=pitDistance(p.s)
    p.cooldown=Math.max(0,p.cooldown-dt)
    p.crash=Math.max(0,p.crash-dt)
    if(p.heading==null)rebound(p)
-   if(Math.cos(p.heading)>.5)enterPit(this,d)
-   p.braking=!!input.brake
-   const surface=this.inPit?{grip:1}:surfaceGrip(p,spec)
-   const angle=this.inPit?0:p.heading
+   enterPit(this,d)
+   if(!p.v&&!this.service&&launch>0)p.reverse=!!input.brake&&!input.gas
+   p.braking=!!(p.reverse?input.gas:input.brake)
+   const surface=surfaceGrip(p,spec,d)
+   const angle=p.heading
    const power=(.65+.35*surface.grip)*spec.power*(1-.79*(p.v/spec.top)**2)*(1-.32*p.damage)
    const decel=surface.grip*(road?13*spec.braking:30+5*p.v/93)*(1-.22*p.wear)
    const before=p.v
-   const accel=p.crash?-12:gas?power:input.brake?-decel:road?-1.15-p.v*.02:-3.7-p.v*.035
-   p.v=clamp(p.v+(accel-dir.y*10*Math.cos(angle))*dt,0,spec.top*(1-.195*p.damage))
+   const accel=p.crash?-12:gas?power*launch:input.brake?-decel:road?-1.15-p.v*.02:-3.7-p.v*.035
+   if(p.reverse){
+     const reversePower=input.gas?-12:input.brake?4:-9
+     p.v=clamp(before+reversePower*dt,0,this.inPit?3:7)
+     if(!p.v)p.reverse=false
+   }else{
+     p.v=launch===0?0:clamp(p.v+(accel-dir.y*10*Math.cos(angle))*dt,0,spec.top*(1-.195*p.damage))
+   }
    p.steer+=((p.crash?0:input.steer)-p.steer)*(1-Math.exp(-dt*9))
-   if(this.inPit){
-     p.heading=0
-     p.surface=''
-     p.slip=p.skid=0
-     pitStep(this,d,dt,input,before)
-   }else drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle)
-   const forward=p.reverse?-p.v:p.v*Math.cos(p.heading)
-   this.wrongWay=!this.inPit&&forward<-(this.wrongWay ? .2 : 1)
+   if(this.inPit)pitStep(this,d,dt,input,before)
+   drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle,d,this.inPit)
+   if(p.burnout)p.skid=p.burnout
+   const forward=(p.reverse?-1:1)*p.v*Math.cos(p.heading)
+   this.wrongWay=!this.inPit&&!p.reverse&&forward<-(this.wrongWay ? .2 : 1)
    if(!road&&before-p.v>dt)p.lightUntil=this.time+.25
    p.s+=forward*dt/clamp(1-p.x*k,.75,1.35)
    if(!this.inPit)strikeMarkers(this)
@@ -218,7 +225,7 @@ export class Session {
      const clearance=(spec.width+rival.width)/2+.04
      if(!(this.inPit&&d>=-530&&d<=512)&&Math.abs(dx)<clearance-.02&&Math.abs(ds)<(spec.length+rival.length)/2-.16){
        const side=dx<0?-1:1
-       const closing=Math.abs(p.v*Math.cos(p.heading)-b.v)
+       const closing=Math.abs((p.reverse?-1:1)*p.v*Math.cos(p.heading)-b.v)
        if(!this.inPit&&closing>10)contact(p,-side,Math.min(1,closing/34))
        b.x=clamp(b.x-side*(clearance-Math.abs(dx)),-bound,bound)
        p.x=b.x+side*clearance

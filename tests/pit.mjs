@@ -35,11 +35,12 @@ try{
        session=new Session(true,selected,'normal',()=>.1)
        session.splits=[93]
        session.lapStart=session.time=93
-       session.player.s=length*2-610
+       Object.assign(session.player,{s:length*2-240,x:boxX})
        session.togglePit()
        for(let i=0;i<3500;i++){
-         session.update(.01,{gas:true,steer:0})
-         if(pitDistance(session.player.s)>boxAt+6&&!session.player.v)break
+         const brake=pitDistance(session.player.s)>boxAt+5
+         session.update(.01,{gas:!brake,brake,steer:0})
+         if(brake&&!session.player.v)break
        }
        updateHUD();render(session,cockpit,0)
      }
@@ -60,7 +61,7 @@ try{
      window.pitView=(time)=>{
        if(!session.inPit){
          phase='checking';count=-2
-         session.random=()=>.5;session.player.s=2*length-620;session.player.x=0;session.player.v=65
+         session.random=()=>.5;Object.assign(session.player,{s:2*length-240,x:boxX,v:30})
          session.togglePit()
        }
        for(let i=0;i<4500;i++){

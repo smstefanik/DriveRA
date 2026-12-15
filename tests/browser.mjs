@@ -38,6 +38,10 @@ try{
  await page.tap('#start')
  await page.waitForSelector('#hud')
  await page.waitForFunction(()=>document.getElementById('center').textContent==='GO!')
+ await page.keyboard.down('s')
+ await page.waitForFunction(()=>document.getElementById('gear').textContent==='R'&&Number(document.getElementById('speed').textContent)>2)
+ await page.keyboard.up('s')
+ await page.waitForFunction(()=>document.getElementById('gear').textContent==='1'&&document.getElementById('speed').textContent==='0')
  const cdp=await page.context().newCDPSession(page)
  const pts=await page.locator('[data-key="ArrowRight"],[data-key="ArrowUp"]').evaluateAll(els=>els.map((el,id)=>{
    const b=el.getBoundingClientRect();return {id,x:b.x+b.width/2,y:b.y+b.height/2}
@@ -62,9 +66,11 @@ try{
  await page.waitForSelector('#hud')
  await page.waitForFunction(()=>document.querySelectorAll('#lights .on').length===5)
  assert.equal(await page.textContent('#speed'),'0')
+ await page.keyboard.down('ArrowUp')
  await screenshot('lights')
  await page.keyboard.press('c')
- await page.keyboard.down('ArrowUp')
+ await page.waitForFunction(()=>document.getElementById('center').textContent==='STALLED')
+ assert.equal(await page.textContent('#speed'),'0')
  await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>12)
  await page.keyboard.up('ArrowUp')
  await page.keyboard.press('Escape')
