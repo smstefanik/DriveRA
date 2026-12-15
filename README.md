@@ -62,7 +62,7 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | Pause or resume | Esc or P | Pause and Resume |
 | Sound | M | Speaker on the menu or Sound while paused |
 
-In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. Wait for lights out before pressing the gas. Even a quick tap before the start stalls your car for 1.2 seconds while rivals launch. Power returns gradually over the next 0.8 seconds. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
+In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. The engine revs automatically on the grid. Wait for lights out before pressing the gas. Even a quick tap before the start makes the car lurch forward at lights out, then stall for 1.2 seconds while rivals launch. Power returns gradually over the next 0.8 seconds. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
 
 Open **Controls** or pause while driving to change **Driving difficulty**. You steer on every difficulty. Easy reduces rear slide, Normal (the default) allows moderate slides and Hard lets the rear step out the most. The browser remembers the setting across races and time trials. Forward gears shift automatically. Hold the brake after stopping to select **R**. Steer as you back up, then release the brake to stop or press the gas to return to forward drive.
 

@@ -4,6 +4,7 @@ import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep,rivalPit,pitPenalty} from './pit.js'
 import {pitDistance,isGravel,margin,pitApron,pitBarrier,pitOuter,pitWall} from './terrain.js'
 import {length,wrap,clamp,sample,gridOffset,roadEdge} from './course.js'
+const lurchTime=.4,stallTime=1.2,recoveryTime=.8
 const n=1800,step=length/n
 // Local speed references from apex radius. Propagate braking distances
 // backwards so the drivers prepare for changes in curvature before turn-in.
@@ -119,6 +120,7 @@ export class Session {
    this.target=!spec.year?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
    this.race=race
    this.falseStart=false
+   this.gridRevs=0
    this.started=!race;this.wrongWay=false
    this.pitRequested=false;this.inPit=false
    this.service=0;this.serviced=false;this.stops=0;this.delay=0;this.lastStop=0
@@ -129,8 +131,19 @@ export class Session {
  togglePit(){
    if(!this.inPit)this.pitRequested=!this.pitRequested
  }
- // Race time starts at lights out, including the stall and engine recovery.
- get launchPower(){return this.falseStart?clamp((this.time-1.2)/.8,0,1):1}
+ // Free-rev on the grid without applying throttle to the wheels.
+ revOnGrid(elapsed){
+   const pulse=.81+.09*Math.sin(elapsed*9)+.025*Math.sin(elapsed*23)
+   this.gridRevs=clamp(elapsed/.45,0,1)*pulse
+ }
+ get startRevs(){
+   const fade=this.falseStart?lurchTime:.55
+   return this.gridRevs*clamp((fade-this.time)/(this.falseStart?.22:fade),0,1)
+ }
+ get stalled(){return this.falseStart&&this.time>=lurchTime&&this.launchPower===0}
+ get launchPower(){
+   return this.falseStart?clamp((this.time-lurchTime-stallTime)/recoveryTime,0,1):1
+ }
  get rank(){return this.bots.filter(d=>this.ended?d.finish&&d.finish<this.player.finish:d.s>this.player.s).length+1}
  get lap(){return this.splits.length+1}
  get ended(){return !!this.player.finish}
@@ -154,12 +167,16 @@ export class Session {
    const decel=surface.grip*(road?13*spec.braking:30+5*p.v/93)*(1-.22*p.wear)
    const before=p.v
    const accel=p.crash?-12:gas?power*launch:input.brake?-decel:road?-1.15-p.v*.02:-3.7-p.v*.035
-   if(p.reverse){
+   if(launch===0){
+     // A brief clutch bite at lights out, then coast to a dead stop.
+     const progress=Math.min(1,this.time/lurchTime)
+     p.v=2.8*4*progress*(1-progress)
+   }else if(p.reverse){
      const reversePower=input.gas?-12:input.brake?4:-9
      p.v=clamp(before+reversePower*dt,0,this.inPit?3:7)
      if(!p.v)p.reverse=false
    }else{
-     p.v=launch===0?0:clamp(p.v+(accel-dir.y*10*Math.cos(angle))*dt,0,spec.top*(1-.195*p.damage))
+     p.v=clamp(p.v+(accel-dir.y*10*Math.cos(angle))*dt,0,spec.top*(1-.195*p.damage))
    }
    p.steer+=((p.crash?0:input.steer)-p.steer)*(1-Math.exp(-dt*9))
    if(this.inPit)pitStep(this,d,dt,input,before)

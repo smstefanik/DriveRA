@@ -217,7 +217,7 @@ function buildScene(renderer,free){
    wheel.group.visible=seat
    if(cockpit||wheel.screen){
      const speed=wheel.screen?p.v*formula.top/session.spec.top:p.v
-     wheel.update(p.reverse?"R":gear(speed),Math.round(p.v*2.23694),revs(speed),p.steer,seat?camera.aspect:2)
+     wheel.update(p.reverse?"R":gear(speed),Math.round(p.v*2.23694),Math.max(revs(speed),session.startRevs||0),p.steer,seat?camera.aspect:2)
    }
    player.hide.forEach(m=>m.visible=!seat)
    let {pos,aim,fov}=drivingView(session,seat,camera.aspect)

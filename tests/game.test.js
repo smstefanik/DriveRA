@@ -89,16 +89,39 @@ test('time trial continues across the line and keeps last lap',()=>{
  assert.equal(s.last,s.splits[1])
  assert.equal(format(102.456),'1:42.456')
 })
-test('early throttle stalls only the player, then power ramps up automatically',()=>{
+test('grid revs rise without moving the car or triggering an early start',()=>{
+ const game=new Session(true)
+ const grid=game.player.s
+ game.revOnGrid(.1)
+ const initial=game.startRevs
+ game.revOnGrid(5)
+ assert.ok(initial>0&&game.startRevs>initial&&game.startRevs<1)
+ assert.equal(game.player.s,grid)
+ assert.equal(game.player.v,0)
+ assert.equal(game.falseStart,false)
+ for(let i=0;i<60;i++)game.update(.01,{steer:0,gas:true})
+ assert.equal(game.startRevs,0)
+ assert.ok(game.player.v>0)
+})
+test('early throttle lurches, stalls only the player, then power ramps up automatically',()=>{
  const early=new Session(true),clean=new Session(true)
  const gas={gas:true,steer:0}
  early.falseStart=true
  const grid=early.player.s
+ early.revOnGrid(5)
+ for(let i=0;i<40;i++){
+   early.update(.01,{steer:0})
+   if(i===19)assert.ok(early.player.v>2&&!early.stalled)
+ }
+ const stopped=early.player.s
+ assert.ok(stopped>grid+.5&&stopped<grid+1)
+ assert.ok(early.stalled)
+ assert.equal(early.startRevs,0)
  for(let i=0;i<119;i++){
    early.update(.01,gas)
    clean.update(.01,gas)
  }
- assert.equal(early.player.s,grid)
+ assert.equal(early.player.s,stopped)
  assert.equal(early.player.v,0)
  assert.ok(clean.player.s>grid)
  assert.equal(clean.launchPower,1)

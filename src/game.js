@@ -230,7 +230,7 @@ function updateHUD(){
  $('speed').textContent=Math.round(p.v*2.23694)
  const engineSpeed=p.v*formula.top/selected.top
  $('gear').textContent=p.reverse?'R':gear(engineSpeed)
- $('rpm').style.transform='scaleX('+revs(engineSpeed)+')'
+ $('rpm').style.transform='scaleX('+Math.max(revs(engineSpeed),session.startRevs||0)+')'
  $('hud').classList.toggle('openSeat',cockpit&&!selected.year&&!p.crash)
  if(session.free){
    $('lights').hidden=true
@@ -295,7 +295,12 @@ function updateHUD(){
  }
  $('lights').hidden=!(session.race&&count>0)
  if(!$('lights').hidden)Array.from($('lights').children).forEach((lamp,i)=>lamp.classList.toggle('on',count<=delay+4-i))
- $('center').textContent=count>0?(session.race?'':Math.min(3,Math.ceil(count))):session.launchPower===0?'STALLED':session.launchPower<1||count>-.82?'GO!':session.flash&&session.time-session.lapStart<1.8?session.flash:''
+ let message=''
+ if(count>0)message=session.race?'':Math.min(3,Math.ceil(count))
+ else if(session.stalled)message='STALLED'
+ else if(session.launchPower>0&&(session.launchPower<1||count>-.82))message='GO!'
+ else if(session.flash&&session.time-session.lapStart<1.8)message=session.flash
+ $('center').textContent=message
  function dot(el,d){
    // The race map shows lap progress. Only Free Flight needs lateral position.
    const [x,y]=mapPoint(d.s)
@@ -311,6 +316,7 @@ function loop(now){
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
  const input={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')}
  const prev=count;count-=dt
+ if(session.race&&prev>0)session.revOnGrid(4.5+delay-Math.max(0,count))
  const tick=v=>session.race?Math.max(0,Math.ceil(v-delay)):Math.ceil(v)
  if(sound&&prev>0&&(count<=0||tick(prev)!==tick(count)))beep(count<=0)
  const broken=session.brokenCount,markers=session.brokenMarkers?.size
@@ -330,7 +336,10 @@ function loop(now){
  if(sound&&session.brokenCount>broken)glassBreak()
  if(sound&&(session.player.cooldown>oldHit||session.brokenMarkers?.size>markers))impact()
  if(sound&&session.stops>stops)beep(true)
- engine(Math.max(session.player.v*formula.top/selected.top,21*(session.player.burnout||0)),(session.player.reverse?input.brake:input.gas)&&session.launchPower!==0&&!session.player.braking&&!session.service&&!session.player.crash,sound)
+ const p=session.player,grid=session.startRevs||0
+ const rpmSpeed=Math.max(p.v*formula.top/selected.top,21*(p.burnout||0),22*grid)
+ const powered=(p.reverse?input.brake:input.gas)&&session.launchPower!==0&&!p.braking&&!session.service&&!p.crash
+ engine(rpmSpeed,grid>0||powered,sound&&!session.stalled)
  updateHUD();render(session,cockpit,dt)
  if(session.ended)finish()
 }
