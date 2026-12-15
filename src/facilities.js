@@ -107,7 +107,9 @@ export function facilities(scene,station){
    }
    if(d===boxAt){
      const bay=station(d)
-     sign(bay,'81   /   PIASTRI','#151515','#ff7800',19.14,3.02,0,7.6,.53).rotation.y=-Math.PI/2
+     const board=sign(bay,'81   /   PIASTRI','#151515','#ff7800',19.14,3.02,0,7.6,.53)
+     board.rotation.y=-Math.PI/2
+     scene.userData.pitBoard=board.material.map
      for(const side of [-1,1])box(bay,0xff7600,16,.032,side*3.17,5.7,.025,.14)
    }
    along(d,19.42,.015,2.18,.015,8.47,0x48494e)

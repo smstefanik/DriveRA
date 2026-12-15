@@ -57,7 +57,7 @@ function surfaceGrip(p,spec){
 function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
  const {loose,gravel}=surface
  const traction=(1-.19*p.wear)*surface.grip
- const road=spec!==formula,v=p.v
+ const road=!!spec.year,v=p.v
  const grip=(road?12*spec.grip+.0009*v*v:31+.009*v*v)*traction
  // Track-relative velocity. Subtract the rotation of the road from the
  // actual change in travel direction. With no assist a straight wheel
@@ -98,7 +98,7 @@ export class Session {
  constructor(race,spec=formula,difficulty='normal'){
    this.difficulty=difficulty
    this.spec=spec
-   this.target=spec===formula?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
+   this.target=!spec.year?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
    this.race=race
    this.pitRequested=false;this.inPit=false
    this.service=0;this.serviced=false;this.stops=0
@@ -115,7 +115,7 @@ export class Session {
  update(dt,input){
    if(this.ended)return
    this.time+=dt
-   const p=this.player,prev=p.s,spec=this.spec,road=spec!==formula
+   const p=this.player,prev=p.s,spec=this.spec,road=!!spec.year
    const {k,dir}=sample(p.s)
    const gas=input.gas&&!input.brake
    const d=pitDistance(p.s)

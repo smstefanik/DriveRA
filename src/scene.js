@@ -1,4 +1,4 @@
-import {roadRival,formula} from './vehicles.js'
+import {roadRival,formula,redBull} from './vehicles.js'
 import {streetCar,roadDash} from './street.js'
 import {pitCrew} from './crew.js'
 import {smooth} from './terrain.js'
@@ -21,22 +21,39 @@ export function createScene(canvas){
    for(const car of cars)car.root.visible=false
    if(crew)crew({flight:true})
    active=spec
-   const street=spec!==formula
+   const street=!!spec.year
+   const board=scene.userData.pitBoard
+   const ctx=board.image.getContext('2d'),rb=spec===redBull
+   const {width,height}=board.image
+   ctx.fillStyle=rb?'#1032a0':'#ff7800';ctx.fillRect(0,0,width,height)
+   ctx.fillStyle=rb?'white':'#151515'
+   ctx.fillText(street?'DRIVERA   /   PIT':spec.number+'   /   '+spec.driver.split(' ')[1].toUpperCase(),width/2,height*.54,width*.92)
+   board.needsUpdate=true
    if(!players.has(spec)){
-     const car=street?streetCar(spec):buildCar(formula.color,true)
-     const dash=street?roadDash(car,spec):cockpitWheel()
+     const car=street?streetCar(spec):buildCar(spec,true)
+     const dash=street?roadDash(car,spec):cockpitWheel(spec)
      if(!street)car.root.add(dash.group)
      scene.add(car.root)
-     players.set(spec,{car,dash,team:pitCrew(scene,car)})
+     players.set(spec,{car,dash,team:pitCrew(scene,car,spec)})
    }
    const entry=players.get(spec)
    player=entry.car;wheel=entry.dash;crew=entry.team
    if(!fields.has(street)){
-     const rivals=colors.map((color,i)=>street?streetCar({...roadRival(i),color},false):buildCar(color))
+     const rivals=street?colors.map((color,i)=>streetCar({...roadRival(i),color},false)):colors.slice(1).map(color=>buildCar({color}))
      rivals.forEach(car=>scene.add(car.root))
      fields.set(street,rivals)
    }
-   cars=[player,...fields.get(street)]
+   const rivals=fields.get(street).slice()
+   if(!street){
+     // Keep the other numbered car on the grid when the player switches teams.
+     const opponent=spec===formula?redBull:formula
+     if(!fields.has(opponent)){
+       const rival=buildCar(opponent,true)
+       scene.add(rival.root);fields.set(opponent,rival)
+     }
+     rivals.unshift(fields.get(opponent))
+   }
+   cars=[player,...rivals]
  }
  // Hide sections well beyond the fog to save draw calls on long straights.
  const sections=scene.children.filter(child=>child.isGroup||child.isMesh&&!child.isInstancedMesh&&child!==sky).filter(child=>!child.userData.ground).map(child=>{
@@ -53,7 +70,7 @@ export function createScene(canvas){
    const spark=new T.Mesh(new T.BoxGeometry(.033,.033,.19),new T.MeshBasicMaterial({color:i%3?0xffc14e:0xfffadb}))
    sparks.add(spark)
  }
- // Capture local lighting once for the Passat's glossy paint and chrome.
+ // Capture track lighting for the player car's physical materials.
  // Limit image-based lighting to the car so other track materials stay unchanged.
  let probe,mirror,mirrorTime=-1
  function passLighting(root){
@@ -80,14 +97,27 @@ export function createScene(canvas){
    if(!mirror){
      const rt=new T.WebGLRenderTarget(384,104)
      rt.texture.repeat.x=-1;rt.texture.offset.x=1
-     wheel.screen.material=new T.MeshBasicMaterial({map:rt.texture})
+
      mirror={rt,cam:new T.PerspectiveCamera(19,384/104,.22,5800)}
+   }
+   if(!wheel.mirrorBound){
+     const screens=wheel.screen?[wheel.screen]:player.screens
+     for(const screen of screens){
+       screen.material=new T.MeshBasicMaterial({map:mirror.rt.texture})
+       if(screens.length===2){
+         const uv=screen.geometry.attributes.uv
+         for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*.61+(screen.position.x>0?.39:0))
+         uv.needsUpdate=true
+       }
+     }
+     wheel.mirrorBound=true
    }
    const now=performance.now()
    if(now-mirrorTime<67&&mirrorTime>=0)return
    mirrorTime=now
    const {rt,cam}=mirror
-   cam.position.copy(player.root.localToWorld(new T.Vector3(0,1.29,.1)))
+   cam.aspect=wheel.screen?384/104:5.55;cam.updateProjectionMatrix()
+   cam.position.copy(player.root.localToWorld(new T.Vector3(0,wheel.screen?1.29:.91,.1)))
    cam.lookAt(player.root.localToWorld(new T.Vector3(0,.77,11)))
    player.root.visible=false
    renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null)
@@ -175,8 +205,8 @@ export function createScene(canvas){
    camera.fov=fov
    camera.updateProjectionMatrix()
    sky.position.copy(pos)
-   if(session.spec.id==='passat'&&!player.root.userData.lit)passLighting(player.root)
-   if(seat&&wheel.screen)rearView()
+   if((!session.spec.year||wheel.screen)&&!player.root.userData.lit)passLighting(player.root)
+   if(seat&&(wheel.screen||player.screens))rearView()
    renderer.render(scene,camera)
  }
 }

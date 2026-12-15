@@ -6,7 +6,7 @@ import {boxAt,boxX} from './pit.js'
 
 const orange=0xff7000,black=0x11151f,gray=0x404650
 // Local +Z faces the car. The marshal's right arm can wave drivers in.
-export function mechanic(kneel=false,signal=false){
+export function mechanic(kneel=false,signal=false,orange=0xff7000){
  const g=new T.Group(),suit=new T.Group(),arm=new T.Group()
  g.add(suit,arm)
  const y=kneel?.43:.92
@@ -53,15 +53,16 @@ export function mechanic(kneel=false,signal=false){
  return {g,arm,body}
 }
 
-export function pitCrew(scene,player){
+export function pitCrew(scene,player,spec){
+ const teamColor=spec.id==='redbull'?0x103397:orange
  const bay=new T.Group()
  place(bay,sample(boxAt,boxX));scene.add(bay)
- const marshal=mechanic(false,true)
+ const marshal=mechanic(false,true,teamColor)
  bay.add(marshal.g)
  const pole=new T.Group();bay.add(pole)
  rod(pole,black,[0,.1,0],[0,2.16,0],.028)
  box(pole,black,0,2.22,0,1.17,.81,.07)
- const board=['81  PIT','STOP','GO'].map((word,i)=>sign(pole,word,'#fff',['#dc5300','#c91319','#008e46'][i],0,2.22,.04,1.04,.65))
+ const board=[(spec.number||81)+'  PIT','STOP','GO'].map((word,i)=>sign(pole,word,'#fff',['#dc5300','#c91319','#008e46'][i],0,2.22,.04,1.04,.65))
  const jack=new T.Group()
  bay.add(jack)
  box(jack,gray,0,.05,-2.82,.45,.09,.86)
@@ -69,7 +70,7 @@ export function pitCrew(scene,player){
  for(const x of [-.24,.24])rod(jack,black,[x-.055,.104,-3],[x+.055,.104,-3],.106)
  const pad=box(jack,orange,0,.08,-2.54,.38,.06,.24)
  const workers=player.wheels.map(wheel=>{
-   const crew=mechanic(true),spare=wheel.clone()
+   const crew=mechanic(true,false,teamColor),spare=wheel.clone()
    const {x,z}=wheel.position,side=Math.sign(x)
    crew.g.rotation.y=-side*Math.PI/2
    bay.add(crew.g,spare)

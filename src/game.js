@@ -33,23 +33,23 @@ function selectVehicle(spec){
  best=0
  try{best=Number(localStorage.getItem(bestKey()))||0}catch{}
  $('menu').dataset.car=spec.id
- $('modelYear').textContent=spec.year||'81'
- $('driverName').textContent=spec.year?spec.name:'Oscar Piastri'
- $('driverInfo').textContent=spec.year?spec.paint+' · '+spec.type:'McLaren Formula 1 Team'
+ $('modelYear').textContent=spec.year||spec.number
+ $('driverName').textContent=spec.driver||spec.name
+ $('driverInfo').textContent=spec.year?spec.paint+' · '+spec.type:spec.team+' · '+spec.name.split(' ').at(-1)
  refresh()
 }
 function showVehicle(spec){
  preview=spec
  $('carPreview').dataset.car=spec.id
- $('carYear').textContent=spec.year||'No. 81'
+ $('carYear').textContent=spec.year||'No. '+spec.number
  $('carName').textContent=spec.name
- $('carFinish').textContent=spec.paint+'  ·  '+spec.type
+ $('carFinish').textContent=spec.paint+'  ·  '+(spec.driver||spec.type)
  for(const button of $('carOptions').children)button.setAttribute('aria-pressed',button.dataset.id===spec.id)
 }
 for(const spec of vehicles){
  const option=document.createElement('button')
  option.dataset.id=spec.id
- option.innerHTML='<i></i><span>'+spec.name+'</span><small>'+(spec.year||'#81')+'</small>'
+ option.innerHTML='<i></i><span>'+spec.name+'</span><small>'+(spec.year||'#'+spec.number)+'</small>'
  option.firstElementChild.style.backgroundColor='#'+spec.color.toString(16).padStart(6,'0')
  option.onclick=()=>showVehicle(spec)
  $('carOptions').append(option)
@@ -213,12 +213,13 @@ function updateHUD(){
  const service=session.service
  if(session.inPit){
    msg=d< -398?'Pit entry':d>348?'Pit exit  /  Merge':session.serviced?(d<boxAt+26?'GO  /  Fresh tires':'Pit lane  /  50 mph'):
-     service?'STOP  /  Hold': 'Box 81  /  '+Math.max(0,Math.round((boxAt-d)*3.28084))+' ft'
+     service?'STOP  /  Hold': 'Box '+(selected.number||81)+'  /  '+Math.max(0,Math.round((boxAt-d)*3.28084))+' ft'
  }else if(!warn&&session.pitRequested&&d< -480&&d> -900)msg='Pit booked  /  Next entry'
  else if(!warn&&d>=-732&&d< -480)msg='Pit lane  /  B or tap Pit'
  $('hint').textContent=msg;$('hint').classList.toggle('warn',warn&&!session.inPit)
  $('service').hidden=!service
  $('hud').classList.toggle('working',!!service)
+ $('hud').classList.toggle('openSeat',cockpit&&!selected.year&&!p.crash)
  if(service){
    $('task').textContent=service<.6?'Jacks up':service<1.7?'Wheels off':service<3?'New tires':service<3.7?'Tightening':'Clear'
    $('stopTime').textContent=service.toFixed(2)+' s'

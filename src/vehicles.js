@@ -1,7 +1,10 @@
 // Approximate US body dimensions in metres. Speeds (m/s), acceleration,
 // braking and grip are gameplay tuning, not manufacturer performance claims.
+const openWheel={type:'Open-wheel',length:5.3,width:2.06,height:1.33,base:3.33,radius:.37,top:93,power:16,grip:1,braking:1}
+export const formula={...openWheel,id:'formula',name:'McLaren MCL40',team:'McLaren',driver:'Oscar Piastri',number:'81',paint:'Papaya',color:0xff7100}
+export const redBull={...openWheel,id:'redbull',name:'Red Bull RB22',team:'Red Bull Racing',driver:'Max Verstappen',number:'3',paint:'Racing blue',color:0x1236ab}
 export const vehicles=[
- {id:'formula',name:'McLaren Formula 1',paint:'Papaya',color:0xff7700,type:'Open-wheel',length:5.3,width:2.06,height:1.33,base:3.33,radius:.37,top:93,power:16,grip:1,braking:1},
+ formula,redBull,
  {id:'passat',name:'Volkswagen Passat',year:2013,paint:'Black',color:0x151820,type:'Sedan',length:4.87,width:1.83,height:1.49,base:2.80,radius:.33,top:59,power:5.8,grip:.87,braking:.85},
  {id:'atlas',name:'Volkswagen Atlas',year:2018,paint:'White',color:0xf3f4f1,type:'SUV',length:5.04,width:1.99,height:1.77,base:2.98,radius:.38,top:53,power:5.3,grip:.73,braking:.74},
  {id:'odyssey',name:'Honda Odyssey',year:2009,paint:'Light blue',color:0x87bee5,type:'Minivan',length:5.13,width:1.96,height:1.75,base:3,radius:.35,top:51,power:5,grip:.71,braking:.72},
@@ -10,8 +13,8 @@ export const vehicles=[
  {id:'tempo',name:'Ford Tempo',year:1992,paint:'White',color:0xf6f5ec,type:'2-door coupe',length:4.49,width:1.73,height:1.34,base:2.54,radius:.30,top:49,power:4.6,grip:.81,braking:.76},
  {id:'crown',name:'Ford Crown Victoria',year:1989,paint:'Gray',color:0x737981,type:'Sedan',length:5.36,width:1.97,height:1.41,base:2.90,radius:.34,top:54,power:4.9,grip:.70,braking:.70}
 ]
-export const formula=vehicles[0]
-export const roadRival=i=>vehicles[1+i%(vehicles.length-1)]
+export const roadCars=vehicles.filter(spec=>spec.year)
+export const roadRival=i=>roadCars[i%roadCars.length]
 
 // Driver's eye in chassis coordinates. The instrument panel uses the same origin.
 export function driverEye(spec){

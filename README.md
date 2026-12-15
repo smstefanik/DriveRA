@@ -8,7 +8,7 @@ Open [DriveRA.html](DriveRA.html) in a WebGL 2 browser. The file includes the ga
 
 Open **Garage**, choose a vehicle to preview it, then press **Select car**. You can switch vehicles from the main menu between sessions. Race and Time Trial use your selection. Each car has a separate best time, and the browser remembers your selection when local storage is available. Formula races have open-wheel opponents. Road races have a mixed field whose pace adjusts to the selected vehicle.
 
-The original number 81 remains available alongside seven stylized road cars. These references informed the approximate body dimensions and wheelbases. Handling is tuned for gameplay.
+Choose Oscar Piastri’s #81 McLaren MCL40 or Max Verstappen’s #3 Red Bull RB22. Both use the same handling and race against the other team. The garage also offers seven road cars. These references informed the approximate body dimensions and wheelbases. Handling is tuned for gameplay.
 
 | Model | Finish | Body |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Watch the tire and damage percentages by the speedometer. Hard impacts with a ba
 
 Press **B** or tap **Pit** anywhere on the lap to book the next stop. Repeat to cancel before entry. You can also steer right across the pit entry line after Turn 14 without booking. Requests after the split carry over to the next entry. Both Race and Time Trial allow repeat visits.
 
-Keep accelerating. The assist guides you into the lane, applies a 50 mph limit and stops at the orange number 81 board. The marshal waves you in. A trackside camera shows the crew lifting the car, changing four tires and lowering it. Service takes about 4.2 seconds and clears damage. Accelerate on the green board to leave. The camera returns to your selected driving view. The pit lane crosses the timing line and counts the lap.
+Keep accelerating. The assist guides you into the lane, applies a 50 mph limit and stops at your pit board. The marshal waves you in. A trackside camera shows the crew lifting the car, changing four tires and lowering it. Service takes about 4.2 seconds and clears damage. Accelerate on the green board to leave. The camera returns to your selected driving view. The pit lane crosses the timing line and counts the lap.
 
 ## Local server and testing
 
@@ -111,4 +111,4 @@ The [official facility map](https://www.roadamerica.com/maps) informed the bridg
 
 The course outline and minimap are adapted from [Road America.svg by Will Pittenger](https://commons.wikimedia.org/wiki/File:Road_America.svg). The outline was simplified, smoothed, scaled and redrawn with new styling. The adapted outline is available under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
-Original procedural car and scenery, with McLaren-inspired colors and number 81. Oscar Piastri appears as the driver name. The helmet is generic. This is an unofficial local fan project. The [garage still](assets/garage.jpg) uses the in-game car and crew. See [artwork notes](ART.md). Third-party licenses for [Three.js](assets/Three-LICENSE.txt) and [Barlow](assets/Barlow-LICENSE.txt) are included.
+Original procedural cars and scenery. The Formula cars use driver names and generic helmets. This is an unofficial local fan project. The [garage still](assets/garage.jpg) uses the in-game car and crew. See [artwork notes](ART.md). Third-party licenses for [Three.js](assets/Three-LICENSE.txt) and [Barlow](assets/Barlow-LICENSE.txt) are included.

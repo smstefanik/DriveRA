@@ -6,7 +6,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {vehicles} from '../src/vehicles.js'
 import {streetCar} from '../src/street.js'
 const spec=vehicles.find(v=>v.id===window.choice)
-const road=spec.id!=='formula'
+const road=!!spec.year,rb=spec.id==='redbull'
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 renderer.setSize(road?1600:2400,road?900:1350)
 renderer.shadowMap.enabled=true
@@ -21,9 +21,9 @@ scene.background=new T.Color(0x242933)
 camera.position.set(-5.8,2.3,-5.85)
 camera.lookAt(0,.83,-.2)
 camera.setViewOffset(2400,1350,-416,-60,2400,1350)
-const car=road?streetCar(spec):buildCar(0xff6600,true)
+const car=road?streetCar(spec):buildCar(spec,true)
 scene.add(car.root)
-const paper=0xe8edf3,black=0x090c12,gray=0x272c37,orange=0xff6200
+const paper=0xe8edf3,black=0x090c12,gray=0x272c37,orange=rb?0x154cfa:0xff6200
 const led=new T.MeshBasicMaterial({color:0xf6ffff,toneMapped:false})
 const stripe=new T.MeshBasicMaterial({color:orange,toneMapped:false})
 const add=(...a)=>box(scene,...a)
@@ -53,9 +53,9 @@ for(const y of [1.33,3.28]){
  add(stripe,0,y,4.62,18,.075,.05)
  add(stripe,4.58,y,0,.05,.075,12)
 }
-label(road?String(spec.year):'81','#ff7200','#12151c',4.58,2.29,1.52,2.15,1.54,-Math.PI/2)
-label(road?spec.name.split(' ')[0]:'McLaren','#ffffff','#101218',.18,2.56,4.61,3.25,.73,Math.PI)
-label(road?spec.name.split(' ').slice(1).join(' ').toUpperCase():'P I A S T R I','#ff7200','#101218',.18,1.95,4.61,spec.id==='crown'?2.3:3.25,.41,Math.PI)
+label(road?String(spec.year):spec.number,rb?'#ffdf00':'#ff7200','#12151c',4.58,2.29,1.52,2.15,1.54,-Math.PI/2)
+label(road?spec.name.split(' ')[0]:spec.team,'#ffffff','#101218',road?.18:1.1,2.56,4.61,3.25,.73,Math.PI)
+label(road?spec.name.split(' ').slice(1).join(' ').toUpperCase():spec.driver.split(' ')[1].toUpperCase().split('').join(' '),rb?'#ffdf00':'#ff7200','#101218',road?.18:1.1,1.95,4.61,spec.id==='crown'?2.3:3.25,.41,Math.PI)
 for(let i=-4;i<5;i++){
  add(gray,i*1.26,3.77,0,.43,.15,12)
  add(led,i*1.26,3.683,0,.26,.03,11.9)
@@ -73,7 +73,7 @@ const display=paint(512,256,c=>{
    for(let j=0;j<480;j++)c.fillRect(15+j,30+40*i+8*Math.sin(j*.04+i)+6*Math.sin(j*.09),2,2)
  }
 })
-for(const x of [-2.51,2.55]){
+for(const x of (road?[-2.51,2.55]:[-2.51,3.49])){
  add(black,x,2.23,4.42,1.55,1.03,.14)
  object(scene,new T.PlaneGeometry(1.44,.92),new T.MeshBasicMaterial({map:display}),x,2.23,4.34).rotation.y=Math.PI
 }
@@ -82,8 +82,8 @@ for(let i=0;i<3;i++){
  tire.position.set(3.42,road?.12+.24*i:.24+.465*i,-1.93);tire.rotation.z=-Math.PI/2;scene.add(tire)
 }
 for(const [x,z,angle,pose] of [[-1.77,2.37,2.42,0],[-2.58,1.62,2,1],[1.61,-1.5,-.96,1],[1.72,.16,-1.83,0],[1.83,2.59,-2.66,0],[-2.65,-1.23,1.14,0]]){
- if(road&&x<0&&z<0)continue
- const {g,body}=mechanic(false,pose)
+ if(x<0&&z<0)continue
+ const {g,body}=mechanic(false,pose,orange)
  g.position.set(x,0,z);g.rotation.y=angle;scene.add(g)
  body.rotation.x=.08
  if(!pose){

@@ -193,7 +193,7 @@ test('the painted width varies smoothly and the driving surface follows the pave
    }
  }
 })
-for(const spec of vehicles.slice(1))test(spec.name+' can race, brake and pit on the narrower course',()=>{
+for(const spec of vehicles.filter(v=>v.year))test(spec.name+' can race, brake and pit on the narrower course',()=>{
  const race=new Session(true,spec),p=race.player
  let brake=false,steer=0
  for(let i=0;i<90000&&!race.ended;i++){
@@ -260,4 +260,18 @@ test('front grip limits turning and countersteering catches rear slip under brak
    uncaught.update(.01,{steer:0})
  }
  assert.ok(caught.player.slip<uncaught.player.slip*.8)
+})
+
+test('both F1 cars share handling and stay out of the road grid',async()=>{
+ const {formula,redBull,roadRival}=await import('../src/vehicles.js')
+ const a=new Session(true,formula),b=new Session(true,redBull)
+ assert.equal(b.target,a.target)
+ assert.equal(b.spec.number,'3')
+ for(let i=0;i<14;i++)assert.ok(roadRival(i).year)
+ for(let i=0;i<750;i++){
+   const input={gas:true,steer:i>550?.2:0}
+   a.update(.01,input);b.update(.01,input)
+ }
+ assert.equal(a.player.s,b.player.s)
+ assert.equal(a.player.x,b.player.x)
 })

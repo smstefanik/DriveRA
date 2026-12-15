@@ -9,10 +9,12 @@ try{
  for(const {id} of vehicles){
    if(process.argv.length>2&&!process.argv.slice(2).includes(id))continue
    const page=await browser.newPage()
-   page.on('pageerror',console.error)
+   let failure
+   page.on('pageerror',err=>failure=err)
    await page.evaluate(id=>window.choice=id,id)
    await page.addScriptTag({content:code.outputFiles[0].text})
    const jpeg=await page.evaluate(()=>document.querySelector('canvas').toDataURL('image/jpeg',window.choice==='formula'?.947:.89))
+   if(failure)throw failure
    const file=id==='formula'?'garage':id
    writeFileSync('assets/'+file+'.jpg',Buffer.from(jpeg.split(',')[1],'base64'))
    console.log('Rendered',id)

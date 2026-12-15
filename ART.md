@@ -19,3 +19,16 @@ Run `node tools/passat.mjs` to export and reload-check `assets/passat.glb`.
 The GLB includes the HURYDW plate and static instruments. In-game scripts
 drive the gauges, rear camera, wheel pivots and brake lights. After changing
 the model, run `node tools/garage.mjs passat` and `npm run build`.
+
+## Formula cars
+
+The #81 McLaren and #3 Red Bull share a chassis model in `src/car.js`.
+The team textures in `src/formula/paint.js` are original drawings informed
+by the [MCL40 launch](https://www.mclaren.com/racing/formula-1/2026/mclaren-racing-reveal-livery-for-the-mclaren-mastercard-formula-1-teams-2026-challenger/)
+and the [RB22 launch](https://www.formula1.com/en/latest/article/first-look-red-bull-unveil-striking-new-livery-for-2026-f1-season.61MNwo6zMoxUtOAjS8JH0S).
+The cockpit uses separate crops of one rear camera, updated at up to 15 Hz.
+The centre post is hidden from the driver to keep the sightline clear.
+
+Run `node tools/export-cars.mjs formula redbull` to generate and reload-check
+both GLB models. Run `node tools/garage.mjs formula redbull` and then
+`npm run build` to update the garage stills and offline game.
