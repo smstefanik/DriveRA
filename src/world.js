@@ -1,3 +1,4 @@
+import {moraineCamp} from './camp.js'
 import {woodland} from './woodland.js'
 import {buildMarkers} from './marker-art.js'
 import * as T from 'three'
@@ -354,7 +355,7 @@ export function world(scene){
    const g=new T.Group()
    place(g,sample(s));scene.add(g);return g
  }
- facilities(scene,station)
+ facilities(scene,station,moraineCamp)
  scene.userData.updateMarkers=buildMarkers(station)
  for(let i=0;i<14;i++){
    const t=turns[i],g=station(t.s-12)

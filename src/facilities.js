@@ -14,7 +14,7 @@ export const buildings=[
  ...Array.from({length:8},(_,i)=>[-99-i*11,48,8,11,4,0x875742])
 ]
 
-export function facilities(scene,station){
+export function facilities(scene,station,moraineCamp){
  const rand=random(12321),steel=0x616672,concrete=0xb8b6ae,glass=0x294052,white=0xf0efed,black=0x23262a
  const colors=[0xf5f4e8,0x304a7b,0xc73621,0xf39718,0x393741,0x427574,0xe8e7e1]
  const pick=()=>colors[Math.floor(rand()*colors.length)]
@@ -229,10 +229,14 @@ export function facilities(scene,station){
    if(x> -66&&x<49||x< -249&&z===-54||rand()<.22)continue
    rv(x,z,rand()<.6?white:pick())
  }
+ let animateCamp
  for(const [s,side,off,num] of [[100,-1,40,13],[610,1,62,10],[1220,-1,56,9],[1420,-1,36,12],[1860,-1,31,13],[2970,1,63,8],[3330,1,78,7],[5870,-1,75,5]]){
    for(let j=0;j<num;j++){
      const p=sample(s+j*13,side*off).p
-     rv(p.x,p.z)
+     if(s===1860&&j===num-1){
+       pick() // Preserve the random sequence for the remaining awnings and fans.
+       animateCamp=moraineCamp(scene,p)
+     }else rv(p.x,p.z)
    }
  }
  // Bleachers are low, uncovered sections set back from the barriers.
@@ -278,6 +282,7 @@ export function facilities(scene,station){
  scene.add(arms)
  fans.forEach((fan,i)=>arms.setColorAt(i,new T.Color(fan[3])))
  scene.userData.cheer=time=>{
+   animateCamp(time)
    fans.forEach(([x,y,z],i)=>{
      const angle=.44*Math.sin(4*time+i*17)+.36
      temp.rotation.set(0,0,-angle)
