@@ -1,3 +1,4 @@
+import {strikeMarkers} from './markers.js'
 import {rearSlip} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep} from './pit.js'
@@ -95,6 +96,7 @@ function drive(p,k,gas,brake,dt,spec,assist,surface,angle){
 
 export class Session {
  constructor(race,spec=formula,difficulty='normal'){
+   this.brokenMarkers=new Map()
    this.difficulty=difficulty
    this.spec=spec
    this.target=!spec.year?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
@@ -136,6 +138,7 @@ export class Session {
    }else drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle)
    const forward=this.inPit?p.v:Math.sqrt(Math.max(0,p.v*p.v-p.side*p.side))
    p.s+=forward*dt/clamp(1-p.x*k,.75,1.35)
+   if(!this.inPit)strikeMarkers(this)
    for(const [i,b] of this.bots.entries()){
      const gap=b.s-p.s
      const pace=b.pace+clamp(-gap*.00011,-.045,.055)

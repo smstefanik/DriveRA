@@ -157,6 +157,7 @@ function buildScene(renderer,free){
    const flying=!!session.flight
    trails(session,dt)
    if(flying){
+     scene.userData.updateMarkers(session,camera)
      if(crew)crew(session)
      sparks.visible=false
      for(const car of cars)car.root.visible=false
@@ -226,6 +227,7 @@ function buildScene(renderer,free){
      pos.y+=.12*(p.cooldown-1.2)*Math.sin(p.cooldown*78)
    }
    camera.position.copy(pos)
+   if(!free)scene.userData.updateMarkers(session,camera)
    for(const section of sections)section.child.visible=section.center.distanceToSquared(pos)<660**2
    camera.lookAt(aim)
    camera.fov=fov

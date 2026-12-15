@@ -1,3 +1,4 @@
+import {buildMarkers} from './marker-art.js'
 import * as T from 'three'
 import {sample,length,turns,wrap,clamp,lineOffset,roadEdge,gridOffset} from './course.js'
 import {isGravel,pitWall,landscape,groundAt,margin,pitDistance,pitBarrier,pitOuter,pitApron} from './terrain.js'
@@ -242,15 +243,7 @@ export function world(scene){
    place(g,sample(s));scene.add(g);return g
  }
  facilities(scene,station)
- for(const i of [0,2,4,5,7,10,11,13]){
-   const {s}=turns[i],side=-Math.sign(sample(s).k)
-   for(let j=1;j<=(i===5?3:5);j++){
-     const g=station(s-42-j*30.48)
-     const x=side*Math.min(9.4,margin(s-42-j*30.48,side)-1.3)
-     box(g,0x717679,x,.65,-.1,.12,1.3,.12)
-     sign(g,String(j),'#111318','#fffdf1',x,1.8,0,1.55,1.67)
-   }
- }
+ scene.userData.updateMarkers=buildMarkers(station)
  for(let i=0;i<14;i++){
    const t=turns[i],g=station(t.s-12)
    box(g,0x6b6e65,-Math.sign(sample(t.s).k)*9.6,.62,-.1,.1,1.3,.1)
