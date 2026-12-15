@@ -1,3 +1,4 @@
+import {passat as buildPassat} from './passat/body.js'
 import {driverEye} from './vehicles.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -58,7 +59,8 @@ const dark=panel(trim),plastic=panel(cladding)
 const head=panel(0xb8c6d0,.16,.4),amber=panel(0xfa851a)
 const lens=new T.MeshBasicMaterial({color:0xf5faff,side:T.DoubleSide})
 
-export function streetCar(spec){
+export function streetCar(spec,detail=true){
+ if(spec.id==='passat')return buildPassat(spec,detail)
  const {id,name,width,height:h,base,radius:r}=spec
  const w=width/2,l=spec.length/2
  const element=id==='element',atlas=id==='atlas',van=id==='odyssey',camry=id==='camry'
@@ -318,6 +320,7 @@ function instruments(dash,spec,accent){
 }
 
 export function roadDash(car,spec){
+ if(car.dash)return car.dash
  const {id,width}=spec,eye=new T.Vector3(...driverEye(spec))
  const [,cowl,,front,,a,,roofWidth]=profiles[id]
  const vintage=id==='crown',vw=id==='atlas'||id==='passat',honda=id==='element'||id==='odyssey'

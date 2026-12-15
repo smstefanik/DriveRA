@@ -6,3 +6,16 @@
 Built-in imagegen prompt
 
 Generate a photoreal, spectacular wide 16:9 2048x1152 cinematic motorsport action photograph, an edge-to-edge racing game menu BACKGROUND ONLY, no interface, no titles, no overlay typography. A single modern McLaren Formula One racing car, rich vivid luminous papaya orange and bare black carbon fiber McLaren racing livery, crisp number 81 on the nose, authentic racing sponsor decals, black slicks with thin yellow sidewall rings, halo and small anonymous helmet with black visor (no visible face), charging toward camera at speed on the Road America race circuit at Elkhart Lake Wisconsin. Dramatic low front three-quarter tracking shot taken from just above the asphalt, nose pointing diagonally toward lower LEFT, rear toward right. Crucial asymmetrical composition: the entire car is on the RIGHT side of the photograph, centered at x=71%, y=54%, big, occupies about 55% of image width, clearly visible from front wing at x=42% to rear wing at x=97%. Leave the left 40% empty dark negative space of shadowy forest and track. Haut couture of motorsport photography, ultra crisp detailed car, panning background and strongly motion streaked dark textured asphalt foreground, dynamic sense of speed, red and yellow striped kerbs sweeping toward bottom right, blurred catch fence and dense wooded Wisconsin tree line, soft atmospheric hills. Warm late afternoon sun coming through trees high behind the car on the right, gorgeous golden rays and glowing bright rim light, hints of warm bright sky through treetops, deep cool dark charcoal teal shadows on left and bottom, realistic, high contrast, editorial quality, exhilarating. No other vehicles, no added lettering or watermark, no frames.
+
+## 2013 Passat SE
+
+The player model and the garage render share the mesh and PBR materials in
+`src/passat/`. The standalone game constructs the car locally. The opponent
+omits the detailed instruments, and the player's rear camera runs at up to
+15 Hz. The paint uses a filtered track cubemap captured on first use.
+The door mirrors use that environment, while the centre mirror is live.
+
+Run `node tools/passat.mjs` to export and reload-check `assets/passat.glb`.
+The GLB includes the HURYDW plate and static instruments. In-game scripts
+drive the gauges, rear camera, wheel pivots and brake lights. After changing
+the model, run `node tools/garage.mjs passat` and `npm run build`.

@@ -32,7 +32,7 @@ export function createScene(canvas){
    const entry=players.get(spec)
    player=entry.car;wheel=entry.dash;crew=entry.team
    if(!fields.has(street)){
-     const rivals=colors.map((color,i)=>street?streetCar({...roadRival(i),color}):buildCar(color))
+     const rivals=colors.map((color,i)=>street?streetCar({...roadRival(i),color},false):buildCar(color))
      rivals.forEach(car=>scene.add(car.root))
      fields.set(street,rivals)
    }
@@ -52,6 +52,46 @@ export function createScene(canvas){
  for(let i=0;i<24;i++){
    const spark=new T.Mesh(new T.BoxGeometry(.033,.033,.19),new T.MeshBasicMaterial({color:i%3?0xffc14e:0xfffadb}))
    sparks.add(spark)
+ }
+ // Capture local lighting once for the Passat's glossy paint and chrome.
+ // Limit image-based lighting to the car so other track materials stay unchanged.
+ let probe,mirror,mirrorTime=-1
+ function passLighting(root){
+   if(!probe){
+     const target=new T.WebGLCubeRenderTarget(128)
+     const capture=new T.CubeCamera(.1,5800,target)
+     capture.position.copy(root.position);capture.position.y+=1.43
+     root.visible=false
+     capture.update(renderer,scene)
+     root.visible=true
+     const filter=new T.PMREMGenerator(renderer)
+     probe=filter.fromCubemap(target.texture)
+     filter.dispose();target.dispose()
+   }
+   root.traverse(m=>{
+     if(!m.material?.isMeshPhysicalMaterial)return
+     m.material.envMap=probe.texture
+     m.material.envMapIntensity=.81
+     m.material.needsUpdate=true
+   })
+   root.userData.lit=true
+ }
+ function rearView(){
+   if(!mirror){
+     const rt=new T.WebGLRenderTarget(384,104)
+     rt.texture.repeat.x=-1;rt.texture.offset.x=1
+     wheel.screen.material=new T.MeshBasicMaterial({map:rt.texture})
+     mirror={rt,cam:new T.PerspectiveCamera(19,384/104,.22,5800)}
+   }
+   const now=performance.now()
+   if(now-mirrorTime<67&&mirrorTime>=0)return
+   mirrorTime=now
+   const {rt,cam}=mirror
+   cam.position.copy(player.root.localToWorld(new T.Vector3(0,1.29,.1)))
+   cam.lookAt(player.root.localToWorld(new T.Vector3(0,.77,11)))
+   player.root.visible=false
+   renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null)
+   player.root.visible=true
  }
  let w,h
  return (session,cockpit,dt)=>{
@@ -109,7 +149,10 @@ export function createScene(canvas){
      })
    }
    wheel.group.visible=seat
-   if(cockpit)wheel.update(gear(p.v),Math.round(p.v*2.23694),revs(p.v),p.steer)
+   if(cockpit||wheel.screen){
+     const speed=wheel.screen?p.v*formula.top/session.spec.top:p.v
+     wheel.update(gear(speed),Math.round(p.v*2.23694),revs(speed),p.steer,seat?camera.aspect:2)
+   }
    player.hide.forEach(m=>m.visible=!seat)
    let {pos,aim,fov}=drivingView(session,seat,camera.aspect)
    if(seat){
@@ -132,6 +175,8 @@ export function createScene(canvas){
    camera.fov=fov
    camera.updateProjectionMatrix()
    sky.position.copy(pos)
+   if(session.spec.id==='passat'&&!player.root.userData.lit)passLighting(player.root)
+   if(seat&&wheel.screen)rearView()
    renderer.render(scene,camera)
  }
 }
