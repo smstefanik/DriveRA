@@ -337,11 +337,10 @@ function updateRadio(){
    radio.querySelector('b').textContent=selected.driver?.split(' ').at(-1)??'Stefanik'
    radio.querySelector('em').textContent=selected.number||'P'+session.rank
    radio.querySelector('small').textContent=selected.team||selected.name.split(' ')[0]
-   radio.querySelector('strong').textContent=call.text
    radio.classList.toggle('penalty',call.id==='penalty')
  }
- const detail=radio.querySelector('span')
- if(detail.textContent!==call.detail)detail.textContent=call.detail
+ const message=radio.querySelector('strong')
+ if(message.textContent!==call.text)message.textContent=call.text
 }
 
 function updateHUD(input={}){

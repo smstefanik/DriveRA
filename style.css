@@ -283,9 +283,8 @@ dialog a{color:inherit}
 #radio i:nth-child(3n){height:68%;animation-delay:-.31s}
 #radio i:nth-child(2n){height:85%;animation-delay:-.18s}
 #radio i:nth-child(5n+1){height:50%;animation-delay:-.12s}
-#radio strong,#radio span{font:.62em/1.22 Arial,sans-serif;text-align:left;letter-spacing:0;display:block}
-#radio strong{font-weight:700}
-#radio strong:before,#radio span:after{content:'"'}
+#radio strong{font:700 .62em/1.22 Arial,sans-serif;text-transform:none;text-align:left;letter-spacing:0;display:block}
+#radio strong:before,#radio strong:after{content:'"'}
 #radio.penalty strong{color:#ff6257}
 #service.go b:before,#service.hold b:before{display:inline-block;content:"";width:.68em;height:.68em;border-radius:50%;background:#ff443b;box-shadow:0 0 10px #ff342b}
 @media(prefers-reduced-motion:no-preference){

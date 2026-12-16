@@ -1,51 +1,30 @@
 # DriveRA team radio
 
-Each lap has 12 scheduled calls, including two pit reminders on lap two. Numbers below illustrate a P4 race with 85% tire life, 3% damage and a 105.32-second opening lap. Actual readings follow your car.
+Each lap has 5 scheduled calls, including two pit reminders on lap two. Numbers below illustrate a P4 race with 85% tire life, 3% damage and a 105.32-second opening lap. Actual readings follow your car.
 
 ## Lap 1
 
-1. **Race start** Push this lap!
-2. **Turn One** Give them room. We need all four wheels.
-3. **Turn Three** Get the car straight before you floor it.
-4. **P4.** One move puts us on the podium.
-5. **Turn Five** Brake in a straight line down the hill.
-6. **Damage report** 3% damage.
-7. **Carousel** Be patient. It goes on forever.
-8. **Carousel exit** Unwind the wheel. Feed in the power.
-9. **Tire report** 85% tire life left.
-10. **Canada Corner** Eyes up. Pick your braking marker.
-11. **Turn Fourteen** Get a good run up the hill.
-12. **Pit straight** Stay out. We box next lap.
+1. **“Push this lap!”**
+2. **“You’re P4. One move puts us on the podium.”**
+3. **“We’re seeing 3% damage.”**
+4. **“You’ve got 85% tire life left.”**
+5. **“Stay out. We box next lap.”**
 
 ## Lap 2
 
-1. **Box, box.** Lap 2 · Press B or tap Pit
-2. **Lap one** 105.32 seconds. Let’s beat that.
-3. **Back straight** Use the slipstream if you can.
-4. **Tire report** 85% tire life left.
-5. **Turn Five** Watch the inside. Don’t leave the door open.
-6. **Turn Five** Easy on the throttle at the apex.
-7. **Damage report** 3% damage.
-8. **Turn Eight** Slow in, quick out. Set up the Carousel.
-9. **Carousel** Hold that arc. Wait for the exit.
-10. **The Kink** Small inputs. Let it run out wide.
-11. **Pit strategy** Box this lap. Entry after Turn Fourteen.
-12. **Box, box.** Lap 2 · Press B or tap Pit
+1. **“Box, box. Press B or tap Pit to confirm.”**
+2. **“You did lap one in 105.32 seconds. Let’s beat that.”**
+3. **“We’re seeing 3% damage.”**
+4. **“Easy through the Kink. Let it run out wide.”**
+5. **“Box, box. Press B or tap Pit to confirm.”**
 
 ## Lap 3
 
-1. **Final lap** Fresh tires. Make them count.
-2. **P4.** Eyes on P3. Go get them.
-3. **Moraine Sweep** Push, push!
-4. **85% tire life left.** 3% damage.
-5. **Turn Six** Over the crest. Trust your turn-in.
-6. **Carousel** Save some grip for the exit.
-7. **Carousel exit** Build speed for the straight.
-8. **The Kink** Eyes through the corner. Smooth hands.
-9. **Canada Corner** Last big braking zone. Make it count.
-10. **Final lap · P4** Push to the line.
-11. **Turn Fourteen** One more exit. Make it a good one.
-12. **Pit straight** Stay on it. Every tenth counts.
+1. **“Last lap on fresh tires. Make them count.”**
+2. **“Push, push!”**
+3. **“You’ve got 85% tire life left. We’re seeing 3% damage.”**
+4. **“Build speed out of the Carousel for the straight.”**
+5. **“You’re P4. Push to the line.”**
 
 ## Opening position messages
 
@@ -62,7 +41,15 @@ The team picks one of two lines for your position.
 
 ## Other variations
 
-- A confirmed pit request changes both box reminders to “Pit confirmed · Steer right after T14” and the strategy update to “Stop confirmed. Look for your crew.”
-- Missing the stop adds “+60 s penalty” with “Missed lap 2 stop” and changes the final lap opener to “One lap left. Keep it clean.”
-- With a clean car you get “No damage detected.”
-- On the final lap, the team calls out the next position. Leaders get “You’re leading. Make them chase.”, “Bring it home.” and “No donuts until the flag.”
+- A confirmed pit request changes both reminders to **“Box, box. Keep right after Turn 14.”**
+- Missing the stop replaces the final lap opener with **“We missed the stop. That’s a 60-second penalty.”**
+- With a clean car you get **“We’re seeing no damage.”**
+- Final lap leaders hear **“You’re leading. Bring it home.”**
+
+## Race events
+
+Crashes, passes and lost positions each have four lines. The team uses all four in random order before repeating any, and never repeats the same line back to back. These calls are extra and do not count toward the five scheduled calls per lap.
+
+- **“Are you okay? Can you hear me?”** takes priority over position changes during crash recovery.
+- **“Nice pass! You’re P3 now.”** and **“We’ve been passed. You’re P4 now.”** use your new position.
+- Pit lane position changes and jumps to turns do not trigger pass calls.
