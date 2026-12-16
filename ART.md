@@ -118,3 +118,37 @@ A single square photoreal UV texture sheet for a game model of a 1989 Ford LTD C
 ### wheelGrid
 
 A square 3x3 EXACT regular grid of 9 carefully isolated photoreal steering wheels, perfectly straight-on driver view, holes fully transparent, no background, no shadows outside, no text labels outside wheels. Each wheel centered in its equal square cell, using 94% of cell width. All road wheels perfectly round with original horn emblems and leather grain. Row one from left: 2013 black VW Passat silver multifunction wheel, 2009 gray Honda Odyssey 4 spoke, 2003 black Honda Element. Row two: 1999 gray Toyota Camry 4 spoke, 1992 burgundy Ford Tempo airbag wheel, 1992 charcoal Geo Prizm two spoke. Row three: 1989 dark brown Crown Victoria Ford horizontal wide horn pad two spoke, modern McLaren F1 rectangular racing steering wheel with black grips colorful knobs and large black blank central LCD, Red Bull F1 rectangular racing wheel colorful knobs and large black blank central LCD. equal centers exactly at 1/6, 1/2, 5/6. Transparent cutouts.
+
+## Road America advertising
+
+The tiles in `src/sponsor-art.js` run left to right, four per row. Each tile includes a billboard and a wide panel. Placements are fictional. No endorsement is implied.
+
+- [bosch](https://upload.wikimedia.org/wikipedia/commons/1/16/Bosch-logo.svg)
+- [brembo](https://upload.wikimedia.org/wikipedia/commons/8/82/Brembo_logo_%282022%29.svg)
+- [castrol](https://upload.wikimedia.org/wikipedia/commons/4/40/Castrol_logo_2023.svg)
+- [culvers](https://upload.wikimedia.org/wikipedia/commons/2/25/Culver%27s_Logo.svg)
+- [fleet](https://upload.wikimedia.org/wikipedia/commons/a/a8/Fleet_Farm_logo.svg)
+- [goodyear](https://upload.wikimedia.org/wikipedia/en/c/cc/Goodyear_Logo_2025.svg)
+- [harley](https://upload.wikimedia.org/wikipedia/commons/b/bb/Harley_Davidson_orange_logo.svg)
+- [leinenkugels](https://upload.wikimedia.org/wikipedia/en/6/68/Jacob_Leinenkugel_Brewing_Company.png)
+- [michelin](https://upload.wikimedia.org/wikipedia/en/2/25/Michelin_%282017%29.svg)
+- [miller](https://upload.wikimedia.org/wikipedia/en/f/f3/MillerLite2014.png?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail_unscaled)
+- [milwaukee](https://upload.wikimedia.org/wikipedia/commons/d/de/Milwaukee_Logo.svg)
+- [mobil](https://upload.wikimedia.org/wikipedia/commons/5/5c/Mobil1_logo.png)
+- [pirelli](https://upload.wikimedia.org/wikipedia/commons/b/b9/Pirelli_-_logo_full_%28Italy%2C_1997%29.svg)
+- [porsche](https://cdn.worldvectorlogo.com/logos/porsche-1.svg)
+- [shell](https://upload.wikimedia.org/wikipedia/en/e/e8/Shell_logo.svg)
+- [tag](https://upload.wikimedia.org/wikipedia/commons/d/de/TAG_Heuer_Logo.svg)
+- [weathertech](https://upload.wikimedia.org/wikipedia/commons/a/a7/Weathertech_Logo.png)
+- [corvette](https://cdn.worldvectorlogo.com/logos/corvette.svg)
+- [johnsonville](https://cdn.worldvectorlogo.com/logos/johnsonville.svg)
+- [kohler](https://cdn.worldvectorlogo.com/logos/kohler.svg)
+- [kwik](https://www.roadamerica.com/sites/main/files/main-images/kwik_trip_box.jpg?1636047617)
+- [menards](https://upload.wikimedia.org/wikipedia/commons/e/e0/Menards_Stripe_Logo.svg)
+- [mission](https://www.roadamerica.com/sites/main/files/main-images/mission_foods_logo_.png?1695241040)
+- [motul](https://www.roadamerica.com/sites/main/files/main-images/motul_logo.svg_.png?1750973066)
+- [rolex](https://upload.wikimedia.org/wikipedia/commons/f/f4/Logo_da_Rolex.png)
+- [sargento](https://www.roadamerica.com/sites/main/files/main-images/sargento_1342x398_0.png?1636047617)
+- [snap](https://cdn.worldvectorlogo.com/logos/snap-on.svg)
+- [corvetteText](https://cdn.worldvectorlogo.com/logos/corvette-2.svg)
+- Pump Log, Mow Log and Water Log use the existing app artwork in `src/billboard-icons.js`. DriveRA uses the game title.

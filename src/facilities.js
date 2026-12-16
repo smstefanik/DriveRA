@@ -1,3 +1,4 @@
+import {fascia,panel} from './billboards.js'
 import {turnSevenFans} from './turn-seven.js'
 import * as T from 'three'
 import {boxAt,pitMph} from './pit.js'
@@ -33,7 +34,7 @@ export function facilities(scene,station,moraineCamp){
    const {p,right}=sample(s,x)
    block(p.x,p.y+dy,p.z,w,h,l,col,Math.atan2(-right.z,right.x))
  }
- function bridge(s,label,bg,fg,width=27,truck=false){
+ function bridge(s,names,width,truck=false){
    const g=station(s)
    for(const side of [-1,1]){
      const x=side*width*.5
@@ -48,30 +49,30 @@ export function facilities(scene,station,moraineCamp){
      box(g,black,x,5.01,0,.39,.07,7.94)
    }
    for(const side of [-1,1]){
-     sign(g,label,fg,bg,0,6.67,side*4.03,width+6.98,2.58).rotation.y=side===1?0:Math.PI
+     fascia(g,names,0,6.67,side*4.03,width+6.98,2.58)
      box(g,steel,0,8.9,3.6*side,width+7,.11,.1)
      for(let x=-width/2;x<width/2;x+=3)box(g,steel,x,8.5,3.6*side,.1,.9,.1)
    }
    if(truck){
      box(g,0xf8ba24,-1,10.74,0,16,3.52,2.65)
-     sign(g,'SARGENTO','#fff0a8','#291710',-1,10.7,1.36,10,2.5)
+     panel(g,'sargento',-1,10.7,1.36,13,3)
      box(g,0xeab327,8.6,10,0,3.12,3,2.65)
      box(g,glass,9.14,10.64,0,2.11,1.16,2.72)
      for(const x of [-7.9,-6.6,5.6,6.8,9.52])rod(g,black,[x,8.68,-1.3],[x,8.68,1.3],.65)
    }
    bake(g)
  }
- bridge(1530,'WE’RE REAL CHEESE PEOPLE','#251c13','#ffda52',30,true)
- bridge(2594,'C O R V E T T E','#19202a','#ffffff',26)
- bridge(3432,'ROAD  AMERICA    /    CAROUSEL','#1d4634','#ffffff',27)
- bridge(4145,'M I S S I O N','#af2220','#fff3dc',30)
+ bridge(1530,['sargento','sargento','sargento'],30,true)
+ bridge(2594,['corvette','corvetteText','corvette'],26)
+ bridge(3432,['pirelli','pirelli','pirelli'],27)
+ bridge(4145,['mission','mission','mission'],30)
  const front=station(length-292)
  for(const x of [-12,pitWall+.22,24])box(front,concrete,x,3,0,x===pitWall+.22?.42:1.8,7,6)
  box(front,steel,6,6.82,0,39,2.47,6)
  box(front,white,6,8.12,0,40,.17,6.1)
  for(const side of [-1,1]){
    sign(front,'ROAD AMERICA','#191b20','#ffffff',-2.3,6.82,3.02*side,20,2.48).rotation.y=side===1?0:Math.PI
-   sign(front,'RA   /   ELKHART LAKE','#fff','#151619',16,6.82,3.02*side,16.5,2.48).rotation.y=side===1?0:Math.PI
+   panel(front,'porsche',16,6.82,3.02*side,16.5,2.48).rotation.y=side===1?0:Math.PI
  }
  bake(front)
  // Glass timing tower on driver's left, with the cantilevered starter box.
