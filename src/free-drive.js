@@ -1,4 +1,4 @@
-import {rearSlip} from './handling.js'
+import {rearSlip,reverseLimit} from './handling.js'
 import {Vector3} from 'three'
 import {clamp} from './course.js'
 
@@ -147,7 +147,7 @@ export class FreeDrive{
    p.braking=p.reverse?gas:brake
    const power=p.reverse?brake:gas
    const accel=p.braking?-12*s.braking:power?(p.reverse?3:s.power):-1.1-.03*p.v
-   p.v=clamp(p.v+dt*accel,0,p.reverse?7:s.top)
+   p.v=clamp(p.v+dt*accel,0,p.reverse?reverseLimit:s.top)
    const heading=p.yaw-p.slip
    const load=p.reverse?0:p.steer*Math.min(1,p.v*p.v*.59/(s.base*11*s.grip))
    rearSlip(p,load,power,p.braking,.8,dt)

@@ -1,5 +1,5 @@
 import {strikeMarkers} from './markers.js'
-import {rearSlip} from './handling.js'
+import {rearSlip,reverseLimit} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep,rivalPit,pitPenalty} from './pit.js'
 import {pitDistance,pavement,smooth,margin,pitApron,pitBarrier,pitOuter,pitWall} from './terrain.js'
@@ -175,7 +175,7 @@ export class Session {
      p.v=2.8*4*progress*(1-progress)
    }else if(p.reverse){
      const reversePower=input.gas?-12:input.brake?4:-9
-     p.v=clamp(before+reversePower*dt,0,this.inPit?3:7)
+     p.v=clamp(before+reversePower*dt,0,this.inPit?3:reverseLimit)
      if(!p.v)p.reverse=false
    }else{
      p.v=clamp(p.v+(accel-dir.y*10*Math.cos(angle))*dt,0,spec.top*(1-.195*p.damage))

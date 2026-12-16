@@ -14,8 +14,9 @@ test('every car crosses the sidewalk and breaks the doors and stops at concessio
    assert.ok(Math.abs(p.z-(-20+car.length/2))<.04)
    assert.ok(lotFrame(p,car).p.y>.12)
    assert.equal(p.v,0)
-   drive(game,{brake:true},610)
+   drive(game,{brake:true},480)
    assert.ok(p.reverse&&p.z>15)
+   drive(game,{gas:true},150)
    drive(game,{gas:true,steer:1},200)
    assert.ok(p.x>0&&p.yaw>0)
    assert.deepEqual(game.bots,[])
@@ -100,4 +101,11 @@ test('reversing topples the light away from the rear bumper',()=>{
  drive(game,{brake:true},65)
  const [lamp]=game.fallen.filter(Boolean)
  assert.ok(Math.cos(lamp.angle)>.99)
+})
+
+test('free drive caps reverse at 50 mph',()=>{
+ const game=new FreeDrive(vehicles[0])
+ Object.assign(game.player,{z:12,reverse:true,v:22.3})
+ drive(game,{brake:true},10)
+ assert.ok(Math.abs(game.player.v-22.352)<1e-6)
 })

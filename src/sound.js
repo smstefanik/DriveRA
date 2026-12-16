@@ -1,5 +1,5 @@
 import {revs} from './racing.js'
-let ctx,gain,tones,noise
+let ctx,gain,tones,noise,tireGain,tireBands
 export function initSound(){
  if(!window.AudioContext)return
  if(!ctx){
@@ -12,6 +12,25 @@ export function initSound(){
    noise=ctx.createBuffer(1,ctx.sampleRate*.45,ctx.sampleRate)
    const samples=noise.getChannelData(0)
    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+   // Two narrow resonances give the rubber a pitch over a wider scraping sound.
+   tireGain=ctx.createGain()
+   tireGain.gain.value=0
+   tireGain.connect(ctx.destination)
+   const rubber=ctx.createBufferSource()
+   rubber.buffer=noise
+   rubber.loop=true
+   tireBands=[[42,1],[64,.8],[4,.16]].map(([q,level])=>{
+     const band=ctx.createBiquadFilter()
+     band.type='bandpass'
+     band.Q.value=q
+     rubber.connect(band)
+     const mix=ctx.createGain()
+     mix.gain.value=level
+     band.connect(mix)
+     mix.connect(tireGain)
+     return band
+   })
+   rubber.start()
  }
  ctx.resume().catch(()=>{})
 }
@@ -33,11 +52,20 @@ export function beep(high){
  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.21)
  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.23)
 }
-export function engine(v,gas,enabled){
+export function engine(v,gas,enabled,player){
  if(!ctx)return
  const hz=v<=22?58+v*10:210+revs(v)*85
  tones.forEach((t,i)=>t.frequency.setTargetAtTime(hz*[1,1.014,2.996][i],ctx.currentTime,.034))
  gain.gain.setTargetAtTime(enabled?(gas?.048:.021):0,ctx.currentTime,.028)
+ const t=ctx.currentTime
+ const skid=enabled&&player&&!player.surface?Math.max(player.burnout||0,player.v>0?player.skid:0):0
+ if(skid>0){
+   const pitch=690+310*skid+Math.min(player.v,70)*3+32*Math.sin(t*47)+19*Math.sin(t*81)
+   tireBands[0].frequency.setTargetAtTime(pitch,t,.014)
+   tireBands[1].frequency.setTargetAtTime(pitch*1.46,t,.018)
+   tireBands[2].frequency.setTargetAtTime(pitch*2.1,t,.025)
+ }
+ tireGain.gain.setTargetAtTime(.78*skid,t,skid?.025:.04)
 }
 
 export function glassBreak(){

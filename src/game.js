@@ -343,7 +343,7 @@ function loop(now){
  const p=session.player,grid=session.startRevs||0
  const rpmSpeed=Math.max(p.v*formula.top/selected.top,21*(p.burnout||0),22*grid)
  const powered=(p.reverse?input.brake:input.gas)&&session.launchPower!==0&&!p.braking&&!session.service&&!p.crash
- engine(rpmSpeed,grid>0||powered,sound&&!session.stalled)
+ engine(rpmSpeed,grid>0||powered,sound&&!session.stalled,p)
  updateHUD();render(session,cockpit,dt)
  if(session.ended)finish()
 }

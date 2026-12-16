@@ -160,3 +160,12 @@ test('hold brake to stop, reverse and steer, then accelerate forward on track or
    assert.ok(p.s>backed&&!p.reverse)
  }
 })
+
+test('reverse caps at 50 mph on track and 3 m/s in pit lane',()=>{
+ for(const pit of [false,true]){
+   const g=new Session(false)
+   Object.assign(g.player,{s:-250,x:pit?12:0,reverse:true,v:pit?2.95:22.3})
+   for(let i=0;i<10;i++)g.update(.01,brake)
+   assert.ok(Math.abs(g.player.v-(pit?3:22.352))<1e-6)
+ }
+})

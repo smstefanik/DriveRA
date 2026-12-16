@@ -6,12 +6,12 @@ try{
  const page=await browser.newPage()
  const bundle=await build({stdin:{contents:`
  import {initSound,engine} from './src/sound.js'
- window.renderEngine=async (speed,on)=>{
+ window.renderEngine=async (speed,on,player)=>{
    const ctx=new OfflineAudioContext(2,24000,48000)
    window.AudioContext=function(){return ctx}
    ctx.resume=async ()=>{}
    initSound()
-   engine(speed,true,on)
+   engine(speed,true,on,player)
    const buffer=await ctx.startRendering()
    const data=buffer.getChannelData(0).slice(12000)
    let peak=0,rms=0,crossings=0
@@ -23,14 +23,24 @@ try{
    return {peak,rms:Math.sqrt(rms/data.length),crossings}
  }
  `,resolveDir:process.cwd()},bundle:true,write:false})
- const render=async(speed,on=true)=>{
+ const render=async(speed,on=true,player)=>{
    await page.addScriptTag({content:bundle.outputFiles[0].text})
-   return page.evaluate(([speed,on])=>window.renderEngine(speed,on),[speed,on])
+   return page.evaluate(([speed,on,player])=>window.renderEngine(speed,on,player),[speed,on,player])
  }
  const idle=await render(0),redline=await render(21.9),muted=await render(21.9,false)
  assert.ok(idle.rms>.002&&redline.rms>.002)
  assert.ok(redline.crossings>3*idle.crossings)
  assert.ok(redline.peak<1&&idle.peak<1)
  assert.equal(muted.peak,0)
- console.log({idle,redline,muted})
+ const slide={v:25,skid:1}
+ const squeal=await render(0,true,slide)
+ const light=await render(0,true,{...slide,skid:.25})
+ assert.ok(squeal.rms>light.rms&&squeal.peak<1)
+ assert.ok(squeal.crossings>idle.crossings*2)
+ assert.equal((await render(0,false,slide)).peak,0)
+ for(const player of [{...slide,surface:"Grass"},{...slide,v:0},{...slide,skid:0}]){
+   const quiet=await render(0,true,player)
+   assert.ok(Math.abs(quiet.rms-idle.rms)<1e-6)
+ }
+ console.log({idle,redline,muted,light,squeal})
 }finally{await browser.close()}

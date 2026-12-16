@@ -1,5 +1,7 @@
 import {clamp} from './course.js'
 
+export const reverseLimit=50*.44704 // mph to m/s
+
 // Slip is the angle between the body and the direction of travel.
 // Give the driver a progressive breakaway and a faster catch than release.
 export function rearSlip(p,load,gas,brake,assist,dt){
