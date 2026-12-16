@@ -75,6 +75,19 @@ try{
  assert.ok(!await page.isChecked('#drive-auto'))
  assert.ok(!await page.isChecked('#drive-braking'))
  assert.equal(await page.textContent('#handling [aria-pressed=true]'),'Easy')
+ await page.getByText('Back',{exact:true}).tap()
+ await page.setViewportSize({width:844,height:390})
+ await page.tap('#race')
+ await page.tap('#start')
+ await page.waitForSelector('#tower li.player')
+ const field=await page.locator('#tower li').count()
+ assert.ok(field>3)
+ for(const [width,height,compact] of [[844,390,true],[1024,768,false],[768,1024,false],[390,844,true]]){
+   await page.setViewportSize({width,height})
+   const visible=await page.locator('#tower li:visible').count()
+   assert.ok(compact ? visible>=2 && visible<=3 : visible===field,`${width}x${height} shows ${visible} of ${field}`)
+   assert.ok(await page.isVisible('#tower li.player'))
+ }
  assert.deepEqual(errors,[])
  console.log('Offline app, fullscreen help, independent aids, saved difficulty, three cameras and arrows passed')
 }finally{await browser.close()}
