@@ -1,10 +1,14 @@
+import radioBytes from '../assets/TeamRadioF1FX.wav' with {type:'bytes'}
 import {revs} from './racing.js'
-let ctx,gain,tones,noise,tireGain,tireBands
+let ctx,radioReady,track,gain,tones,noise,tireGain,tireBands
 export function initSound(){
  if(!window.AudioContext)return
  if(!ctx){
    ctx=new AudioContext()
-   gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination)
+   radioReady=ctx.decodeAudioData(radioBytes.slice().buffer)
+   track=ctx.createGain()
+   track.connect(ctx.destination)
+   gain=ctx.createGain();gain.gain.value=0;gain.connect(track)
    const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1280;filter.connect(gain)
    tones=['sawtooth','triangle','sine'].map(type=>{
      const o=ctx.createOscillator();o.type=type;o.connect(filter);o.start();return o
@@ -15,7 +19,7 @@ export function initSound(){
    // Two narrow resonances give the rubber a pitch over a wider scraping sound.
    tireGain=ctx.createGain()
    tireGain.gain.value=0
-   tireGain.connect(ctx.destination)
+   tireGain.connect(track)
    const rubber=ctx.createBufferSource()
    rubber.buffer=noise
    rubber.loop=true
@@ -33,6 +37,7 @@ export function initSound(){
    rubber.start()
  }
  ctx.resume().catch(()=>{})
+ return radioReady
 }
 export function impact(){
  if(!ctx)return
@@ -80,4 +85,19 @@ export function glassBreak(){
    ring.connect(volume);volume.connect(ctx.destination)
    ring.start(t);ring.stop(t+.23)
  }
+}
+
+// Keep the radio outside the engine/skid mix so frame updates cannot undo the dip.
+export async function radioChirp(){
+ if(!ctx)return
+ const clip=await radioReady
+ const t=ctx.currentTime,offset=.16 // Skip the recording's quiet lead-in.
+ track.gain.cancelScheduledValues(t)
+ track.gain.setTargetAtTime(.28,t,.008)
+ track.gain.setTargetAtTime(1,t+clip.duration-offset,.085)
+ const source=ctx.createBufferSource(),level=ctx.createGain()
+ source.buffer=clip
+ level.gain.value=1.35
+ source.connect(level);level.connect(ctx.destination)
+ source.start(t,offset)
 }

@@ -1,4 +1,4 @@
-import {timingTower} from './timing.js'
+import {timingTower,defaultInitials} from './timing.js'
 import {prepareSkins} from './road/skins.js'
 import {atlasReady} from './atlas/materials.js'
 import {graphicsPicker} from './visuals.js'
@@ -9,8 +9,9 @@ import {Session,gear,revs,format} from './racing.js'
 import {Flight} from './flight.js'
 import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
-import {boxAt,boxX,serviceTime,crewTime,pitMph,tolerance,pitPenalty} from './pit.js'
-import {beep,impact,glassBreak,initSound,engine} from './sound.js'
+import {boxAt,boxX,serviceTime,crewTime,pitMph,tolerance} from './pit.js'
+import {raceRadio} from './radio.js'
+import {radioChirp,beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
@@ -34,8 +35,23 @@ try{
  selected=vehicles.find(car=>car.id===(saved==='escort'?'tempo':saved))||formula
  sound=localStorage.getItem('ra-audio')!=='off'
 }catch{}
+const initials=$('initials')
+const initialsKey=()=> 'ra-initials-'+selected.id
+const cleanInitials=value=>value.replace(/[^a-z]/gi,'').slice(0,3).toUpperCase()
+initials.onfocus=()=>initials.select()
+initials.oninput=()=>{
+ const code=cleanInitials(initials.value)
+ if(code!==initials.value)initials.value=code
+ save(initialsKey(),code)
+}
+initials.onkeydown=e=>{
+ if(e.key==='Enter')initials.blur()
+}
 function selectVehicle(spec){
  selected=spec
+ initials.placeholder=defaultInitials(spec)
+ initials.value=''
+ try{initials.value=cleanInitials(localStorage.getItem(initialsKey())||'')}catch{}
  best=0
  try{best=Number(localStorage.getItem(bestKey()))||0}catch{}
  $('menu').dataset.car=spec.id
@@ -178,12 +194,14 @@ function start(){
        fly(0);last=performance.now()
        return
      }
+     getCall=raceRadio()
+     lastCall=null
      session=free()?new FreeDrive(selected):new Session(mode==='race',selected,difficulty)
      for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
      $('hud').querySelector('[data-key="ArrowDown"]').textContent='Brake / R'
      $('placeBox').hidden=!session.race
      $('tower').hidden=!session.race
-     updateTower=session.race?timingTower($('tower'),session):null
+     updateTower=session.race?timingTower($('tower'),session,initials.value||defaultInitials(selected)):null
      $('dots').innerHTML=session.bots.map(()=>'<circle r="30"/>').join('')
      delay=1+Math.random()*1.8
      count=free()?-1:session.race?4.5+delay:3.2;phase='running'
@@ -217,20 +235,23 @@ function finish(){
  [['Race again',start,'start'],['Main menu',menu]])
 }
 function camera(){cockpit=!cockpit}
+let getCall,lastCall
 function updateRadio(){
- const radio=$('radio')
- const left=2*length-session.player.s
- const elapsed=session.time-session.lapStart
- const call=session.race&&session.lap===2&&!session.inPit&&!session.requiredStop&&
-   (elapsed<6||left<1350&&left>480)
- const missed=session.penalty&&elapsed<6
- radio.hidden=!call&&!missed
- if(radio.hidden)return
- radio.classList.toggle('penalty',!!missed)
- const text=missed?'+'+pitPenalty+' s penalty':'Box box box!'
- if(radio.querySelector('strong').textContent!==text)radio.querySelector('strong').textContent=text
- const detail=missed?'Missed lap 2 stop':session.pitRequested?'Pit confirmed · Steer right after T14':'Lap 2 · Press B or tap Pit'
- if(radio.querySelector('span').textContent!==detail)radio.querySelector('span').textContent=detail
+ const radio=$('radio'),call=getCall(session)
+ radio.hidden=!call
+ if(!call)return
+ if(lastCall!==call.id){
+   lastCall=call.id
+   if(sound)radioChirp()
+   radio.style.setProperty('--team',selected.year?'#d3e1ef':selected.id==='redbull'?'#79aaff':'#ff8700')
+   radio.querySelector('b').textContent=(selected.driver||selected.name).split(' ').at(-1)
+   radio.querySelector('em').textContent=selected.number||'P'+session.rank
+   radio.querySelector('small').textContent=selected.team||selected.name.split(' ')[0]
+   radio.querySelector('strong').textContent=call.text
+   radio.classList.toggle('penalty',call.id==='penalty')
+ }
+ const detail=radio.querySelector('span')
+ if(detail.textContent!==call.detail)detail.textContent=call.detail
 }
 
 function updateHUD(){
@@ -366,7 +387,7 @@ function checkStart(key){
  if(phase==='running'&&session.race&&count>0&&(key==='ArrowUp'||key==='KeyW'))session.falseStart=true
 }
 window.addEventListener('keydown',e=>{
- if($('garage').open||e.target===$('venue'))return
+ if($('garage').open||e.target===$('venue')||e.target===initials)return
  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey)return
  if(phase==='flying'){
    if(e.code==='Escape')return menu()

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Session} from '../src/racing.js'
-import {raceOrder} from '../src/timing.js'
+import {vehicles} from '../src/vehicles.js'
+import {raceOrder,defaultInitials} from '../src/timing.js'
 
 test('tower follows passes, first crossings and pit stops',()=>{
  const race=new Session(true),order=raceOrder(race)
@@ -29,4 +30,10 @@ test('adjusted finish time takes precedence over track position',()=>{
  const rows=raceOrder(race)()
  assert.equal(rows[race.rank-1].car,race.player)
  assert.equal(rows[1].gap,'+22.500')
+})
+
+test('leaderboard defaults follow the selected car',()=>{
+ for(const spec of vehicles){
+   assert.equal(defaultInitials(spec),({formula:'PIA',redbull:'VER'})[spec.id]||'STE')
+ }
 })

@@ -44,7 +44,11 @@ export function raceOrder(session){
  }
 }
 
-export function timingTower(element,session){
+export function defaultInitials(spec){
+ return spec===formula?'PIA':spec===redBull?'VER':'STE'
+}
+
+export function timingTower(element,session,initials=defaultInitials(session.spec)){
  const {player,spec,bots}=session
  const order=raceOrder(session)
  const entries=new Map()
@@ -55,7 +59,7 @@ export function timingTower(element,session){
    const color=model?.number||model?.id==='prizm'?model.color:gridColors[i]
    entries.set(car,{code,color})
  }
- entries.set(player,{code:'YOU',color:spec.color})
+ entries.set(player,{code:initials,color:spec.color})
  const rows=Array.from(entries,(_,i)=>{
    const row=document.createElement('li')
    row.innerHTML='<b>'+(i+1)+'</b><span></span><small></small>'
@@ -68,7 +72,8 @@ export function timingTower(element,session){
    last=session.time
    order().forEach(({car,gap},i)=>{
      const row=rows[i],{code,color}=entries.get(car)
-     if(row.children[1].textContent!==code){
+     if(row.car!==car){
+       row.car=car
        row.classList.toggle('player',car===player)
        row.style.setProperty('--paint','#'+color.toString(16).padStart(6,'0'))
        row.children[1].textContent=code
