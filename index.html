@@ -68,14 +68,14 @@
 <section id="hud" hidden>
 <div class="top">
 <div class="readouts">
-<div id="placeBox">Pos<strong id="place"></strong></div>
-<div>Lap<strong id="lap"></strong></div>
-<div>Lap time<strong id="time"></strong></div>
+<div class="feed"><i>DRIVE<span>RA</span></i><b>LIVE</b></div>
+<div class="sessionLine"><span>Lap <strong id="lap"></strong></span><span id="placeBox">P<strong id="place"></strong></span></div>
+<ol id="tower" aria-label="Race standings and gaps to leader" hidden></ol>
+<div class="timer">Time<strong id="time"></strong></div>
+<div id="record"></div>
 </div>
 <nav><button id="pit" aria-label="Request pit lane" aria-pressed="false">Pit</button><button id="cam" aria-label="Change camera"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="Pause"><svg><use href="#pause"/></svg></button></nav>
 </div>
-<div id="record"></div>
-<ol id="tower" aria-label="Race standings and gaps to leader" hidden></ol>
 <div id="hint"></div>
 <div id="lights" hidden aria-label="Race start lights"><i></i><i></i><i></i><i></i><i></i></div>
 <div id="center"></div>
@@ -85,7 +85,14 @@
 <strong>Box box box!</strong><span></span></aside>
 <div id="service" hidden><b id="task"></b><span id="stopTime"></span><div><i></i></div></div>
 <div id="map"><svg viewBox="-55 -8 1400 1020"><use href="#track"/><g id="dots"></g><circle id="me" r="46"/></svg></div>
-<div id="dash"><span id="gear"></span><strong id="speed"></strong> MPH<div><i id="rpm"></i></div><aside id="condition"></aside></div>
+<div id="dash">
+<div class="driverStrip"><b id="carTag"></b><span id="driverTag"></span><aside id="condition"></aside></div>
+<div class="revStrip"><i id="rpm"></i></div>
+<div class="telemetry">
+<div class="pedals"><span id="throttle">Throttle</span><span id="brake">Brake</span></div>
+<strong id="speed"></strong> MPH <span id="gear"></span>
+</div>
+</div>
 <div id="touch">
 <div><button data-key="ArrowLeft" aria-label="Steer left"><svg style="transform:rotate(180deg)"><use href="#chev"/></svg></button><button data-key="ArrowRight" aria-label="Steer right"><svg><use href="#chev"/></svg></button></div>
 <div><button data-key="ArrowDown">Brake</button><button data-key="ArrowUp">Gas</button></div>

@@ -199,6 +199,9 @@ function start(){
      session=free()?new FreeDrive(selected):new Session(mode==='race',selected,difficulty)
      for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
      $('hud').querySelector('[data-key="ArrowDown"]').textContent='Brake / R'
+     $('hud').style.setProperty('--livery',selected.year?'#e1e6f0':selected===formula?'#ff8700':'#639aff')
+     $('carTag').textContent=selected.number||selected.year
+     $('driverTag').textContent=selected.driver?.split(' ').at(-1)||selected.name
      $('placeBox').hidden=!session.race
      $('tower').hidden=!session.race
      updateTower=session.race?timingTower($('tower'),session,initials.value||defaultInitials(selected)):null
@@ -302,7 +305,9 @@ function updateRadio(){
  if(detail.textContent!==call.detail)detail.textContent=call.detail
 }
 
-function updateHUD(){
+function updateHUD(input={}){
+ $('throttle').classList.toggle('active',!!input.gas)
+ $('brake').classList.toggle('active',!!input.brake)
  const p=session.player
  $('speed').textContent=Math.round(p.v*2.23694)
  const engineSpeed=p.v*formula.top/selected.top
@@ -418,7 +423,7 @@ function loop(now){
  const rpmSpeed=Math.max(p.v*formula.top/selected.top,21*(p.burnout||0),22*grid)
  const powered=(p.reverse?input.brake:input.gas)&&session.launchPower!==0&&!p.braking&&!session.service&&!p.crash
  engine(rpmSpeed,grid>0||powered,sound&&!session.stalled,p)
- updateHUD();render(session,cockpit,dt)
+ updateHUD(input);render(session,cockpit,dt)
  if(session.ended)finish()
 }
 $('track').setAttribute('d','M'+Array.from({length:1300},(_,i)=>mapPoint(i*length/1300)).join('L')+'Z')
