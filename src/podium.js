@@ -74,7 +74,7 @@ export function drawPodium(canvas,results,t){
    box(-14,59,72,4,paint)
    oval(0,-1,64,6,'#03081366')
    c.scale(dir,1)
-   const bob=sin(6*t+place)*3,skin=['#edb17a','#a96846','#d08a56'][place]
+   const bob=sin(6*t+place)*3,skin=['#f6c49f','#ffdabd','#f1bc99'][place]
    for(const side of [-1,1]){
      const k=side*19
      line(k,-88,1.55*k,-13,26,ink)
@@ -89,13 +89,18 @@ export function drawPodium(canvas,results,t){
    box(-21,-151,42,17,ink,6)
    box(-18,-131,36,6,white)
    box(-29,-97,58,5,white)
-   // Original, anonymous racers with wraparound shades and podium caps.
+   // Faces under the podium caps.
    oval(0,-174,30,32,skin)
    oval(-28,-174,5,7,skin);oval(28,-174,5,7,skin)
-   box(-28,-184,56,15,ink,6)
-   line(-19,-180,-9,-180,3,'#91cdec')
-   line(8,-180,18,-180,3,'#91cdec')
-   c.beginPath();c.arc(2,-164,11,0,PI);c.fillStyle=white;c.fill()
+   for(const side of [-1,1]){
+     const eye=side*11
+     line(eye-4*side,-180,eye+4*side,-181,2.3,'#624334')
+     oval(eye,-174,2.6,3.6,ink)
+     oval(eye-0.7,-175.5,0.8,0.8,white)
+   }
+   oval(0,-168,2.6,1.6,'#d38e70')
+   c.beginPath();c.arc(0,-162,11,0,PI);c.fillStyle='#793b35';c.fill()
+   box(-9,-162,18,4,white,2)
    box(-31,-217,62,30,'#07090e',13)
    oval(3,-189,39,5,gold)
    oval(3,-191,39,5,'#080a0e')
