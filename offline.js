@@ -1,6 +1,6 @@
 // The build inserts a content hash and the list of files needed for a full lap.
 const prefix='drive-ra-'+self.registration.scope+'-'
-const cacheName=prefix+'cab7ec3e3639aafb1ae73ed90226e9d0fe97ecb015053335feb6946f3a8aa1e9'
+const cacheName=prefix+'61c03d0ca2ccb603faeaa1e8a585d2887cc3372cad4410205c570631ea658605'
 const files=["index.html","drive.js","style.css","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png","assets/title.woff2","assets/body.woff2","assets/bold.woff2","assets/garage.jpg","assets/redbull.jpg","assets/passat.jpg","assets/atlas.jpg","assets/odyssey.jpg","assets/element.jpg","assets/camry.jpg","assets/tempo.jpg","assets/prizm.jpg","assets/crown.jpg"]
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)))
