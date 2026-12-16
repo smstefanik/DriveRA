@@ -132,7 +132,7 @@ export class Session {
    this.time=0;this.splits=[];this.lapStart=0;this.last=0;this.flash=''
  }
  jumpToTurn(turn,distance,mph){
-   if(this.race)return
+   if(this.ended)return
    const s=this.splits.length*length+turn.s-distance
    this.player=driver(s,0,1)
    this.player.v=Math.min(this.spec.top,mph*.44704)
@@ -140,8 +140,15 @@ export class Session {
    this.service=this.delay=0
    this.launchAt=null
    this.brokenMarkers.clear()
-   this.practice=true
    this.flash=''
+   if(this.race){
+     if(!this.started)this.lapStart=this.time
+     this.started=true
+     this.falseStart=false
+     this.gridRevs=0
+     return
+   }
+   this.practice=true
    this.lapStart=this.time
  }
  togglePit(){

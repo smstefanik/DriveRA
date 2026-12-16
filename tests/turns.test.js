@@ -3,10 +3,27 @@ import assert from 'node:assert/strict'
 import {Session} from '../src/racing.js'
 import {length,turns} from '../src/course.js'
 
-test('turn approaches reset the car and pit state only in Time Trial',()=>{
+test('race jumps leave the grid and preserve lap timing and opponents',()=>{
  const race=new Session(true)
  race.jumpToTurn(turns[0],200,80)
- assert.equal(race.player.s,-64)
+ assert.equal(race.player.s,turns[0].s-200)
+ assert.ok(race.started)
+ race.time=100
+ race.splits.push(90)
+ race.lapStart=90
+ const positions=race.bots.map(b=>b.s)
+ race.jumpToTurn(turns[13],50,80)
+ assert.equal(race.player.s,length+turns[13].s-50)
+ assert.deepEqual(race.bots.map(b=>b.s),positions)
+ assert.equal(race.lapStart,90)
+ race.player.s=2*length-.1
+ race.update(.01,{steer:0})
+ assert.equal(race.lap,3)
+ assert.ok(race.penalty>0)
+ assert.ok(Math.abs(race.last-10)<.01)
+})
+
+test('turn approaches reset the car and pit state in Time Trial',()=>{
  const trial=new Session(false)
  for(const turn of turns){
    trial.player.damage=1

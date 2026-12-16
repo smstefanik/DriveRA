@@ -60,12 +60,12 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | Request or cancel a pit stop | B | Pit |
 | Cockpit or chase | C | Camera |
 | Pause or resume | Esc or P | Pause and Resume |
-| Time Trial turn selector | J | Pause → Jump to turn |
-| Retry the selected turn | R | Pause → Retry turn during practice |
+| Race and Time Trial turn selector | J | Pause → Jump to turn |
+| Retry the selected turn | R | Pause → Retry turn in Race or during practice |
 | Previous / next turn | [ / ] | Choose on the turn map |
 | Sound | M | Speaker on the menu or Sound while paused |
 
-In Time Trial, pick a numbered turn and choose how far before it to start and at what speed. Jump & drive remembers these settings. The car starts centered with fresh tires and no damage, limited to its top speed. The practice run cannot set a record. Timing restarts when you cross the start line.
+In Race or Time Trial, pick a numbered turn and choose how far before it to start and at what speed. Jump & drive remembers these settings. The car starts centered with fresh tires and no damage, limited to its top speed. In Race, only your car moves to the selected approach on the current lap. The clock and opponents continue, so jumping can change your position. The lap 2 pit requirement still applies. In Time Trial, the practice run cannot set a record. Timing restarts when you cross the start line.
 
 In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. The engine revs automatically on the grid. Wait for lights out before pressing the gas. Even a quick tap before the start makes the car lurch forward at lights out, then stall for 1.2 seconds while rivals launch. Power returns gradually over the next 0.8 seconds. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
 
