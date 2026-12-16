@@ -39,12 +39,12 @@ export function fascia(g,names,x,y,z,w,h){
 const boards=[
  [145,-1,'weathertech'],[395,-1,'porsche'],[570,-1,'michelin'],[735,-1,'brembo'],
  [875,1,'fleet'],[1030,-1,'kwik'],[1200,-1,'johnsonville'],[1390,-1,'pump'],
- [1660,1,'shell'],[1830,-1,'harley'],[2010,1,'milwaukee'],[2260,1,'snap'],
+ [1660,1,'shell'],[2010,1,'milwaukee'],[2260,1,'snap'],
  [2380,1,'milwaukee'],[2490,-1,'menards'],[2700,1,'corvette'],[2860,-1,'miller'],
  [3010,1,'leinenkugels'],[3150,-1,'mow'],[3340,1,'tag'],[3580,-1,'pirelli'],
  [3790,-1,'pirelli'],[4020,1,'mission'],[4260,-1,'goodyear'],[4400,-1,'castrol'],
  [4570,1,'mobil'],[4770,1,'water'],[5000,-1,'motul'],[5220,-1,'bosch'],
- [5430,1,'sargento'],[5640,-1,'drive'],[5790,-1,'culvers'],[5900,-1,'kohler'],
+ [5430,1,'sargento'],[5640,-1,'drive'],[5790,-1,'culvers'],
  [6030,-1,'rolex'],[6370,-1,'weathertech']
 ]
 
@@ -95,9 +95,8 @@ const runs=[
  [2200,1,50,['milwaukee','snap']],[2730,1,24,['corvetteText','corvette']],
  [3080,-1,36,['tag','rolex']],[3440,-1,136,['pirelli']],
  [4220,-1,49,['goodyear','castrol']],[4930,-1,60,['motul','bosch']],
- [5500,1,23,['menards']],[5730,-1,43,['culvers','kohler']]
+ [5500,1,23,['menards']],[5730,-1,43,['culvers']]
 ]
-export const gantries=[[470,'michelin'],[2110,'milwaukee'],[4650,'mobil'],[5990,'weathertech']]
 export function billboards(station){
  for(const args of runs)wallRun(station,...args)
  for(const [s,side,name] of boards){
@@ -107,17 +106,6 @@ export function billboards(station){
    for(const x of [-4,4])box(g,0x565d61,x,1,0,.31,10,.31)
    box(g,0x262d31,0,5.5,0,12.24,4.24,.33)
    panel(g,name,0,5.5,.25,12,4,true)
-   bake(g)
- }
- for(const [s,name] of gantries){
-   const g=station(s),width=2*Math.max(margin(s,-1),margin(s,1))+3
-   for(const side of [-1,1]){
-     const x=side*width/2
-     box(g,0x555961,x,3,0,.7,9,1.6)
-     box(g,0xbdbbb6,x,.6,0,1.5,2.5,2.2)
-     fascia(g,[name,name,name],0,7,side*.82,width+1,2.7)
-   }
-   box(g,0x33363b,0,7,0,width+1,2.82,1.6)
    bake(g)
  }
  for(const [s,side,name] of [[315,-1,'rolex'],[1280,1,'kwik'],[2440,1,'milwaukee'],[3680,-1,'pirelli'],[5320,-1,'motul']]){
@@ -134,18 +122,6 @@ export function billboards(station){
      bake(g)
    }
  }
- // Rounded inflatable portals beyond the wall on straight sections.
- for(const [s,name,color] of [[965,'goodyear',0x003286],[3110,'pirelli',0xffe600]]){
-   const g=station(s),r=Math.max(margin(s,-1),margin(s,1))+2
-   for(const side of [-1,1]){
-     rod(g,color,[side*r,-2,0],[side*r,5,0],1.32)
-     const elbow=new T.TorusGeometry(2.5,1.32,12,16,Math.PI/2)
-     object(g,elbow,new T.MeshStandardMaterial({color}),side*(r-2.5),5,0).rotation.z=side<0?Math.PI/2:0
-   }
-   rod(g,color,[2.5-r,7.5,0],[r-2.5,7.5,0],1.32)
-   fascia(g,[name,name,name],0,7.5,1.33,27,2)
-   bake(g)
- }
  const tyre=new T.TorusGeometry(.35,.13,6,12)
  for(const [s,side,name] of [[700,-1,'brembo'],[2340,1,'snap'],[5170,-1,'motul']]){
    const g=station(s),x=side*(margin(s,side)-.75)
@@ -154,9 +130,5 @@ export function billboards(station){
    }
    for(const z of [-4,0,4])panel(g,name,x-side*.49,.54,z,4,.83).rotation.y=-side*Math.PI/2
    bake(g)
- }
- for(const [s,name] of [[210,'porsche'],[1710,'mobil'],[4490,'goodyear'],[6090,'weathertech']]){
-   const g=station(s)
-   panel(g,name,0,.028,0,8,4.5,true).rotation.x=-Math.PI/2
  }
 }

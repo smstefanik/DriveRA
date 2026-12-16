@@ -67,6 +67,7 @@ export function raceRadio(random=Math.random){
  const messages=positionMessages[Math.floor(random()*positionMessages.length)]
  let next=0,active,until=0
  let player,rank,crashed=false,event,eventUntil=0,serial=0
+ let netPasses=0,settledAt=0
  const ahead=new Map()
  const rotations={}
  function announce(s,kind){
@@ -87,6 +88,7 @@ export function raceRadio(random=Math.random){
    // Jumping to a turn replaces the driver. Relearn the running order there.
    if(player!==s.player||s.inPit){
      player=s.player
+     netPasses=0
      rank=undefined
      ahead.clear()
      crashed=false
@@ -109,14 +111,26 @@ export function raceRadio(random=Math.random){
    rank=current
    if(player.crash&&!crashed)announce(s,'crash')
    crashed=!!player.crash
-   if(event&&s.time<eventUntil&&event.kind==='crash')return event
+   const checkingDriver=event?.kind==='crash'&&s.time<eventUntil
    const elapsed=s.time-s.lapStart,left=2*length-s.player.s
-   if(s.penalty&&elapsed<6)return {id:'penalty',text:'We missed the stop. That’s a '+s.penalty+'-second penalty.'}
-   if(s.lap===2&&!s.requiredStop&&(elapsed<6||left<1350&&left>480)){
-     return {id:elapsed<6?'box':'entry',text:s.pitRequested?'Box, box. Keep right after Turn 14.':'Box, box. Press B or tap Pit to confirm.'}
+   const penalty=s.penalty&&elapsed<6
+   const box=s.lap===2&&!s.requiredStop&&(elapsed<6||left<1350&&left>480)
+   if(checkingDriver||crashed||penalty||box||s.wrongWay||player.reverse){
+     netPasses=0
+     if(!checkingDriver)event=undefined
+   }else if(change){
+     // Wait for a quiet gap after the last move and report only the net result.
+     netPasses+=change
+     settledAt=s.time+2.5
+     event=undefined
+   }else if(netPasses&&s.time>=settledAt){
+     announce(s,netPasses>0?'pass':'passed')
+     netPasses=0
    }
-   if(change&&!crashed&&!s.wrongWay&&!player.reverse){
-     announce(s,change>0?'pass':'passed')
+   if(checkingDriver)return event
+   if(penalty)return {id:'penalty',text:'We missed the stop. That’s a '+s.penalty+'-second penalty.'}
+   if(box){
+     return {id:elapsed<6?'box':'entry',text:s.pitRequested?'Box, box. Keep right after Turn 14.':'Box, box. Press B or tap Pit to confirm.'}
    }
    if(event&&s.time<eventUntil)return event
    // A missed-stop penalty replaces the final lap opener.

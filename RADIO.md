@@ -52,4 +52,5 @@ Crashes, passes and lost positions each have four lines. The team uses all four 
 
 - **“Are you okay? Can you hear me?”** takes priority over position changes during crash recovery.
 - **“Nice pass! You’re P3 now.”** and **“We’ve been passed. You’re P4 now.”** use your new position.
+- The team waits 2.5 seconds after the last pass and calls out the final position once. If the moves cancel out, there’s no update.
 - Pit lane position changes and jumps to turns do not trigger pass calls.

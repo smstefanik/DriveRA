@@ -1,4 +1,4 @@
-import {billboards,gantries} from './billboards.js'
+import {billboards} from './billboards.js'
 import {moraineCamp} from './camp.js'
 import {woodland} from './woodland.js'
 import {buildMarkers} from './marker-art.js'
@@ -115,7 +115,7 @@ function track(scene){
  const solid=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})
  const white=solid(0xfff8eb),red=solid(0xd82b1e),yellow=solid(0xffc427),wall=solid(0xbbbaba),rail=solid(0x727778),sand=solid(0xc3a27b)
  const N=trackSegments,ds=stripLength
- const bridges=[length-292,1530,2594,3432,4145,...gantries.map(([s])=>s)]
+ const bridges=[length-292,1530,2594,3432,4145]
  // Stone and paint wear use world coordinates so changing runoff width
  // does not stretch the aggregate.
  const grain=paint(512,512,(c,w,h)=>{
