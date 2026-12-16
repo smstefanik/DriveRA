@@ -433,6 +433,7 @@ dialog a{color:inherit}
 }
 
 #panel[data-finish]::backdrop{background:transparent;backdrop-filter:none}
+#panel[data-finish=donuts]{display:none}
 #panel[data-finish=coast]{margin:5vh auto auto;padding:12px 18px;text-align:center;width:min(94vw,620px);background:#090c16e8;border-top:3px solid var(--orange)}
 #panel[data-finish] h2{font:clamp(21px,3.6vh,42px) Display;margin:0;text-transform:uppercase}
 #panel[data-finish] strong{color:var(--orange);font:16px Heavy}

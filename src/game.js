@@ -303,9 +303,11 @@ function afterRace(dt){
  elapsed+=dt
  if(phase==='coast'){
    const scene=session.coast(dt)
-   engine(scene.player.v*formula.top/selected.top,false,sound,scene.player)
+   const burnout=scene.player.burnout||0
+   if(scene.donutCenter&&panel.dataset.finish==='coast')panel.dataset.finish='donuts'
+   engine(Math.max(scene.player.v*formula.top/selected.top,65*burnout),!!burnout,sound,scene.player)
    drawGame(scene,dt)
-   if(elapsed<4)return
+   if(!scene.coastComplete)return
    podium()
  }
  drawPodium($('podium'),results,elapsed)

@@ -5,6 +5,34 @@ import {formula,roadRival} from './vehicles.js'
 import {enterPit,pitStep,rivalPit,pitPenalty} from './pit.js'
 import {pitDistance,pavement,smooth,margin,pitApron,pitBarrier,pitOuter,pitWall} from './terrain.js'
 import {length,wrap,clamp,sample,gridOffset,roadEdge} from './course.js'
+const brakeTime=3,donutPeriod=2.6,donutRadius=2.6
+const donutSpeed=2*Math.PI*donutRadius/donutPeriod
+
+// Approach the circle along its tangent, then slide the rear out for two turns.
+// Only the runout copy moves. The finish time and classification stay frozen.
+function donutCenter(start){return start.s+brakeTime*(start.v+donutSpeed)/2}
+function victoryDonuts(scene,start,t){
+ const p=scene.player
+ const u=Math.min(1,t/brakeTime)
+ const center=donutCenter(start)
+ p.heading=(start.heading||0)*(1-smooth(u))
+ p.x=start.x+(-donutRadius-start.x)*smooth(u)
+ p.v=start.v+(donutSpeed-start.v)*u
+ p.s=start.s+brakeTime*u*(start.v+p.v)/2
+ p.braking=u<1&&start.v>donutSpeed
+ p.reverse=false
+ if(u<1)return
+ scene.donutCenter=center
+ const angle=2*Math.PI*(t-brakeTime)/donutPeriod
+ p.s=center+donutRadius*Math.sin(angle)
+ p.x=-donutRadius*Math.cos(angle)
+ p.heading=angle
+ p.burnout=p.skid=smooth((t-brakeTime)/.35)
+ p.slip=.65*p.skid
+ p.steer=-.72*p.skid
+ p.surface=''
+}
+
 const lurchTime=.4,stallTime=1.2,recoveryTime=.8
 const n=1800,step=length/n
 // Local speed references from apex radius. Propagate braking distances
@@ -251,15 +279,22 @@ export class Session {
  coast(dt){
    const scene=this.runout
    scene.time+=dt
-   for(const car of [scene.player,...scene.bots]){
-     const decay=Math.exp(-.23*dt)
-     car.s+=car.v*(1-decay)/.23
+   const elapsed=scene.time-this.time
+   const won=this.rank===1
+   for(const [i,car] of [scene.player,...scene.bots].entries()){
+     // Ease rivals to a stop short of the winner’s circle.
+     const room=won&&i?donutCenter(this.player)-12-(i-1)*6-car.s:Infinity
+     const rate=Math.max(.23,car.v/Math.max(.01,room))
+     const decay=Math.exp(-rate*dt)
+     car.s+=car.v*(1-decay)/rate
      car.v*=decay
      car.steer*=Math.exp(-5*dt)
      car.slip*=Math.exp(-5*dt)
      car.skid=car.side=car.crash=0
      car.braking=false
    }
+   if(won)victoryDonuts(scene,this.player,elapsed)
+   scene.coastComplete=elapsed>=(won?brakeTime+2*donutPeriod:4)
    return scene
  }
  advanceBots(dt,now){

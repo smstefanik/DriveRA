@@ -63,7 +63,35 @@ test('coasting preserves results and shows rivals before the penalty time jump',
  assert.equal(order[0].max,true)
  assert.ok(race.runout.bots[0].s<race.runout.player.s)
  const scene=race.coast(4)
+ assert.equal(scene.donutCenter,undefined)
+ assert.ok(scene.coastComplete)
  assert.ok(scene.player.s>race.player.s&&scene.player.v<race.player.v)
  assert.equal(race.player.finish,finish)
+ assert.deepEqual(classification(race),order)
+})
+
+test('only the classified winner does two donuts beyond the line before the podium',()=>{
+ const race=new Session(true)
+ race.splits=[100,100]
+ race.time=301
+ race.player.s=3*length-.1
+ race.player.v=60
+ race.bots[0].s=race.player.s-8
+ race.bots[0].v=60
+ race.update(.01,{steer:0})
+ const finish={...race.player},order=classification(race)
+ const scene=race.coast(3)
+ assert.ok(scene.donutCenter>3*length)
+ for(let i=1;i<=104;i++){
+   race.coast(.05)
+   const p=scene.player
+   assert.ok(Math.abs(Math.hypot(p.s-scene.donutCenter,p.x)-2.6)<1e-6)
+   assert.ok(p.s>3*length&&p.burnout>0)
+   assert.ok(scene.bots[0].s<scene.donutCenter-6)
+   if(i<104)assert.equal(scene.coastComplete,false)
+ }
+ assert.ok(Math.abs(scene.player.heading-4*Math.PI)<1e-6)
+ assert.ok(race.coast(.01).coastComplete)
+ assert.deepEqual(race.player,finish)
  assert.deepEqual(classification(race),order)
 })

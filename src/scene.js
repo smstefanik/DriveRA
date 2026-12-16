@@ -190,7 +190,7 @@ function buildScene(renderer,free){
 
    camera.near=cockpit?.08:.22
    const p=session.player
-   const seat=cockpit&&!session.service&&!p.crash
+   const seat=cockpit&&!session.service&&!p.crash&&!session.donutCenter
    let bump=0
    cars.forEach(({root,wheels,brake},i)=>{
      const d=i?session.bots[i-1]:p
@@ -242,7 +242,15 @@ function buildScene(renderer,free){
      const delta=player.root.localToWorld(wheel.eye.clone()).sub(pos)
      pos.add(delta);aim.add(delta)
    }
-   if(session.service){
+   if(session.donutCenter){
+     // Keep the camera steady while the car rotates beneath it.
+     const f=sample(session.donutCenter,0)
+     pos=f.p.clone().addScaledVector(f.dir,10).addScaledVector(f.right,-4)
+     pos.y+=6.5
+     aim=f.p.clone().lerp(sample(p.s,p.x).p,.3)
+     aim.y+=.45
+     fov=Math.max(48,2*Math.atan(.48/camera.aspect)*180/Math.PI)
+   }else if(session.service){
      const f=sample(p.s,p.x)
      pos=f.p.clone().addScaledVector(f.right,-6.55).addScaledVector(f.dir,-3.85)
      pos.y+=3.75
