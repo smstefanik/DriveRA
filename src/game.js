@@ -1,3 +1,4 @@
+import {timingTower} from './timing.js'
 import {prepareSkins} from './road/skins.js'
 import {atlasReady} from './atlas/materials.js'
 import {graphicsPicker} from './visuals.js'
@@ -14,6 +15,7 @@ import {beep,impact,glassBreak,initSound,engine} from './sound.js'
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
 const panel=$('panel')
+let updateTower
 let mode='race',sound=true,best=0,cockpit=false,render,session,phase='menu',count=0,last=0,delay=0
 const held=new Set(),fingers=new Map()
 function clear(){held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
@@ -180,6 +182,8 @@ function start(){
      for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
      $('hud').querySelector('[data-key="ArrowDown"]').textContent='Brake / R'
      $('placeBox').hidden=!session.race
+     $('tower').hidden=!session.race
+     updateTower=session.race?timingTower($('tower'),session):null
      $('dots').innerHTML=session.bots.map(()=>'<circle r="30"/>').join('')
      delay=1+Math.random()*1.8
      count=free()?-1:session.race?4.5+delay:3.2;phase='running'
@@ -244,6 +248,7 @@ function updateHUD(){
    return
  }
  const t=ahead(p.s),distance=wrap(t.s-p.s)
+ updateTower?.()
  $('place').innerHTML=session.rank+'<em> / 8</em>'
  $('lap').innerHTML=(session.ended?3:session.lap)+(session.race?'<em> / 3</em>':'')
  $('time').textContent=format(lapTime())

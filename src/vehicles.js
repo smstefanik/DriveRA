@@ -14,6 +14,7 @@ export const vehicles=[
  {id:'prizm',name:'Geo Prizm',year:1992,paint:'Mauve',color:0xb47f97,type:'4-door sedan',plate:'MIKYFOO',length:4.335,width:1.655,height:1.33,base:2.43,radius:.287,top:48,power:4.45,grip:.81,braking:.77},
  {id:'crown',plate:'GETOCRZR',name:'Ford Crown Victoria',year:1989,paint:'Light gray',color:0xbec1c4,type:'Sedan',length:5.36,width:1.97,height:1.41,base:2.90,radius:.34,top:54,power:4.9,grip:.70,braking:.70}
 ]
+export const gridColors=[0xde1824,0x1c479f,0x00a98f,0xededf3,0x6f36c9,0x168ad1,0xd42439]
 export const roadCars=vehicles.filter(spec=>spec.year)
 export function roadRival(i,player){
  const car=roadCars[i%roadCars.length]

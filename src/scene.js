@@ -5,7 +5,7 @@ import {daylightEffects,reflections,shadowCaster} from './lighting.js'
 import {tireTrails} from './trails.js'
 import {cinema} from './cinema.js'
 import {lotFrame} from './free-drive.js'
-import {roadRival,formula,redBull} from './vehicles.js'
+import {gridColors as colors,roadRival,formula,redBull} from './vehicles.js'
 import {streetCar} from './street.js'
 import {pitCrew} from './crew.js'
 import {smooth} from './terrain.js'
@@ -32,7 +32,6 @@ export function createScene(canvas){
 function buildScene(renderer,free){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.08,5800)
  const sky=free?cinema(scene):world(scene)
- const colors=[0xde1824,0x1c479f,0x00a98f,0xededf3,0x6f36c9,0x168ad1,0xd42439]
  const players=new Map(),fields=new Map()
  let cars=[],player,wheel,crew,active
  function selectCar(spec){
