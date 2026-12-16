@@ -131,6 +131,19 @@ export class Session {
    this.bots=race?Array.from({length:7},(_,i)=>driver(-(i+1)*8,i%2?gridOffset:-gridOffset,.962-i*.024)):[]
    this.time=0;this.splits=[];this.lapStart=0;this.last=0;this.flash=''
  }
+ jumpToTurn(turn,distance,mph){
+   if(this.race)return
+   const s=this.splits.length*length+turn.s-distance
+   this.player=driver(s,0,1)
+   this.player.v=Math.min(this.spec.top,mph*.44704)
+   this.inPit=this.pitRequested=this.serviced=this.wrongWay=false
+   this.service=this.delay=0
+   this.launchAt=null
+   this.brokenMarkers.clear()
+   this.practice=true
+   this.flash=''
+   this.lapStart=this.time
+ }
  togglePit(){
    if(!this.inPit)this.pitRequested=!this.pitRequested
  }
@@ -196,6 +209,14 @@ export class Session {
    }
    if(p.s>=this.lap*length){
      const crossing=this.time-dt*(p.s-this.lap*length)/(p.s-prev)
+     // A jump is an untimed approach. Keep the same lap number at the line.
+     if(this.practice){
+       p.s-=length
+       this.practice=false
+       this.lapStart=crossing
+       this.flash='Timed lap'
+       return
+     }
      this.last=crossing-this.lapStart
      this.splits.push(this.last);this.lapStart=crossing
      if(this.race&&this.splits.length===2&&!this.requiredStop)this.penalty=pitPenalty

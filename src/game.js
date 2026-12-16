@@ -156,7 +156,7 @@ function controls(){
  show('Controls',[
   ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake / hold to reverse','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
- '<p>Hold S / ↓ or Brake / R at a standstill to reverse. Release to stop. Press B or tap Pit to book a stop. Steer right after Turn 14, line up with the crew and steer left to merge after the wall. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
+ '<p>In Time Trial, J selects a turn, R retries it and [ / ] switch turns.</p><p>Hold S / ↓ or Brake / R at a standstill to reverse. Release to stop. Press B or tap Pit to book a stop. Steer right after Turn 14, line up with the crew and steer left to merge after the wall. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
  handlingPicker()
  graphicsPicker(panel)
@@ -214,9 +214,57 @@ function start(){
    }
  }))
 }
+const distances=[50,100,200,400],speeds=[0,40,80,120]
+let approach={index:0,distance:200,mph:80}
+try{
+ const saved=JSON.parse(localStorage.getItem('ra-approach'))
+ if(Number.isInteger(saved?.index)&&turns[saved.index]&&distances.includes(saved.distance)&&speeds.includes(saved.mph))approach=saved
+}catch{}
+const trial=()=>!session.race&&!session.free
+function jumpTurn(step=0){
+ const index=(approach.index+step+turns.length)%turns.length
+ approach.index=index
+ save('ra-approach',JSON.stringify(approach))
+ session.jumpToTurn(turns[index],approach.distance,approach.mph)
+ count=-1
+ resume()
+ updateHUD()
+ render(session,cockpit,0)
+}
+function turnPicker(){
+ const options=(values,unit)=>values.map(v=>'<option value="'+v+'">'+(v?v+unit:'Standing')+'</option>').join('')
+ show('Jump to turn',`
+   <div id="turnMap"><svg viewBox="-110 -70 1520 1140"><use href="#track"/></svg></div>
+   <label class="row">Turn<select id="turnChoice">${turns.map((t,i)=>'<option value="'+i+'">'+t.n+' · '+t.name+'</option>').join('')}</select></label>
+   <label class="row">Approach<select id="approach">${options(distances,' m')}</select></label>
+   <label class="row">Speed<select id="entrySpeed">${options(speeds,' mph')}</select></label>
+   <p>Timing resumes at the start line. Press R to retry.</p>`,[
+   ['Jump & drive',()=>{
+     approach={index:+$('turnChoice').value,distance:+$('approach').value,mph:+$('entrySpeed').value}
+     jumpTurn()
+   },'start'],['Cancel',resume]])
+ const choice=$('turnChoice'),map=$('turnMap')
+ choice.value=approach.index
+ $('approach').value=approach.distance
+ $('entrySpeed').value=approach.mph
+ turns.forEach((turn,i)=>{
+   const [x,y]=mapPoint(turn.s)
+   const pin=document.createElement('button')
+   pin.textContent=turn.n
+   pin.setAttribute('aria-label',turn.name)
+   pin.style.left=(x+110)/15.2+'%'
+   pin.style.top=(y+70)/11.4+'%'
+   pin.onclick=()=>{choice.value=i;choice.onchange()}
+   map.append(pin)
+ })
+ choice.onchange=()=>map.querySelectorAll('button').forEach((pin,i)=>pin.setAttribute('aria-pressed',i===+choice.value))
+ choice.onchange()
+}
 function pauseMenu(){
  show('Paused',session.free?'<p>South Shore Cinema · Free Drive</p>':'<p>'+(session.race?'Race':'Time Trial')+' &nbsp; / &nbsp; Lap '+session.lap+' &nbsp; / &nbsp; '+format(lapTime())+'</p>',[
- ['Resume',resume,'start'],['Restart',start],['Controls',controls],['Sound',toggleSound,'sound'],['Main menu',menu]])
+ ['Resume',resume,'start'],
+ ...(trial()?[['Jump to turn · J',turnPicker],...(session.practice?[['Retry turn · R',()=>jumpTurn()]]:[])]:[]),
+ ['Restart',start],['Controls',controls],['Sound',toggleSound,'sound'],['Main menu',menu]])
  if(!session.free)handlingPicker()
 }
 function pause(){
@@ -274,7 +322,7 @@ function updateHUD(){
  $('lap').innerHTML=(session.ended?3:session.lap)+(session.race?'<em> / 3</em>':'')
  $('time').textContent=format(lapTime())
  const due=session.race&&session.lap===2&&!session.requiredStop
- const status=session.penalty?'+'+session.penalty+' s penalty   ':due?'Pit due · +60 s if missed   ':''
+ const status=session.practice?'Practice · T'+(approach.index+1)+'   ':session.penalty?'+'+session.penalty+' s penalty   ':due?'Pit due · +60 s if missed   ':''
  $('record').textContent=status+(session.last?'Last '+format(session.last)+'  ':'')+(!session.race&&best?'Best '+format(best):'')
  const direction=sample(t.s).k>0?'↱':'↰'
  let msg=direction+'  '+(t.name.startsWith('Turn ')?t.name:'T'+t.n+' · '+t.name)+(distance<length/2?'  /  '+Math.round(distance*3.28084)+' ft':'')
@@ -382,7 +430,7 @@ document.querySelector('.sound').onclick=toggleSound
 for(const k of ['race','trial','fly'])$(k).onclick=()=>{mode=k;refresh()}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound'))resume();else if(phase!=='finished')closePanel()}
+panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound, #turnMap'))resume();else if(phase!=='finished')closePanel()}
 function checkStart(key){
  if(phase==='running'&&session.race&&count>0&&(key==='ArrowUp'||key==='KeyW'))session.falseStart=true
 }
@@ -404,6 +452,10 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Tab'||(e.code==='Enter'&&e.target.closest('button')))return
  e.preventDefault()
  if(e.code==='Escape'||e.code==='KeyP')pause()
+ else if(trial()&&e.code==='KeyJ'){pause();turnPicker()}
+ else if(trial()&&e.code==='KeyR')jumpTurn()
+ else if(trial()&&e.code==='BracketLeft')jumpTurn(-1)
+ else if(trial()&&e.code==='BracketRight')jumpTurn(1)
  else if(e.code==='KeyC')camera()
  else if(e.code==='KeyB'&&!session.free)session.togglePit()
  else {checkStart(e.code);held.add(e.code)}
