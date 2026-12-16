@@ -17,6 +17,13 @@ import {raceRadio} from './radio.js'
 import {victoryMusic,playRadio,beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
+if(typeof BUILD_TIME!=='undefined'){
+ const stamp=$('buildTime')
+ stamp.dateTime=BUILD_TIME
+ stamp.textContent='Build · '+new Date(BUILD_TIME).toLocaleString('en-US',{
+   month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'
+ })
+}
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
 const panel=$('panel')
 let updateTower

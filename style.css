@@ -11,6 +11,16 @@ main::before{content:"";position:absolute;inset:0;background:linear-gradient(0de
 header,footer,.top,nav,.driver,.modes,.location,.stats,.brand,button,.label,.readouts,#touch,#touch>div{display:flex;align-items:center}
 header,footer,.top,#touch{justify-content:space-between;position:absolute;left:var(--pad);right:var(--pad)}
 header{top:5%}
+#buildTime{margin:0 auto 0 3vw;color:#e1e4ea;font-size:clamp(12px,1vw,16px);text-shadow:0 1px 4px #000}
+@media(max-width:740px) and (orientation:landscape){
+ #buildTime{max-width:135px;font-size:11px}
+}
+@media(max-width:650px) and (orientation:landscape){
+ #controls span{display:none}#controls{padding:0}
+}
+@media(orientation:portrait){
+ #buildTime{position:fixed;top:57%;left:var(--pad);margin:0;font-size:12px}
+}
 svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 em{color:var(--orange);font-style:normal}
 .brand{font:clamp(24px,2.25vw,42px) Heavy;letter-spacing:-.045em;transform:scaleX(1.08);transform-origin:left}

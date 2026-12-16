@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {buildSync} from 'esbuild'
-buildSync({entryPoints:['src/game.js'],bundle:true,target:'es2022',minify:true,outfile:'drive.js'})
+buildSync({entryPoints:['src/game.js'],bundle:true,target:'es2022',minify:true,outfile:'drive.js',
+ define:{BUILD_TIME:JSON.stringify(new Date().toISOString())}})
 const read=file=>readFileSync(file,'utf8')
 const css=read('style.css').replace(/url\((assets\/[^)]+)\)/g,(_,file)=>{
  const mime=file.endsWith('.jpg')?'image/jpeg':file.endsWith('.png')?'image/png':'font/woff2'
