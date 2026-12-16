@@ -193,7 +193,11 @@ export class Session {
    }else{
      p.v=clamp(p.v+(accel-dir.y*10*Math.cos(angle))*dt,0,spec.top*(1-.195*p.damage))
    }
-   p.steer+=((p.crash?0:input.steer)-p.steer)*(1-Math.exp(-dt*9))
+   // Soften Formula turn-in from 80 to 180 mph. Keep release and reversal quick.
+   const steer=p.crash?0:input.steer
+   const turningIn=steer*p.steer>=0&&Math.abs(steer)>Math.abs(p.steer)
+   const rate=!road&&turningIn?9-4.5*smooth((p.v*2.23694-80)/100):9
+   p.steer+=(steer-p.steer)*(1-Math.exp(-dt*rate))
    if(this.inPit)pitStep(this,d,dt,input,before)
    drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle,d,this.inPit)
    if(p.burnout)p.skid=p.burnout

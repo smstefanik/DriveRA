@@ -318,6 +318,30 @@ test('crossing either grass edge changes speed and steering smoothly and allows 
  }
 })
 
+test('Formula steering taps soften with speed while release stays quick',()=>{
+ function tap(spec,mph,steer){
+   const game=new Session(false,spec)
+   const p=game.player
+   Object.assign(p,{s:450,v:mph*.44704})
+   for(let i=0;i<10;i++)game.update(.01,{steer})
+   const peak=p.steer*steer
+   for(let i=0;i<10;i++)game.update(.01,{steer:0})
+   assert.ok(Math.abs(p.steer*steer/peak-Math.exp(-.9))<1e-9)
+   return peak
+ }
+ const baseline=1-Math.exp(-.9)
+ for(const spec of vehicles)for(const steer of [-1,1]){
+   assert.ok(Math.abs(tap(spec,70,steer)-baseline)<1e-9)
+   if(spec.year){
+     assert.ok(Math.abs(tap(spec,100,steer)-baseline)<1e-9)
+     continue
+   }
+   const mid=tap(spec,130,steer),fast=tap(spec,190,steer)
+   assert.ok(fast<mid&&mid<baseline)
+   assert.ok(fast>.55*baseline&&fast<.65*baseline)
+ }
+})
+
 test('front grip limits turning and countersteering catches rear slip under braking',()=>{
  const run=(steer,brake)=>{
    const game=new Session(false,vehicles[0],'hard')
