@@ -101,3 +101,95 @@ export async function radioChirp(){
  source.connect(level);level.connect(ctx.destination)
  source.start(t,offset)
 }
+
+// Render both the game and standalone previews with the same score.
+export function score(audio,bus,max){
+ const start=audio.currentTime+.04,beat=60/(max?128:132)
+ function note(n,at,duration,type,volume){
+   const t=start+at*beat,end=t+beat*duration
+   const o=audio.createOscillator(),g=audio.createGain()
+   o.type=type
+   o.frequency.value=440*2**((n-69)/12)
+   g.gain.setValueAtTime(0,t)
+   g.gain.linearRampToValueAtTime(volume,t+.015)
+   g.gain.exponentialRampToValueAtTime(volume*.5,end)
+   g.gain.exponentialRampToValueAtTime(.0001,end+.14)
+   o.connect(g);g.connect(bus);o.start(t);o.stop(end+.15)
+ }
+ function lead(n,t,d){
+   note(n,t,d,'triangle',.18)
+   note(n-12,t,d,'sawtooth',.046)
+   note(n+7,t,d,'triangle',.038)
+ }
+ if(max){
+   // Two bars per chant. The fourth note jumps a fifth, then the
+   // response waits an eighth rest before coming in on the offbeat.
+   const hook=[[57,0,.53],[57,.75,.53],[57,1.5,.36],[64,2,1.13],
+               [64,4.5,.8],[64,5.5,.39],[60,6,.82],[59,7,.8]]
+   for(const bar of [0,8,16]){
+     for(const [pitch,offset,duration] of hook){
+       const at=bar+offset
+       note(pitch,at,duration,'sawtooth',.105)
+       note(pitch+12,at,duration,'triangle',.16)
+       note(pitch+12.09,at,duration,'sawtooth',.065)
+       note(pitch+19,at,duration,'triangle',.045)
+       note(pitch+12,at+.36,duration,'triangle',.034)
+     }
+     for(let i=0;i<8;i++){
+       const root=bar!==8||i<4?33:i<6?29:31
+       note(35,bar+i,.18,'sine',.23)
+       note(root,bar+i,.66,'triangle',.17)
+       note(root+12,bar+i+.5,.34,'sawtooth',.055)
+     }
+   }
+   lead(69,24,1)
+ }else{
+   // Bizet, Carmen Suite No. 1, Les Toréadors. Each slot is a sixteenth.
+   const theme=[
+     [81,0,81,81,81,76,74,76],
+     [81,0,81,81,81,83,85,83],
+     [81,0,81,81,83,81,80,81],
+     [83],
+   ]
+   const answer=[88,0,88,88,88,86,84,86]
+   const bars=[...theme,
+     [86,0,86,86,86,81,79,81],
+     [86,0,86,86,86,88,90,88],
+     [86,0,86,85,83,0,83,81],
+     [80],...theme,answer,answer,[88,0,0,0,76],[81]]
+   const chords={
+     A:[45,61,64,69],E:[40,59,62,68],D:[38,57,62,66],G:[43,59,62,67]
+   }
+   const harmony='AAAEDDEEAAAEGGEA'
+   bars.forEach((bar,i)=>{
+     const t=i*2,last=i===bars.length-1
+     const [bass,...chord]=chords[harmony[i]]
+     for(const pulse of last?[0]:[0,1]){
+       note(bass,t+pulse,last?1.4:.55,'triangle',.19)
+       note(bass-12,t+pulse,.25,'sine',.11)
+       for(const pitch of chord)note(pitch,t+pulse+(last?0:.5),last?1.4:.29,'triangle',.067)
+     }
+     if(bar.length===1&&!last){
+       const n=bar[0]
+       for(let j=0;j<14;j++)lead(n+(j%2?(n===80?1:2):0),t+j/8,.08)
+       lead(n-1,t+1.75,.08);lead(n,t+1.875,.08)
+     }else{
+       bar.forEach((n,j)=>{
+         if(!n)return
+         const duration=last?1.45:bar[j+1]===0?.34:.17
+         lead(n,t+j/4,duration)
+         note(n-12,t+j/4,duration,'triangle',.11)
+       })
+     }
+   })
+ }
+}
+let music
+export function victoryMusic(max){
+ music?.disconnect()
+ music=null
+ if(max==null||!ctx)return
+ music=ctx.createGain()
+ music.connect(ctx.destination)
+ score(ctx,music,max)
+}

@@ -1,4 +1,5 @@
-import {timingTower,defaultInitials} from './timing.js'
+import {drawPodium} from './podium.js'
+import {classification,timingTower,defaultInitials} from './timing.js'
 import {prepareSkins} from './road/skins.js'
 import {atlasReady} from './atlas/materials.js'
 import {graphicsPicker} from './visuals.js'
@@ -11,7 +12,7 @@ import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
 import {boxAt,boxX,serviceTime,crewTime,pitMph,tolerance} from './pit.js'
 import {raceRadio} from './radio.js'
-import {radioChirp,beep,impact,glassBreak,initSound,engine} from './sound.js'
+import {victoryMusic,radioChirp,beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
@@ -111,6 +112,7 @@ function refresh(){
 function toggleSound(){
  sound=!sound;save('ra-audio',sound?'on':'off')
  if(sound){initSound();beep(false)}
+ if(phase==='finished')victoryMusic(sound?results[0].max:null)
  refresh()
 }
 function show(title,body,actions){
@@ -277,13 +279,44 @@ function pause(){
 function resume(){
  panel.close();phase='running';last=performance.now();clear()
 }
+let results,elapsed
+function leaveFinish(action){
+ victoryMusic(null)
+ panel.removeAttribute('data-finish')
+ panel.replaceChildren()
+ action()
+}
 function finish(){
- phase='finished';engine(0,false,false);clear()
+ phase='coast';clear()
+ elapsed=0
+ results=classification(session,initials.value||defaultInitials(selected))
+ $('hud').hidden=true
+ panel.dataset.finish='coast'
  show(session.rank===1?'Race won':'Race complete',
- '<div class="row">Position<em>'+session.rank+' / 8</em></div>'+session.splits.map((t,i)=>'<div class="row">Lap '+(i+1)+'<span>'+format(t)+'</span></div>').join('')+
+   '<strong>P'+session.rank+' / 8 &nbsp; · &nbsp; '+format(session.player.finish)+(session.penalty?' &nbsp; +'+session.penalty+'s penalty included':'')+'</strong>'+
+   '<ol>'+results.map(({code},i)=>'<li class="'+(i+1===session.rank?'you':'')+'">'+(i+1)+' &nbsp;'+code+'</li>').join('')+'</ol>',[])
+}
+function afterRace(dt){
+ elapsed+=dt
+ if(phase==='coast'){
+   const scene=session.coast(dt)
+   engine(scene.player.v*formula.top/selected.top,false,sound,scene.player)
+   render(scene,cockpit,dt)
+   if(elapsed<4)return
+   podium()
+ }
+ drawPodium($('podium'),results,elapsed)
+}
+function podium(){
+ phase='finished';engine(0,false,false)
+ elapsed=0
+ panel.dataset.finish='podium'
+ if(sound)victoryMusic(results[0].max)
+ show(session.rank===1?'Race won':'Race complete',
+ '<canvas id="podium" aria-label="Victory Lane. '+results.slice(0,3).map(({code},i)=>'P'+(i+1)+' '+code).join(', ')+'"></canvas><div class="summary"><div class="row">Position<em>'+session.rank+' / 8</em></div>'+session.splits.map((t,i)=>'<div class="row">Lap '+(i+1)+'<span>'+format(t)+'</span></div>').join('')+
  (session.penalty?'<div class="row">Missed lap 2 stop<em>+'+session.penalty+' s</em></div>':'')+
- '<div class="row">Race time<em>'+format(session.player.finish)+'</em></div>',
- [['Race again',start,'start'],['Main menu',menu]])
+ '<div class="row">Race time<em>'+format(session.player.finish)+'</em></div></div>',
+ [['Race again',()=>leaveFinish(start),'start'],['Main menu',()=>leaveFinish(menu)],['Sound',toggleSound,'sound']])
 }
 function camera(){cockpit=!cockpit}
 let getCall,lastCall
@@ -393,8 +426,9 @@ function updateHUD(input={}){
 }
 function loop(now){
  requestAnimationFrame(loop)
- if(phase!=='running'&&phase!=='flying')return
+ if(phase!=='running'&&phase!=='flying'&&phase!=='coast'&&phase!=='finished')return
  const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+ if(phase==='coast'||phase==='finished')return afterRace(dt)
  if(phase==='flying')return fly(dt)
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
  const input={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')}
@@ -435,7 +469,7 @@ document.querySelector('.sound').onclick=toggleSound
 for(const k of ['race','trial','fly'])$(k).onclick=()=>{mode=k;refresh()}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound, #turnMap'))resume();else if(phase!=='finished')closePanel()}
+panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound, #turnMap'))resume();else if(!panel.dataset.finish)closePanel()}
 function checkStart(key){
  if(phase==='running'&&session.race&&count>0&&(key==='ArrowUp'||key==='KeyW'))session.falseStart=true
 }

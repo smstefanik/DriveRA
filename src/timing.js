@@ -1,16 +1,18 @@
 import {formula,redBull,gridColors,roadRival} from './vehicles.js'
 import {length} from './course.js'
 
+function compareCars(a,b,player){
+ if(a.finish||b.finish)return (a.finish||Infinity)-(b.finish||Infinity)||(a===player?-1:b===player?1:0)
+ return b.s-a.s||(a===player?-1:b===player?1:0)
+}
+
 // Record the first car past each metre, even when the lead changes hands.
 export function raceOrder(session){
  const field=[session.player,...session.bots]
  const times=[]
  let distance=session.bots[0].s,time=0
  return ()=>{
-   field.sort((a,b)=>{
-     if(a.finish||b.finish)return (a.finish||Infinity)-(b.finish||Infinity)
-     return b.s-a.s||(a===session.player?-1:b===session.player?1:0)
-   })
+   field.sort((a,b)=>compareCars(a,b,session.player))
    const leader=field[0]
    const front=leader.finish?3*length:leader.s
    const now=leader.finish||session.time
@@ -48,18 +50,28 @@ export function defaultInitials(spec){
  return spec===formula?'PIA':spec===redBull?'VER':'STE'
 }
 
-export function timingTower(element,session,initials=defaultInitials(session.spec)){
+export function raceEntries(session,initials=defaultInitials(session.spec)){
  const {player,spec,bots}=session
- const order=raceOrder(session)
  const entries=new Map()
- element.replaceChildren()
  for(const [i,car] of bots.entries()){
    const model=spec.year?roadRival(i,spec):i===0?(spec===formula?redBull:formula):null
    const code=spec.year?model.id.slice(0,3).toUpperCase():i===0?(model===formula?'PIA':'VER'):['','HAR','SIL','KIM','ROS','BEL','NOV'][i]
    const color=model?.number||model?.id==='prizm'?model.color:gridColors[i]
-   entries.set(car,{code,color})
+   entries.set(car,{code,color,max:model===redBull})
  }
- entries.set(player,{code:initials,color:spec.color})
+ entries.set(player,{code:initials,color:spec.color,max:spec===redBull})
+ return entries
+}
+
+export function classification(session,initials){
+ const entries=raceEntries(session,initials)
+ return [...entries.keys()].sort((a,b)=>compareCars(a,b,session.player)).map(car=>entries.get(car))
+}
+
+export function timingTower(element,session,initials){
+ const {player}=session,entries=raceEntries(session,initials)
+ const order=raceOrder(session)
+ element.replaceChildren()
  const rows=Array.from(entries,(_,i)=>{
    const row=document.createElement('li')
    row.innerHTML='<b>'+(i+1)+'</b><span></span><small></small>'

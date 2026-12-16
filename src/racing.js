@@ -226,6 +226,8 @@ export class Session {
      if(this.race&&this.splits.length===2&&!this.requiredStop)this.penalty=pitPenalty
      if(this.race&&this.splits.length===3){
        p.finish=crossing+this.penalty
+       // Preserve the on-track scene before advancing the penalty clock.
+       this.runout=Object.assign(Object.create(Session.prototype),this,{player:{...p},bots:this.bots.map(b=>({...b}))})
        // Resolve the field through the adjusted finish without making the
        // driver wait out the penalty or adding it to the raw lap splits.
        for(let now=this.time;now<p.finish;){
@@ -235,6 +237,20 @@ export class Session {
        }
      }
    }
+ }
+ coast(dt){
+   const scene=this.runout
+   scene.time+=dt
+   for(const car of [scene.player,...scene.bots]){
+     const decay=Math.exp(-.23*dt)
+     car.s+=car.v*(1-decay)/.23
+     car.v*=decay
+     car.steer*=Math.exp(-5*dt)
+     car.slip*=Math.exp(-5*dt)
+     car.skid=car.side=car.crash=0
+     car.braking=false
+   }
+   return scene
  }
  advanceBots(dt,now){
    const p=this.player,spec=this.spec,road=!!spec.year,d=pitDistance(p.s)

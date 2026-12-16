@@ -84,8 +84,8 @@ try{
  // Shorten only the approach to the timing stripe to check persistence and results.
  const code=readFileSync('src/game.js','utf8').replace('count=free()?-1:session.race?4.5+delay:3.2;',`
    session.player.s=(session.race?3:1)*length-3;session.player.v=60
-   if(session.race) session.splits=[102,103]
-   session.time=101;count=0;`)
+   if(session.race){session.splits=[102,103];session.lapStart=205}
+   session.time=session.race?306:101;count=0;`)
  const bundle=await build({stdin:{contents:code,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true})
  await page.route('**/drive.js',route=>route.fulfill({body:bundle.outputFiles[0].text,contentType:'application/javascript'}))
  await page.goto('http://127.0.0.1:8181')
@@ -95,7 +95,17 @@ try{
  await page.reload()
  assert.match(await page.textContent('#pb'),/Best 1:41/)
  await page.click('#start')
- await page.waitForSelector('dialog[open]')
+ await page.waitForSelector('[data-finish=coast]')
+ await screenshot('coast')
+ await page.waitForSelector('#podium')
+ await page.waitForTimeout(2100)
+ await screenshot('podium')
+ await page.setViewportSize({width:390,height:844})
+ await screenshot('podium-portrait')
+ await page.tap('#panel .sound')
+ await page.tap('#panel .start')
+ await page.waitForSelector('[data-finish=coast]')
+ await page.waitForSelector('#podium')
  assert.match(await page.innerText('dialog[open]'),/Lap 3/)
  assert.deepEqual(errors,[])
  console.log('Best lap saved across reload and race results displayed')

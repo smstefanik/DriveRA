@@ -1,8 +1,9 @@
+import {length} from '../src/course.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Session} from '../src/racing.js'
 import {vehicles} from '../src/vehicles.js'
-import {raceOrder,defaultInitials} from '../src/timing.js'
+import {raceOrder,defaultInitials,classification} from '../src/timing.js'
 
 test('tower follows passes, first crossings and pit stops',()=>{
  const race=new Session(true),order=raceOrder(race)
@@ -36,4 +37,33 @@ test('leaderboard defaults follow the selected car',()=>{
  for(const spec of vehicles){
    assert.equal(defaultInitials(spec),({formula:'PIA',redbull:'VER'})[spec.id]||'STE')
  }
+})
+
+test('victory music follows the winning entry regardless of custom initials',()=>{
+ for(const [i,max] of [false,true,false].entries()){
+   const race=new Session(true,vehicles[i])
+   race.player.finish=300
+   assert.equal(classification(race,max?'ABC':'VER')[0].max,max)
+   race.bots[0].finish=299
+   assert.equal(classification(race)[0].max,i===0)
+ }
+})
+
+test('coasting preserves results and shows rivals before the penalty time jump',()=>{
+ const race=new Session(true)
+ race.splits=[100,100]
+ race.time=301
+ race.penalty=60
+ race.player.s=3*length-.1
+ race.player.v=60
+ race.bots[0].s=race.player.s-30
+ race.bots[0].v=50
+ race.update(.01,{steer:0})
+ const order=classification(race),finish=race.player.finish
+ assert.equal(order[0].max,true)
+ assert.ok(race.runout.bots[0].s<race.runout.player.s)
+ const scene=race.coast(4)
+ assert.ok(scene.player.s>race.player.s&&scene.player.v<race.player.v)
+ assert.equal(race.player.finish,finish)
+ assert.deepEqual(classification(race),order)
 })
