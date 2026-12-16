@@ -1,11 +1,12 @@
 import radioBytes from '../assets/TeamRadioF1FX.wav' with {type:'bytes'}
+import boxBytes from '../assets/box-box.wav' with {type:'bytes'}
 import {revs} from './racing.js'
 let ctx,radioReady,track,gain,tones,noise,tireGain,tireBands
 export function initSound(){
  if(!window.AudioContext)return
  if(!ctx){
    ctx=new AudioContext()
-   radioReady=ctx.decodeAudioData(radioBytes.slice().buffer)
+   radioReady=Promise.all([radioBytes,boxBytes].map(bytes=>ctx.decodeAudioData(bytes.slice().buffer)))
    track=ctx.createGain()
    track.connect(ctx.destination)
    gain=ctx.createGain();gain.gain.value=0;gain.connect(track)
@@ -88,16 +89,18 @@ export function glassBreak(){
 }
 
 // Keep the radio outside the engine/skid mix so frame updates cannot undo the dip.
-export async function radioChirp(){
+export async function playRadio(id){
  if(!ctx)return
- const clip=await radioReady
- const t=ctx.currentTime,offset=.16 // Skip the recording's quiet lead-in.
+ const [chirp,box]=await radioReady
+ const pitCall=id==='box'||id==='entry'
+ const clip=pitCall?box:chirp
+ const t=ctx.currentTime,offset=pitCall?0:.16 // Skip the recording's quiet lead-in.
  track.gain.cancelScheduledValues(t)
  track.gain.setTargetAtTime(.28,t,.008)
  track.gain.setTargetAtTime(1,t+clip.duration-offset,.085)
  const source=ctx.createBufferSource(),level=ctx.createGain()
  source.buffer=clip
- level.gain.value=1.35
+ level.gain.value=pitCall?1.12:1.35
  source.connect(level);level.connect(ctx.destination)
  source.start(t,offset)
 }

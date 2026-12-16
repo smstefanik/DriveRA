@@ -18,7 +18,7 @@ export function raceRadio(){
    const elapsed=s.time-s.lapStart,left=2*length-s.player.s
    if(s.penalty&&elapsed<6)return {id:'penalty',text:'+'+s.penalty+' s penalty',detail:'Missed lap 2 stop'}
    if(s.lap===2&&!s.requiredStop&&(elapsed<6||left<1350&&left>480)){
-     return {id:elapsed<6?'box':'entry',text:'Box box box!',detail:s.pitRequested?'Pit confirmed · Steer right after T14':'Lap 2 · Press B or tap Pit'}
+     return {id:elapsed<6?'box':'entry',text:'Box, box.',detail:s.pitRequested?'Pit confirmed · Steer right after T14':'Lap 2 · Press B or tap Pit'}
    }
    if(s.time<until)return active
    if(next===reports.length||s.player.s<reports[next][0]*length)return null

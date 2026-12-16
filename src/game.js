@@ -12,7 +12,7 @@ import {pitDistance} from './terrain.js'
 import {ahead,wrap,length,mapPoint,sample,mapPosition,turns} from './course.js'
 import {boxAt,boxX,serviceTime,crewTime,pitMph,tolerance} from './pit.js'
 import {raceRadio} from './radio.js'
-import {victoryMusic,radioChirp,beep,impact,glassBreak,initSound,engine} from './sound.js'
+import {victoryMusic,playRadio,beep,impact,glassBreak,initSound,engine} from './sound.js'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg><use href="#'+id+'"/></svg>'
@@ -328,9 +328,9 @@ function updateRadio(){
  if(!call)return
  if(lastCall!==call.id){
    lastCall=call.id
-   if(sound)radioChirp()
+   if(sound)playRadio(call.id)
    radio.style.setProperty('--team',selected.year?'#d3e1ef':selected.id==='redbull'?'#79aaff':'#ff8700')
-   radio.querySelector('b').textContent=(selected.driver||selected.name).split(' ').at(-1)
+   radio.querySelector('b').textContent=selected.driver?.split(' ').at(-1)??'Stefanik'
    radio.querySelector('em').textContent=selected.number||'P'+session.rank
    radio.querySelector('small').textContent=selected.team||selected.name.split(' ')[0]
    radio.querySelector('strong').textContent=call.text

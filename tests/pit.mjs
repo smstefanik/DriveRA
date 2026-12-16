@@ -84,7 +84,8 @@ try{
  await page.evaluate(()=>window.seek(2500,0,42))
  await snap('coast')
  await page.evaluate(()=>window.radioView())
- assert.equal(await page.innerText('#radio strong'),'BOX BOX BOX!')
+ assert.equal(await page.innerText('#radio strong'),'BOX, BOX.')
+ assert.equal(await page.textContent('#radio b'),'Piastri')
  await snap('radio')
  for(const t of [-135,-114,-108.8,.3,1.7,2.9,4.25]){
    const stops=await page.evaluate(t=>window.pitView(t),t)
@@ -111,6 +112,12 @@ try{
  await page.evaluate(()=>window.pitView(6))
  assert.equal(await page.innerText('#task'),'GO')
  assert.equal(await page.innerText('#stopTime'),'5.40 S')
+ await page.evaluate(()=>localStorage.setItem('ra-car','passat'))
+ await page.reload()
+ await page.click('#race');await page.click('#start')
+ await page.waitForSelector('#hud')
+ await page.evaluate(()=>window.radioView())
+ assert.equal(await page.textContent('#radio b'),'Stefanik')
  assert.deepEqual(errors,[])
  console.log('Brake, pit entry, tire service and release rendered')
 }finally{await browser.close()}

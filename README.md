@@ -81,7 +81,7 @@ Watch the tire and damage percentages by the speedometer. Hard impacts with a ba
 
 ### Pit lane
 
-In a race, **complete a stop on lap 2**. Team radio calls “Box box box!” early in the lap and again before pit entry. Missing the stop adds 60 seconds to your race time and can change your finishing position. A stop on a different lap does not count. The seven rivals pit on lap 2 too. Time trials have no required stop.
+In a race, **complete a stop on lap 2**. Team radio calls “Box, box.” early in the lap and again before pit entry. Missing the stop adds 60 seconds to your race time and can change your finishing position. A stop on a different lap does not count. The seven rivals pit on lap 2 too. Time trials have no required stop.
 
 Press **B** or tap **Pit** anywhere on the lap to book the next stop. Repeat to cancel before entry. You can also steer right across the pit entry line after Turn 14 without booking. Requests after the split carry over to the next entry. Both Race and Time Trial allow repeat visits.
 
