@@ -1,3 +1,4 @@
+import {turnSevenFans} from './turn-seven.js'
 import * as T from 'three'
 import {boxAt,pitMph} from './pit.js'
 import {groundAt,margin,pitWall} from './terrain.js'
@@ -229,6 +230,7 @@ export function facilities(scene,station,moraineCamp){
    if(x> -66&&x<49||x< -249&&z===-54||rand()<.22)continue
    rv(x,z,rand()<.6?white:pick())
  }
+ const wave=turnSevenFans(scene)
  let animateCamp
  for(const [s,side,off,num] of [[100,-1,40,13],[610,1,62,10],[1220,-1,56,9],[1420,-1,36,12],[1860,-1,31,13],[2970,1,63,8],[3330,1,78,7],[5870,-1,75,5]]){
    for(let j=0;j<num;j++){
@@ -283,6 +285,7 @@ export function facilities(scene,station,moraineCamp){
  fans.forEach((fan,i)=>arms.setColorAt(i,new T.Color(fan[3])))
  scene.userData.cheer=time=>{
    animateCamp(time)
+   wave(time)
    fans.forEach(([x,y,z],i)=>{
      const angle=.44*Math.sin(4*time+i*17)+.36
      temp.rotation.set(0,0,-angle)
