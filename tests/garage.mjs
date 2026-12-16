@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
  const errors=[]
- const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true})
+ const page=await browser.newPage({serviceWorkers:'block',viewport:{width:393,height:852},isMobile:true,hasTouch:true})
  page.on('pageerror',e=>errors.push(e.message))
  const snap=name=>page.screenshot({path:'/tmp/ra-'+name+'.jpg',quality:88})
  await page.goto(new URL('../DriveRA.html',import.meta.url).href)
@@ -31,7 +31,7 @@ try{
  window.nextCar=menu;window.gridView=(seat,speed=0)=>{
    session.player.v=speed
    phase='testing'
-   cockpit=seat
+   settings.view=seat?'Cockpit':'Low chase'
    ;[session.player,...session.bots].forEach((d,i)=>{d.s=[2659,700,1164,2000,2905,3520,4340,5180][i];d.x=i===2?20:2})
    updateHUD()
    render(session,seat,0)

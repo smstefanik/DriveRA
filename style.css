@@ -448,3 +448,46 @@ dialog a{color:inherit}
  .summary{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
  .summary .row{font-size:15px}
 }
+
+/* Driving setup and phone controls */
+#driving{border:0;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#driving legend{font:18px Heavy;letter-spacing:.05em;text-transform:uppercase;margin-bottom:10px}
+#driving label{color:#c5c6d3;font:14px Heavy}
+#driving select{width:100%;display:block;margin-top:4px;height:42px;border-radius:7px;border:1px solid #ffffff38;background:#232633;color:white;padding:0 8px;font:16px Body}
+#driving p{grid-column:1/-1;margin:0}
+#driving p:empty{display:none}
+#drive-preset{color:var(--orange)!important}
+#hud.autoGas #pedals button:last-child{display:none}
+#hud.autoGas #pedals button:first-child{background:#cb1529bb;font-size:18px;border:1px solid #ff8b9688}
+#hud.autoGas #pedals button.pressed{background:#fff}
+#hud[data-method=Arrows] #steering:is(:before,:after){display:none}
+#hud[data-method=Arrows] #steering button{justify-content:center;border:1px solid #ffffff47}
+#hud[data-method=Tilt] #steering{opacity:.55}
+@media(pointer:coarse),(max-width:800px){
+ #hud{--pad:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #touch #steering{background:#10111c85}
+ #hud nav button{min-width:44px;height:44px}
+ #hud :is(.feed,#carTag,#driverTag){display:none}
+ #hud #tower li:not(.player,.player+li,:has(+.player)){display:none}
+ #hud #condition{font-size:.85em;margin:0 auto;padding:.3em}
+ #hud .telemetry{padding:.35em .6em}
+ #hud #dash{width:16.8em}
+ #hud .pedals span:after{width:2.5em}
+ #hud #hint{font-size:clamp(13px,3.6vh,18px)}
+ #hud #hint.warn{background:#cc1025}
+}
+@media(orientation:landscape) and (max-height:580px){
+ #hud #touch>div{height:clamp(80px,24vh,112px);width:min(32vw,230px)}
+ #hud #dash{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(80px,24vh,112px) + 6px);top:auto}
+ #hud .readouts{font-size:12px}
+ #hud #hint{max-width:38vw;white-space:normal;width:max-content}
+ #panel:has(#driving){width:min(92vw,720px);padding:20px}
+ #driving{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#panel:has(#driving) h2{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:#101216;box-shadow:0 -30px #101216,0 6px #101216}
+#panel h2 .start{margin:0;width:88px;height:40px;font-size:16px}
+#driving>button{grid-column:1/-1;margin:0}
+
+@media(max-width:800px),(pointer:coarse) and (max-height:580px){
+ #hud #map{display:none}
+}

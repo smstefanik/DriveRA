@@ -6,15 +6,15 @@ import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 try{
  const errors=[]
- const page=await browser.newPage({viewport:{width:1080,height:608}})
+ const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1080,height:608}})
  page.on('pageerror',e=>errors.push(e.message))
  const snap=name=>page.screenshot({path:'/tmp/drive-'+name+'.jpg',quality:90})
- const source=readFileSync('src/game.js','utf8').replace('phase=\'running\'\n     render(session',`phase='running'
+ const source=readFileSync('src/game.js','utf8').replace('phase=\'running\'\n     drawGame(session',`phase='running'
      window.seek=(s,x,v,braking=false)=>{
        count=-2
        Object.assign(session.player,{s,x,v,braking})
        phase='checking'
-       updateHUD();render(session,cockpit,0)
+       updateHUD();drawGame(session,0)
      }
      window.radioView=()=>{
        session.splits=[93]
@@ -29,7 +29,7 @@ try{
        session.time=188
        Object.assign(session.player,{s:2*length-.1,v:55})
        session.update(.01,{steer:0,gas:true})
-       updateHUD();render(session,cockpit,0)
+       updateHUD();drawGame(session,0)
      }
      window.overshoot=()=>{
        session=new Session(true,selected,'normal',()=>.1)
@@ -42,18 +42,18 @@ try{
          session.update(.01,{gas:!brake,brake,steer:0})
          if(brake&&!session.player.v)break
        }
-       updateHUD();render(session,cockpit,0)
+       updateHUD();drawGame(session,0)
      }
      window.recover=()=>{
        for(let i=0;i<1000&&session.service<3;i++){
          session.update(.01,{brake:pitDistance(session.player.s)>boxAt+.7,steer:0})
        }
-       updateHUD();render(session,cockpit,0)
+       updateHUD();drawGame(session,0)
      }
      window.launch=()=>{
        for(let i=0;i<16;i++){
          for(let j=0;j<5;j++)session.update(.01,{gas:true,steer:0})
-         render(session,cockpit,.05)
+         drawGame(session,.05)
        }
        updateHUD()
        return session.player.burnout
@@ -69,10 +69,10 @@ try{
          session.update(.01,{gas:!brake,brake,steer:0})
          if(time<0?session.player.s>=2*length+time:session.serviced||session.service>=time)break
        }
-       updateHUD();render(session,cockpit,0)
+       updateHUD();drawGame(session,0)
        return session.stops
      }
-     render(session`)
+     drawGame(session`)
  const bundle=await build({stdin:{contents:source,resolveDir:process.cwd()+'/src'},bundle:true,write:false})
  await page.route('**/drive.js',r=>r.fulfill({body:bundle.outputFiles[0].text,contentType:'application/javascript'}))
  await page.goto('http://127.0.0.1:8181')

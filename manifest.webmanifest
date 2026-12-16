@@ -1,0 +1,13 @@
+{
+ "name": "DriveRA • Road America",
+ "short_name": "DriveRA",
+ "start_url": "./",
+ "display": "standalone",
+ "orientation": "landscape",
+ "theme_color": "#090b0e",
+ "background_color": "#090b0e",
+ "icons": [
+   {"src":"assets/icon-192.png","sizes":"192x192","type":"image/png"},
+   {"src":"assets/icon-512.png","sizes":"512x512","type":"image/png"}
+ ]
+}

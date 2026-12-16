@@ -1,3 +1,4 @@
+import {racingLine} from './racing-line.js'
 import {lens} from './lens.js'
 import {suspension,spray} from './driving-effects.js'
 import {visuals} from './visuals.js'
@@ -21,12 +22,12 @@ export function createScene(canvas){
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  let track,lot
- return (session,cockpit,dt)=>{
+ return (session,cockpit,dt,high)=>{
    renderer.toneMapping=session.free?T.NoToneMapping:T.NeutralToneMapping
    renderer.toneMappingExposure=1.05
    if(session.free)renderer.shadowMap.enabled=false
    const draw=session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
-   draw(session,cockpit,dt)
+   draw(session,cockpit,dt,high)
  }
 }
 function buildScene(renderer,free){
@@ -137,13 +138,29 @@ function buildScene(renderer,free){
    renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null)
    player.root.visible=true
  }
- let w,h,quality
- return (session,cockpit,dt)=>{
-   if(w!==innerWidth||h!==innerHeight||quality!==visuals.quality){
+ const guide=!free&&racingLine(scene)
+ let w,h,quality,scale=1,seconds=0,frames=0,adaptive
+
+ return (session,cockpit,dt,high)=>{
+   if(guide)guide(session)
+   let resize=w!==innerWidth||h!==innerHeight||quality!==visuals.quality||adaptive!==visuals.mobile
+   if(resize){
+     adaptive=visuals.mobile
+     scale=1;seconds=frames=0
+   }else if(adaptive&&dt>0){
+     seconds+=dt;frames++
+     if(seconds>=1.5){
+       const fps=frames/seconds
+       const next=clamp(scale+(fps<52?-.12:fps>58?.04:0),.55,1)
+       resize=next!==scale
+       scale=next;seconds=frames=0
+     }
+   }
+   if(resize){
      quality=visuals.quality
      w=innerWidth;h=innerHeight
      const pixels=[680000,1050000,2100000,4200000][quality]
-     renderer.setPixelRatio(Math.min(devicePixelRatio,quality===3?2:1.55,Math.sqrt(pixels/w/h)))
+     renderer.setPixelRatio(Math.min(devicePixelRatio,quality===3?2:1.55,Math.sqrt(pixels/w/h))*scale)
      renderer.setSize(w,h,false);camera.aspect=w/h
    }
    const flying=!!session.flight
@@ -219,7 +236,7 @@ function buildScene(renderer,free){
      wheel.update(p.reverse?"R":gear(speed),Math.round(p.v*2.23694),Math.max(revs(speed),session.startRevs||0),p.steer,seat?camera.aspect:2)
    }
    player.hide.forEach(m=>m.visible=!seat)
-   let {pos,aim,fov}=drivingView(session,seat,camera.aspect)
+   let {pos,aim,fov}=drivingView(session,seat,camera.aspect,high)
    if(seat){
      // Keep the eye attached to the rolling chassis while the horizon stays level.
      const delta=player.root.localToWorld(wheel.eye.clone()).sub(pos)

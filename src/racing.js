@@ -1,3 +1,4 @@
+import {straightCorrection} from './driving-aids.js'
 import {strikeMarkers} from './markers.js'
 import {rearSlip,reverseLimit} from './handling.js'
 import {formula,roadRival} from './vehicles.js'
@@ -72,7 +73,7 @@ function surfaceGrip(p,spec){
  return {loose,gravel:gravel?loose:0,grip:1-(gravel?.66:.48)*loose}
 }
 
-function drive(p,k,gas,brake,dt,spec,assist,surface,angle,d,inPit){
+function drive(p,k,gas,brake,dt,spec,assist,surface,angle,d,inPit,straight){
  const {loose,gravel}=surface
  const traction=(1-.19*p.wear)*surface.grip
  const road=!!spec.year,v=p.v
@@ -83,7 +84,7 @@ function drive(p,k,gas,brake,dt,spec,assist,surface,angle,d,inPit){
  const load=k*v*v*Math.cos(angle)/clamp(1-p.x*k,.75,1.35)
  const steeringRatio=.42+.34*clamp((16-v)/8,0,1)
  const lock=Math.min(v*v*steeringRatio/spec.base,road?15:40+.009*v*v)
- const demand=p.steer*lock
+ const demand=p.steer*lock+(inPit?0:straightCorrection(p,k,straight,load,lock))
  const front=grip*(brake?.92:1)
  const turn=clamp(demand,-front,front)
  const loadRatio=p.steer*Math.min(1,v*v*.42/(spec.base*front))
@@ -121,6 +122,8 @@ export class Session {
    this.difficulty=difficulty
    this.spec=spec
    this.target=!spec.year?target:speedProfile(spec.top*.94,11*spec.grip,11*spec.braking)
+   // Leave the straights uncapped. Reserve grip for steering during assisted braking.
+   this.cornerLimit=speedProfile(spec.top*1.55,spec.year?9*spec.grip:32,spec.year?8*spec.braking:20)
    this.race=race
    this.falseStart=false
    this.gridRevs=0
@@ -188,7 +191,7 @@ export class Session {
    const power=(.65+.35*surface.grip)*spec.power*(1-.79*(p.v/spec.top)**2)*(1-.32*p.damage)
    const decel=surface.grip*(road?13*spec.braking:30+5*p.v/93)*(1-.22*p.wear)
    const before=p.v
-   const accel=p.crash?-12:gas?power*launch:input.brake?-decel:road?-1.15-p.v*.02:-3.7-p.v*.035
+   const accel=p.crash?-12:gas?power*launch:input.brake?-decel*(input.pressure??1):road?-1.15-p.v*.02:-3.7-p.v*.035
    if(launch===0){
      // A brief clutch bite at lights out, then coast to a dead stop.
      const progress=Math.min(1,this.time/lurchTime)
@@ -206,7 +209,7 @@ export class Session {
    const rate=!road&&turningIn?9-4.5*smooth((p.v*2.23694-80)/100):9
    p.steer+=(steer-p.steer)*(1-Math.exp(-dt*rate))
    if(this.inPit)pitStep(this,d,dt,input,before)
-   drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle,d,this.inPit)
+   drive(p,k,gas,input.brake,dt,spec,handling[this.difficulty],surface,angle,d,this.inPit,this.aids?.straight)
    if(p.burnout)p.skid=p.burnout
    const forward=(p.reverse?-1:1)*p.v*Math.cos(p.heading)
    this.wrongWay=!this.inPit&&!p.reverse&&forward<-(this.wrongWay ? .2 : 1)

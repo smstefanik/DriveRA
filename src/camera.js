@@ -6,14 +6,15 @@ export function chassisHeading(p){
  return (p.heading??0)+(p.slip??0)
 }
 
-export function drivingView({player:p,spec,free},cockpit,aspect){
+export function drivingView({player:p,spec,free},cockpit,aspect,high=false){
+ high=high&&!cockpit
  if(free){
    const {p:origin,dir}=lotFrame(p,spec)
-   const back=cockpit?0:chaseDistance(p,dir,aspect<1?9:7.5)
+   const back=cockpit?0:chaseDistance(p,dir,high?10:aspect<1?9:7.5)
    const pos=origin.clone().addScaledVector(dir,-back)
-   pos.y=origin.y+(cockpit?1.15:Math.min(3.16,spec.height+1.85))
+   pos.y=origin.y+(cockpit?1.15:high?5.4:Math.min(3.16,spec.height+1.85))
    const aim=origin.addScaledVector(dir,12)
-   aim.y=pos.y-(cockpit?1.15-6*dir.y:2.25+Math.max(0,6-back)*1.25)
+   aim.y=pos.y-(cockpit?1.15-6*dir.y:(high?5:2.25)+Math.max(0,6-back)*1.25)
    return {pos,aim,fov:(cockpit?69:55)+(aspect<1?12:0)}
  }
  const f=sample(p.s,p.x),narrow=aspect<1.17
@@ -29,15 +30,15 @@ export function drivingView({player:p,spec,free},cockpit,aspect){
    const [x,y,z]=street?driverEye(spec):[0,1.098,-.035]
    pos=f.p.clone().addScaledVector(up,y).addScaledVector(forward,-z).addScaledVector(right,x)
  }else{
-   const back=(narrow?8.6:6.85)+(street?spec.height-.76:0)
+   const back=(high?(narrow?11:9.5):narrow?8.6:6.85)+(street?spec.height-.76:0)
    pos=f.p.clone().addScaledVector(forward,-back)
-   pos.y+=street?spec.height+1.65:2.52
+   pos.y+=high?5.6:street?spec.height+1.65:2.52
  }
  const aim=(cockpit?pos:f.p).clone().addScaledVector(forward,13)
  // Stabilize pitch against the horizon. Average the grade over a fixed
  // distance so crests roll into view smoothly even at low frame rates.
  const grade=(sample(p.s+21).p.y-sample(p.s-15).p.y)/36
- const pitch=(cockpit?-.095:street?-.193:-.143)+grade*Math.cos(heading)*(cockpit?.45:.32)
+ const pitch=(cockpit?-.095:high?-.29:street?-.193:-.143)+grade*Math.cos(heading)*(cockpit?.45:.32)
  aim.y=pos.y+Math.hypot(aim.x-pos.x,aim.z-pos.z)*pitch
  const fov=(cockpit?69:51)+(narrow?10:0)+p.v*.052
  return {pos,aim,fov}
