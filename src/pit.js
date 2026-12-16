@@ -78,7 +78,7 @@ export function pitStep(game,d,dt,input,before){
    }
    if(game.launchAt!==null){
      if(input.brake)game.launchAt=-Infinity
-     p.burnout=1-smooth((game.time-game.launchAt-.45)/.75)
+     p.burnout=1-smooth((game.time-game.launchAt-.9)/1.5)
    }
  }
  p.braking=p.braking||before>p.v||game.service>0

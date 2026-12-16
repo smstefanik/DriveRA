@@ -105,6 +105,8 @@ test('every green release waits for gas and triggers exactly one burnout',()=>{
    assert.equal(g.player.burnout,1)
    assert.equal(g.player.skid,1)
    for(let i=0;i<130;i++)g.update(.01,gas)
+   assert.ok(g.player.burnout>0 && g.player.burnout<1)
+   for(let i=0;i<120;i++)g.update(.01,gas)
    assert.equal(g.player.burnout,0)
    until(g,brake,()=>!g.player.v)
    g.update(.01,gas)
