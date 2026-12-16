@@ -1,3 +1,4 @@
+import {billboards} from './billboards.js'
 import {moraineCamp} from './camp.js'
 import {woodland} from './woodland.js'
 import {buildMarkers} from './marker-art.js'
@@ -356,6 +357,7 @@ export function world(scene){
    place(g,sample(s));scene.add(g);return g
  }
  facilities(scene,station,moraineCamp)
+ billboards(station)
  scene.userData.updateMarkers=buildMarkers(station)
  for(let i=0;i<14;i++){
    const t=turns[i],g=station(t.s-12)
