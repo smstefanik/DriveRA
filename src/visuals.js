@@ -32,5 +32,5 @@ export function graphicsPicker(panel){
    label.append(select)
    field.append(label)
  }
- panel.querySelector('#handling').after(field)
+ panel.querySelector('#driving').after(field)
 }

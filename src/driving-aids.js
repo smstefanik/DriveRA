@@ -1,9 +1,9 @@
 import {clamp} from './course.js'
 
-export const presets={
- Casual:{auto:true,braking:2,straight:2,line:true,difficulty:'easy'},
- Sport:{auto:false,braking:1,straight:1,line:false,difficulty:'normal'},
- Simulation:{auto:false,braking:0,straight:0,line:false,difficulty:'hard'}
+export const levels={
+ easy:{name:'Easy',straight:2,ramp:.68,initial:.18,description:'Gentle taps, strong straightening and extra rear grip.'},
+ normal:{name:'Medium',straight:1,ramp:.44,initial:.26,description:'Quicker steering, light straightening and moderate grip.'},
+ hard:{name:'Hard',straight:0,ramp:.23,initial:.42,description:'Fast steering, less rear grip and no straightening help.'}
 }
 
 // Counter small lateral drift without pulling the driver toward the center.
@@ -16,15 +16,19 @@ export function straightCorrection(p,k,level,load,lock){
  return weight*clamp(load-p.side*(level===2?5:3.2),-limit,limit)
 }
 
-export function steeringResponse(input,speed,sensitivity){
- const x=Math.abs(input)
- // Keep full lock available even with the gentlest setting.
- return Math.sign(input)*x**((1+.55*clamp((speed-16)/55,0,1))*100/sensitivity)
+// A tap nudges the car. A sustained press always reaches full lock.
+// Slow the initial response at racing speeds without sacrificing tight turns.
+export function steeringResponse(held,speed,difficulty){
+ const {ramp,initial}=levels[difficulty]
+ const fast=clamp((speed-12)/55,0,1)
+ const progress=clamp(held/(ramp*(.72+.28*fast)),0,1)
+ const start=initial*(1-.48*fast)
+ return start+(1-start)*progress**(1+.7*fast)
 }
 
 export function cornerSpeed(session,s){
  const p=session.player
- const factor=session.aids?.braking===2?.94:1.08
+ const factor=.94
  return session.cornerLimit(s)*factor*(1-.12*p.wear)
 }
 
@@ -36,7 +40,7 @@ export function assistedInput(session,input,started){
  const limit=cornerSpeed(session,p.s+Math.max(4,p.v*.22))
  const excess=p.v-limit
  if(excess<=-1)return {...input,gas}
- // Blend from coasting to braking. Partial assistance leaves final braking to the driver.
- const pressure=clamp((excess+.5)/2,0,a.braking===2?1:.42)
+ // Blend from coasting to braking.
+ const pressure=clamp((excess+.5)/2,0,1)
  return {...input,gas:false,brake:pressure>0,pressure}
 }

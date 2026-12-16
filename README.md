@@ -6,24 +6,21 @@ Open [DriveRA.html](DriveRA.html) in a WebGL 2 browser. The file includes the ga
 
 ## Driving on a phone
 
-Start in landscape with **Time Trial**. On a fresh touch device, Casual starts accelerating at GO. Place your thumb anywhere on the left pad and slide sideways to steer. Lift to let the car settle on a straight. Use the big brake pedal for extra braking. Hold it after stopping to reverse. The pit lane and Free Drive use separate Gas and Brake pedals.
+Start in landscape with **Time Trial**. Hold Gas with your right thumb. Tap the left or right arrow for a small correction, hold to turn tighter, or slide across to switch direction. Lift to straighten. Hold Brake after stopping to reverse.
 
-Tap **Controls** in the garage or **Pause → Controls** to customize the setup.
+Choose a difficulty in **Controls** or while paused. The camera button cycles through low chase, high chase and cockpit.
 
-| Preset | Auto gas | Corner braking | Straight assist | Rear grip | Racing line |
-| --- | --- | --- | --- | --- | --- |
-| Casual | On | Full | Strong | Easy | On |
-| Sport | Off | Partial | Gentle | Normal | Off |
-| Simulation | Off | Off | Off | Hard | Off |
+| Difficulty | Touch steering | Straightening | Rear grip |
+| --- | --- | --- | --- |
+| Easy (phone default) | Gentle taps, gradual turns | Strong | High |
+| Medium (desktop default) | Quicker response | Light | Medium |
+| Hard | Fast response | Off | Low |
 
-Individual changes show as **Custom**. Desktop starts with manual pedals, gentle straight assist and the low chase camera. The camera button cycles through low chase, high chase and cockpit. Camera and control choices are saved locally when available.
+**Auto acceleration**, **Auto braking** and **Racing line** are independent switches in Controls. All three start off on a fresh install. Changing difficulty leaves these switches alone. Upgrading keeps your camera and line preference and resets both pedals to manual.
 
-- **Floating** uses the touch point as neutral. **Slider** uses the center of the pad. **Arrows** turn progressively while held. Use sensitivity to adjust small steering movements. Touch steering becomes gentler as speed increases.
-- **Tilt** requires motion access. Hold the phone in your driving position, tap **Enable / center tilt** and grant permission. Tap it again to recalibrate. Touch the pad to override. Reloading returns Tilt to Floating.
-- **Straight assist** damps sideways drift when the wheel is near neutral. It leaves lane choice, corners and pit steering to you.
-- The optional **racing line** follows the rubber toward each apex. Green means there is room to accelerate, yellow means ease off, and red means brake. Corner braking estimates a target from the track, vehicle and tire wear. You may still need to brake for traffic or a different line.
+Auto acceleration starts at GO. Auto braking slows you for corners. You still steer through turns, and you may need to brake for traffic. The racing line shows when to accelerate (green), ease off (yellow) or brake (red). Pit stops and Free Drive always use manual pedals.
 
-For Home Screen play, serve the web build over HTTPS, load it once online and use **Share → Add to Home Screen** in Safari. The service worker caches the game for offline use. Plain LAN HTTP can be used for touch play, but motion and offline caching may be unavailable. The single-file build remains independent.
+When starting in landscape on a phone, DriveRA requests fullscreen if supported. To play without Safari tabs on iPhone, open the hosted game in Safari, tap **Share → Add to Home Screen**, turn on **Open as Web App**, then tap **Add**. Launch DriveRA from its icon. The HTTPS web build caches the game for offline use. The single-file build remains independent.
 
 ## Graphics
 
@@ -77,7 +74,7 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | --- | --- | --- |
 | Accelerate | W or ↑ | Gas |
 | Brake / hold at a stop to reverse | S or ↓ | Brake / R |
-| Steer | A and D or ← and → | Slide sideways on the left pad or choose Arrows or Tilt. |
+| Steer | A and D or ← and → | Tap or hold either steering arrow. |
 | Request or cancel a pit stop | B | Pit |
 | Low chase, high chase or cockpit | C | Camera |
 | Pause or resume | Esc or P | Pause and Resume |
@@ -92,7 +89,7 @@ In Race or Time Trial, pick a numbered turn and choose how far before it to star
 
 In Race, five pairs of red lights come on one column at a time. All go out together after a variable hold. The engine revs automatically on the grid. Wait for lights out before pressing the gas. Even a quick tap before the start makes the car lurch forward at lights out, then stall for 1.2 seconds while rivals launch. Power returns gradually over the next 0.8 seconds. Time Trial keeps its three-second countdown. Your first lap timer starts at the stripe. Race time includes the run from the grid.
 
-Open **Controls** or pause while driving to change **Driving difficulty**. You steer on every difficulty. Easy reduces rear slide, Normal (the desktop default) allows moderate slides and Hard lets the rear step out the most. The browser remembers the setting across races and time trials. Forward gears shift automatically. Hold the brake after stopping to select **R**. Steer as you back up, then release the brake to stop or press the gas to return to forward drive.
+Open **Controls** or pause while driving to change **Driving difficulty**. You steer on every difficulty. Easy reduces rear slide, Medium (the desktop default) allows moderate slides and Hard lets the rear step out the most. The browser remembers the setting across races and time trials. Forward gears shift automatically. Hold the brake after stopping to select **R**. Steer as you back up, then release the brake to stop or press the gas to return to forward drive.
 
 For a fast lap, brake in a straight line and unwind the wheel as you accelerate. For a slide, turn sharply under power or carry the brakes into the bend. Ease off the pedal, briefly steer opposite the turn, then straighten up as the rear settles. Long slides scrub speed and wear the tires.
 
@@ -119,7 +116,7 @@ Run `npm start` from the project directory and open [the local game](http://127.
 The editable code is in `src/`, `index.html` and `style.css`. Run `npm ci` if dependencies are missing. Run `npm run build` after editing to rebuild the browser script, service worker and offline file. The server serves only the game files. No publishing or remote service is required.
 
 - `npm test` checks the circuit, grades, camera pitch, pit lane, lap counting, AI and game balance.
-- `node tests/mobile.mjs` checks the cached app offline, floating steering, tilt fallback, arrows, presets, pedals and all three cameras with a mobile Chrome viewport and the local server.
+- `node tests/mobile.mjs` checks the cached app offline, fullscreen help, arrow steering, difficulty, independent assists and all three cameras with a mobile Chrome viewport and the local server.
 - `npm run test:browser` uses Chrome and the local server on port 8181 for offline launch, simulated touch and keyboard controls, restart, lap storage and results. Set `CHROME_PATH` if needed. The final two checks use an abbreviated run to the timing stripe.
 - `node tests/garage.mjs` checks car selection, saved preferences, cockpit and chase views, and all eight markers on the race map. It uses Chrome and the local server.
 - `node tests/pit.mjs` renders braking and pit service stages in Chrome using the local server. `node tests/audio.mjs` checks the synthesized engine at idle, near redline and muted.

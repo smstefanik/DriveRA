@@ -150,7 +150,7 @@ export class FreeDrive{
    p.v=clamp(p.v+dt*accel,0,p.reverse?reverseLimit:s.top)
    const heading=p.yaw-p.slip
    const load=p.reverse?0:p.steer*Math.min(1,p.v*p.v*.59/(s.base*11*s.grip))
-   rearSlip(p,load,power,p.braking,.8,dt)
+   rearSlip(p,load,power,p.braking,this.difficulty==='easy'?.23:this.difficulty==='hard'?1:.8,dt)
    p.v*=1-dt*Math.abs(p.slip)*.35
    const travel=dt*p.v*(p.reverse?-1:1)
    const direction=heading+travel*p.steer*Math.min(.59/s.base,11*s.grip/Math.max(1,p.v*p.v))

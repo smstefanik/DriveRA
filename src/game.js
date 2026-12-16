@@ -1,5 +1,5 @@
 import {assistedInput,steeringResponse,cornerSpeed} from './driving-aids.js'
-import {settings,mobile,drivingPicker,persist,tiltSteer,views} from './mobile.js'
+import {settings,mobile,drivingPicker,persist,views} from './mobile.js'
 import {drawPodium} from './podium.js'
 import {classification,timingTower,defaultInitials} from './timing.js'
 import {prepareSkins} from './road/skins.js'
@@ -22,28 +22,17 @@ const panel=$('panel')
 let updateTower
 let mode='race',sound=true,best=0,render,session,phase='menu',count=0,last=0,delay=0
 const held=new Set(),fingers=new Map()
-let originX,arrowTime=0,touchSteer=0,steeringId=null,pedalId=null
+let arrowTime=0,touchSteer=0,steeringId=null,pedalId=null
 function resetSteering(){
  steeringId=null
  touchSteer=arrowTime=0
- $('steering').style.removeProperty('--position')
  for(const button of $('steering').children)button.classList.remove('pressed')
 }
 function clear(){resetSteering();pedalId=null;held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
-const assists={
- easy:'Extra rear grip makes slides easier to control.',
- normal:'Brake before turning for a clean line. Stay on the gas to slide, then countersteer to catch it.',
- hard:'Less rear grip. Unwind the wheel on exit and countersteer to catch slides.'
-}
-let difficulty=settings.difficulty
-function drivingSettings(){
- const sync=drivingPicker(panel,free(),()=>{
-   difficulty=settings.difficulty
-   save('ra-handling',difficulty)
-   if(phase==='paused')session.difficulty=difficulty
-   panel.querySelector('#handling')?.refresh()
- })
- return sync
+function handlingPicker(options=false){
+ drivingPicker(panel,level=>{
+   if(phase==='paused')session.difficulty=level
+ },options)
 }
 function drawGame(game,dt){
  render(game,settings.view==='Cockpit',dt,settings.view==='High chase')
@@ -51,8 +40,6 @@ function drawGame(game,dt){
 let selected=formula,preview
 const bestKey=()=>selected===formula?'ra-best':'ra-best-'+selected.id
 try{
- const level=localStorage.getItem('ra-handling')
- if(Object.hasOwn(assists,level))difficulty=settings.difficulty=level
  const saved=localStorage.getItem('ra-car')
  selected=vehicles.find(car=>car.id===(saved==='escort'?'tempo':saved))||formula
  sound=localStorage.getItem('ra-audio')!=='off'
@@ -147,39 +134,13 @@ function show(title,body,actions){
  panel.scrollTop=0
  refresh()
 }
-function handlingPicker(sync){
- const group=document.createElement('fieldset')
- group.refresh=update
- group.id='handling'
- group.innerHTML='<legend>Driving difficulty</legend><div></div><p aria-live="polite"></p>'
- const row=group.querySelector('div')
- function update(){
-   for(const button of row.children)button.setAttribute('aria-pressed',button.value===difficulty)
-   group.querySelector('p').textContent=assists[difficulty]
- }
- for(const level of Object.keys(assists)){
-   const button=document.createElement('button')
-   button.value=level
-   button.textContent=level[0].toUpperCase()+level.slice(1)
-   button.onclick=()=>{
-     settings.difficulty=difficulty=level
-     persist()
-     sync?.()
-     if(phase==='paused')session.difficulty=level
-     save('ra-handling',level)
-     update()
-   }
-   row.append(button)
- }
- update()
- panel.querySelector('h2').after(group)
-}
 function controls(){
- const touchHelp='<p>Floating steering starts wherever you touch the left pad. Slide sideways and lift to straighten. Slider uses a fixed center. Hold Arrows to turn progressively. For Tilt, hold the phone level and tap Enable / center tilt.</p>'+
-   (free()?'':'<p>Auto gas starts at GO. In the pits, use both pedals manually. Green means accelerate, yellow means ease off and red means brake. Straight assist settles drift when you release the steering. You still steer through corners.</p>')
+ const touchHelp='<p>Tap an arrow to nudge the car. Hold to turn tighter, slide across to change direction or lift to straighten. Slide between Gas and Brake with your other thumb. Tap the camera to switch views.</p>'+
+   (free()?'':'<p>Auto acceleration starts at GO. Auto braking slows you for corners. Both switch off in the pits. The racing line shows when to accelerate (green), ease off (yellow) or brake (red).</p>')
  if(free()){
    show('Controls',touchHelp+'<p>W / ↑ accelerates. Hold S / ↓ or the brake pedal to stop and reverse. A / D or ← / → steers.</p><p>C switches cameras. P or Esc pauses. Restart returns you to the entrance aisle.</p>',[['Back',closePanel,'start']])
-   drivingSettings()
+   panel.querySelector('h2').append(panel.querySelector('.start'))
+   handlingPicker()
    return
  }
  show('Controls',touchHelp+[
@@ -187,10 +148,9 @@ function controls(){
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
  '<p>In Race and Time Trial, J selects a turn, R retries it and [ / ] switch turns.</p><p>Hold S / ↓ or Brake / R at a standstill to reverse. Release to stop. Press B or tap Pit to book a stop. Steer right after Turn 14, line up with the crew and steer left to merge after the wall. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
- const sync=drivingSettings()
- handlingPicker(sync)
+ panel.querySelector('h2').append(panel.querySelector('.start'))
+ handlingPicker(true)
  graphicsPicker(panel)
- panel.querySelector('h2').after($('driving'))
 }
 function lapTime(){
  return !session.started?0:session.time-session.lapStart
@@ -206,6 +166,9 @@ function menu(){
 }
 function start(){
  if(phase==='loading')return
+ if(mobile&&phase==='menu'&&innerWidth>innerHeight&&canExpand&&!document.fullscreenElement){
+   document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})
+ }
  panel.close();clear();phase='loading';$('start').firstElementChild.textContent=free()?'Loading cinema…':'Preparing grid…'
  if(sound&&(free()||mode!=='fly'))initSound()
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
@@ -227,8 +190,9 @@ function start(){
      }
      getCall=raceRadio()
      lastCall=null
-     session=free()?new FreeDrive(selected):new Session(mode==='race',selected,difficulty)
-     if(!session.free)session.aids=settings
+     session=free()?new FreeDrive(selected):new Session(mode==='race',selected,settings.difficulty)
+     if(session.free)session.difficulty=settings.difficulty
+     else session.aids=settings
      for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
      $('hud').querySelector('[data-key="ArrowDown"]').textContent='Brake / R'
      $('hud').style.setProperty('--livery',selected.year?'#e1e6f0':selected===formula?'#ff8700':'#639aff')
@@ -302,7 +266,7 @@ function pauseMenu(){
  ['Resume',resume,'start'],
  ...(canJump()?[['Jump to turn · J',turnPicker],...(session.race||session.practice?[['Retry turn · R',()=>jumpTurn()]]:[])]:[]),
  ['Restart',start],['Controls',controls],['Sound',toggleSound,'sound'],['Main menu',menu]])
- if(!session.free)handlingPicker()
+ handlingPicker()
 }
 function pause(){
  if(phase!=='running')return
@@ -382,7 +346,6 @@ function updateHUD(input={}){
  $('gear').textContent=p.reverse?'R':gear(engineSpeed)
  $('rpm').style.transform='scaleX('+Math.max(revs(engineSpeed),session.startRevs||0)+')'
  $('cam').title=settings.view+' · Change camera'
- $('hud').dataset.method=settings.method
  $('hud').classList.toggle('autoGas',!!session.aids?.auto&&!session.inPit&&!session.wrongWay)
  $('hud').classList.toggle('openSeat',settings.view==='Cockpit'&&!selected.year&&!p.crash)
  if(session.free){
@@ -472,13 +435,9 @@ function loop(now){
  if(phase==='flying')return fly(dt)
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
  const keySteer=+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')
- let steer=steeringId===null?tiltSteer():touchSteer
- if(settings.method==='Arrows'&&steeringId!==null){
-   arrowTime+=dt
-   steer*=Math.min(1,.24+arrowTime*2.3)
- }
+ if(touchSteer)arrowTime+=dt
  const raw={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),
-   steer:keySteer||steeringResponse(steer,session.player.v,settings.sensitivity)}
+   steer:keySteer||touchSteer*steeringResponse(arrowTime,session.player.v,settings.difficulty)}
  const prev=count;count-=dt
  if(session.race&&prev>0)session.revOnGrid(4.5+delay-Math.max(0,count))
  const tick=v=>session.race?Math.max(0,Math.ceil(v-delay)):Math.ceil(v)
@@ -515,8 +474,18 @@ $('cam').onclick=camera
 $('pauseBtn').onclick=pause
 document.querySelector('.sound').onclick=toggleSound
 for(const k of ['race','trial','fly'])$(k).onclick=()=>{mode=k;refresh()}
-if(!document.fullscreenEnabled)$('full').hidden=true
-$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
+const canExpand=!standalone&&document.fullscreenEnabled&&!!document.documentElement.requestFullscreen
+function screenHelp(){
+ show('Play without tabs','<p>Open DriveRA in Safari and tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add.</p><p>Launch DriveRA from the new icon and rotate your phone sideways.</p>',[['Back',closePanel,'start']])
+}
+$('full').hidden=!!standalone||(!canExpand&&!mobile)
+if(!canExpand)$('full').setAttribute('aria-label','Play without tabs')
+$('full').onclick=()=>{
+ if(!canExpand)return screenHelp()
+ if(document.fullscreenElement)return document.exitFullscreen()
+ document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(screenHelp)
+}
 panel.oncancel=e=>{e.preventDefault();if(phase==='paused'&&panel.querySelector('.sound, #turnMap'))resume();else if(!panel.dataset.finish)closePanel()}
 function checkStart(key){
  if(phase==='running'&&session.race&&count>0&&(key==='ArrowUp'||key==='KeyW'))session.falseStart=true
@@ -557,7 +526,7 @@ for(const pad of [$('steering'),$('pedals')]){
  pad.onpointerdown=e=>{
    e.preventDefault()
    if(phase!=='running'||(steering?steeringId:pedalId)!==null)return
-   if(steering){steeringId=e.pointerId;originX=e.clientX}
+   if(steering)steeringId=e.pointerId
    else pedalId=e.pointerId
    pad.setPointerCapture(e.pointerId)
    pad.onpointermove(e)
@@ -568,16 +537,11 @@ for(const pad of [$('steering'),$('pedals')]){
    const x=(e.clientX-rect.left)/rect.width-.5
    const [left,right]=pad.children
    if(steering){
-     // Quiet center for straightaways, finer control near center, full lock at arrows.
-     const slider=settings.method==='Slider'
-     const offset=slider?x:(e.clientX-originX)/rect.width
-     const amount=Math.min(1,Math.max(0,(Math.abs(offset)-.04)/(slider?.34:.27)))
-     if(settings.method==='Arrows'){
-       const side=x<0?-1:1
-       if(side!==touchSteer)arrowTime=0
-       touchSteer=side
-     }else touchSteer=Math.sign(offset)*amount**(slider?1.5:1.25)
-     pad.style.setProperty('--position',50+26*touchSteer+'%')
+     // Ignore small thumb movements over the gap between the two arrows.
+     if(touchSteer&&Math.abs(x)<.045)return
+     const side=x<0?-1:1
+     if(side!==touchSteer)arrowTime=0
+     touchSteer=side
      left.classList.toggle('pressed',touchSteer<0)
      right.classList.toggle('pressed',touchSteer>0)
    }else{

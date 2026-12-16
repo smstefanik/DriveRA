@@ -64,13 +64,8 @@ strong{font:30px/1.15 Display;letter-spacing:0;color:white;display:block}
 #touch{display:none;bottom:max(5%,env(safe-area-inset-bottom))}
 #touch>div{width:min(45vw,208px);height:clamp(72px,21vh,90px);gap:8px}
 #touch>div button{height:100%;width:auto;flex:1;justify-content:center;padding:0}
-#touch #steering{position:relative;gap:0;background:#10111ccf;border:1px solid #ffffff55;border-radius:14px;overflow:hidden}
-#touch #steering button{background:transparent;border:none;border-radius:0;justify-content:flex-end;padding-right:4px}
-#touch #steering button:first-child{justify-content:flex-start;padding:0 0 0 4px}
-#touch #steering button.pressed{color:var(--orange);background:#ff820f22}
-#steering:before,#steering:after{content:"";position:absolute;pointer-events:none}
-#steering:before{left:24%;right:24%;height:4px;background:#ffffff59;border-radius:4px}
-#steering:after{left:var(--position,50%);transform:translateX(-50%);width:18px;height:54%;background:var(--orange);border:2px solid white;border-radius:7px;box-shadow:0 2px 6px #0008}
+#touch #steering button{background:#10111ca6;border:1px solid #ffffff66}
+#touch #steering button.pressed{color:#111;background:var(--orange)}
 #touch button{background:#101217ab;text-transform:uppercase;border-radius:16px}
 #touch svg{width:34px;height:34px}
 @media(pointer:coarse),(max-width:800px){
@@ -450,22 +445,23 @@ dialog a{color:inherit}
 }
 
 /* Driving setup and phone controls */
-#driving{border:0;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#driving legend{font:18px Heavy;letter-spacing:.05em;text-transform:uppercase;margin-bottom:10px}
-#driving label{color:#c5c6d3;font:14px Heavy}
-#driving select{width:100%;display:block;margin-top:4px;height:42px;border-radius:7px;border:1px solid #ffffff38;background:#232633;color:white;padding:0 8px;font:16px Body}
-#driving p{grid-column:1/-1;margin:0}
-#driving p:empty{display:none}
-#drive-preset{color:var(--orange)!important}
+#handling button{height:46px;font:17px Heavy}
+#handling p{min-height:0}
+#driving{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}
+#driving label{display:flex;align-items:center;gap:8px;flex:1 1 155px;min-height:46px;padding:8px 10px;background:#232633;border-radius:7px;font:16px Body;cursor:pointer}
+#driving label:has(:checked){background:#392918;color:#ffb25f}
+#driving input{width:21px;height:21px;margin:0;accent-color:var(--orange);cursor:pointer}
 #hud.autoGas #pedals button:last-child{display:none}
 #hud.autoGas #pedals button:first-child{background:#cb1529bb;font-size:18px;border:1px solid #ff8b9688}
 #hud.autoGas #pedals button.pressed{background:#fff}
-#hud[data-method=Arrows] #steering:is(:before,:after){display:none}
-#hud[data-method=Arrows] #steering button{justify-content:center;border:1px solid #ffffff47}
-#hud[data-method=Tilt] #steering{opacity:.55}
 @media(pointer:coarse),(max-width:800px){
  #hud{--pad:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right))}
- #touch #steering{background:#10111c85}
+ #touch #pedals button{font-size:clamp(15px,2.1vw,20px)}
+ #touch #pedals button:first-child{background:#171923c4;border:1px solid #ffffff66}
+ #touch #pedals button.pressed{background:#fff;color:#111}
+ #touch #steering svg{width:42px;height:42px}
+ #menu,#flight{--pad:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #hud .top,#menu header{top:max(4%,env(safe-area-inset-top))}
  #hud nav button{min-width:44px;height:44px}
  #hud :is(.feed,#carTag,#driverTag){display:none}
  #hud #tower li:not(.player,.player+li,:has(+.player)){display:none}
@@ -477,17 +473,23 @@ dialog a{color:inherit}
  #hud #hint.warn{background:#cc1025}
 }
 @media(orientation:landscape) and (max-height:580px){
- #hud #touch>div{height:clamp(80px,24vh,112px);width:min(32vw,230px)}
- #hud #dash{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(80px,24vh,112px) + 6px);top:auto}
+ #hud #touch>div{height:clamp(86px,25dvh,112px);width:min(33vw,248px)}
+ #hud #dash{bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(86px,25dvh,112px) + 6px);top:auto}
  #hud .readouts{font-size:12px}
  #hud #hint{max-width:38vw;white-space:normal;width:max-content}
  #panel:has(#driving){width:min(92vw,720px);padding:20px}
- #driving{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-#panel:has(#driving) h2{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:#101216;box-shadow:0 -30px #101216,0 6px #101216}
+#panel:has(#handling) h2{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:#101216;box-shadow:0 -30px #101216,0 6px #101216}
 #panel h2 .start{margin:0;width:88px;height:40px;font-size:16px}
-#driving>button{grid-column:1/-1;margin:0}
 
 @media(max-width:800px),(pointer:coarse) and (max-height:580px){
  #hud #map{display:none}
+}
+
+@media(orientation:landscape) and (max-height:340px){
+ #hud #tower,#hud #dash .driverStrip,#hud .pedals{display:none}
+ #hud #dash{width:10.5em}
+ #hud #hint{max-width:34vw}
+ #panel:has(#driving){padding:12px 18px}
+ #panel:has(#driving) h2{margin-bottom:6px}
 }
