@@ -56,7 +56,7 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | --- | --- | --- |
 | Accelerate | W or ↑ | Gas |
 | Brake / hold at a stop to reverse | S or ↓ | Brake / R |
-| Steer | A and D or ← and → | Left and right arrows |
+| Steer | A and D or ← and → | Slide from center toward either arrow. Lift to straighten. |
 | Request or cancel a pit stop | B | Pit |
 | Cockpit or chase | C | Camera |
 | Pause or resume | Esc or P | Pause and Resume |
@@ -64,6 +64,8 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | Retry the selected turn | R | Pause → Retry turn in Race or during practice |
 | Previous / next turn | [ / ] | Choose on the turn map |
 | Sound | M | Speaker on the menu or Sound while paused |
+
+On a phone, slide your right thumb between Gas and Brake. Lift to coast.
 
 In Race or Time Trial, pick a numbered turn and choose how far before it to start and at what speed. Jump & drive remembers these settings. The car starts centered with fresh tires and no damage, limited to its top speed. In Race, only your car moves to the selected approach on the current lap. The clock and opponents continue, so jumping can change your position. The lap 2 pit requirement still applies. In Time Trial, the practice run cannot set a record. Timing restarts when you cross the start line.
 

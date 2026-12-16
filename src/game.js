@@ -20,7 +20,14 @@ const panel=$('panel')
 let updateTower
 let mode='race',sound=true,best=0,cockpit=false,render,session,phase='menu',count=0,last=0,delay=0
 const held=new Set(),fingers=new Map()
-function clear(){held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
+let touchSteer=0,steeringId=null,pedalId=null
+function resetSteering(){
+ steeringId=null
+ touchSteer=0
+ $('steering').style.removeProperty('--position')
+ for(const button of $('steering').children)button.classList.remove('pressed')
+}
+function clear(){resetSteering();pedalId=null;held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
 const assists={
  easy:'Extra rear grip makes slides easier to control.',
  normal:'Brake before turning for a clean line. Stay on the gas to slide, then countersteer to catch it.',
@@ -151,14 +158,15 @@ function handlingPicker(){
  panel.querySelector('h2').after(group)
 }
 function controls(){
+ const touchHelp='<p>Slide your left thumb from the center toward either arrow to steer. Move farther for tighter turns. Lift to straighten. Slide your right thumb between Gas and Brake, or lift to coast.</p>'
  if(free()){
-   show('Controls','<p>W / ↑ accelerates. Hold S / ↓ or the brake pedal to stop and reverse. A / D or ← / → steers.</p><p>C switches cameras. P or Esc pauses. Restart returns you to the entrance aisle.</p>',[['Back',closePanel,'start']])
+   show('Controls',touchHelp+'<p>W / ↑ accelerates. Hold S / ↓ or the brake pedal to stop and reverse. A / D or ← / → steers.</p><p>C switches cameras. P or Esc pauses. Restart returns you to the entrance aisle.</p>',[['Back',closePanel,'start']])
    return
  }
- show('Controls',[
+ show('Controls',touchHelp+[
   ['Accelerate','W &nbsp; / &nbsp; ↑'],['Brake / hold to reverse','S &nbsp; / &nbsp; ↓'],['Steer','A D &nbsp; / &nbsp; ← →'],['Change camera','C'],['Request / cancel pit lane','B'],['Pause / resume','Esc &nbsp; / &nbsp; P'],['Sound','M']
  ].map(([title,key])=>'<div class="row">'+title+'<em>'+key+'</em></div>').join('')+
- '<p>In Race and Time Trial, J selects a turn, R retries it and [ / ] switch turns.</p><p>Hold S / ↓ or Brake / R at a standstill to reverse. Release to stop. Press B or tap Pit to book a stop. Steer right after Turn 14, line up with the crew and steer left to merge after the wall. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>On touchscreens, hold the pedals and steering arrows together. Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
+ '<p>In Race and Time Trial, J selects a turn, R retries it and [ / ] switch turns.</p><p>Hold S / ↓ or Brake / R at a standstill to reverse. Release to stop. Press B or tap Pit to book a stop. Steer right after Turn 14, line up with the crew and steer left to merge after the wall. In races, stop on lap 2 or take a 60-second penalty. The limiter holds 70 mph. Brake on the marks. Accelerate on green.</p><p>In Free Flight, use WASD to move, Q/E to descend or climb, and drag to look around. On touchscreens use the joystick and height arrows.</p><p>Tap the camera to switch views.</p><p>Brake before turning. Grass and gravel reduce grip. Hard impacts cause spins and damage. Watch tire condition beside the speedometer. The numbered boards count down in 100-foot steps.</p><small>Track outline adapted from <a href="https://commons.wikimedia.org/wiki/File:Road_America.svg" target="_blank" rel="noopener">Will Pittenger</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a><br>Elevations from USGS 3DEP along a route by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>',
  [['Back',closePanel,'start']])
  handlingPicker()
  graphicsPicker(panel)
@@ -433,7 +441,7 @@ function loop(now){
  if(phase==='coast'||phase==='finished')return afterRace(dt)
  if(phase==='flying')return fly(dt)
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
- const input={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')}
+ const input={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:touchSteer||(+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'))}
  const prev=count;count-=dt
  if(session.race&&prev>0)session.revOnGrid(4.5+delay-Math.max(0,count))
  const tick=v=>session.race?Math.max(0,Math.ceil(v-delay)):Math.ceil(v)
@@ -504,7 +512,49 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>held.delete(e.code))
 window.addEventListener('blur',()=>{clear();resetStick();pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-document.querySelectorAll('[data-key]').forEach(b=>{
+// Each thumb owns its control until release, even when it drifts outside.
+for(const pad of [$('steering'),$('pedals')]){
+ const steering=pad===$('steering')
+ const owns=e=>e.pointerId===(steering?steeringId:pedalId)
+ pad.onpointerdown=e=>{
+   e.preventDefault()
+   if(phase!=='running'||(steering?steeringId:pedalId)!==null)return
+   if(steering)steeringId=e.pointerId
+   else pedalId=e.pointerId
+   pad.setPointerCapture(e.pointerId)
+   pad.onpointermove(e)
+ }
+ pad.onpointermove=e=>{
+   if(!owns(e))return
+   const rect=pad.getBoundingClientRect()
+   const x=(e.clientX-rect.left)/rect.width-.5
+   const [left,right]=pad.children
+   if(steering){
+     // Quiet center for straightaways, finer control near center, full lock at arrows.
+     const amount=Math.min(1,Math.max(0,(Math.abs(x)-.04)/.34))
+     touchSteer=Math.sign(x)*amount**1.5
+     pad.style.setProperty('--position',50+26*touchSteer+'%')
+     left.classList.toggle('pressed',touchSteer<0)
+     right.classList.toggle('pressed',touchSteer>0)
+   }else{
+     const key=(x<0?left:right).dataset.key
+     if(fingers.get(pedalId)===key)return
+     checkStart(key)
+     fingers.set(pedalId,key)
+     left.classList.toggle('pressed',x<0)
+     right.classList.toggle('pressed',x>=0)
+   }
+ }
+ pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
+   if(!owns(e))return
+   if(steering)return resetSteering()
+   fingers.delete(pedalId)
+   pedalId=null
+   for(const button of pad.children)button.classList.remove('pressed')
+ }
+ pad.oncontextmenu=e=>e.preventDefault()
+}
+document.querySelectorAll('#flight [data-key]').forEach(b=>{
  b.onpointerdown=e=>{
    checkStart(b.dataset.key)
    e.preventDefault();b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,b.dataset.key);b.classList.add('pressed')

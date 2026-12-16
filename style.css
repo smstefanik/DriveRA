@@ -62,8 +62,16 @@ strong{font:30px/1.15 Display;letter-spacing:0;color:white;display:block}
 #map{left:var(--pad)}
 #dots circle{fill:white;stroke:#252a30;stroke-width:10}
 #touch{display:none;bottom:max(5%,env(safe-area-inset-bottom))}
-#touch>div{gap:10px}
-#touch button{height:76px;width:76px;background:#101217ab;text-transform:uppercase;border-radius:16px}
+#touch>div{width:min(45vw,208px);height:clamp(72px,21vh,90px);gap:8px}
+#touch>div button{height:100%;width:auto;flex:1;justify-content:center;padding:0}
+#touch #steering{position:relative;gap:0;background:#10111ccf;border:1px solid #ffffff55;border-radius:14px;overflow:hidden}
+#touch #steering button{background:transparent;border:none;border-radius:0;justify-content:flex-end;padding-right:4px}
+#touch #steering button:first-child{justify-content:flex-start;padding:0 0 0 4px}
+#touch #steering button.pressed{color:var(--orange);background:#ff820f22}
+#steering:before,#steering:after{content:"";position:absolute;pointer-events:none}
+#steering:before{left:24%;right:24%;height:4px;background:#ffffff59;border-radius:4px}
+#steering:after{left:var(--position,50%);transform:translateX(-50%);width:18px;height:54%;background:var(--orange);border:2px solid white;border-radius:7px;box-shadow:0 2px 6px #0008}
+#touch button{background:#101217ab;text-transform:uppercase;border-radius:16px}
 #touch svg{width:34px;height:34px}
 @media(pointer:coarse),(max-width:800px){
  #touch{display:flex}
@@ -84,7 +92,6 @@ strong{font:30px/1.15 Display;letter-spacing:0;color:white;display:block}
  .brand{font-size:5.4vh}
  small{font-size:11px}
  .modes button{font-size:14px}
- #touch button{width:62px;height:62px}
 }
 @media(max-width:980px){
  strong{font-size:22px}
@@ -106,7 +113,7 @@ strong{font:30px/1.15 Display;letter-spacing:0;color:white;display:block}
  #start{top:77%;height:7.6vh}
  footer{bottom:4%}
  .circuit svg{width:min(19vw,11vh)}
- #touch button{height:17vw;width:17vw;max-height:85px;max-width:85px;font-size:13px}
+ #touch button{font-size:13px}
  .modes small{font-size:min(3.1vw,1.65vh)}
 }
 dialog a{color:inherit}
@@ -391,7 +398,7 @@ dialog a{color:inherit}
 #touch button[data-key=ArrowDown]{white-space:nowrap;font-size:clamp(10px,3vw,12px)}
 #service{border-radius:3px 16px 3px 3px;border:0;border-top:3px solid var(--livery)}
 @media(pointer:coarse),(max-width:800px){
- #hud{--bottom:calc(6% + 86px)}
+ #hud{--bottom:calc(max(5%,env(safe-area-inset-bottom)) + clamp(72px,21vh,90px) + 8px)}
 }
 @media(max-width:690px){
  #hud{--unit:clamp(10px,3vw,14px)}
@@ -404,7 +411,7 @@ dialog a{color:inherit}
  #hud:has(#service:not([hidden])) :is(#dash,#map){display:none}
 }
 @media(max-height:580px) and (orientation:landscape){
- #hud{--unit:clamp(10px,3vh,14px);--bottom:calc(6% + 70px)}
+ #hud{--unit:clamp(10px,3vh,14px)}
  #tower li{height:1.45em}
  #map{left:calc(var(--pad) + 10.6 * var(--unit))}
  #map svg{width:min(13vw,18vh)}
