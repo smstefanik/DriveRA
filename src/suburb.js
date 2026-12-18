@@ -46,14 +46,25 @@ function landscape(scene,{terrainHeight,trees,drives}){
      c.fillStyle=shade;c.fillRect(u-r,v-r,2*r,2*r)
    }
  })
- const ground=new T.PlaneGeometry(1040,960,260,240).rotateX(-Math.PI/2).translate(-120,0,-80)
+ // Extend one extra row beyond the survey so high flights see a grassy
+ // horizon. Keep the original four-metre grid and UVs inside the map.
+ const ground=new T.PlaneGeometry(1048,968,262,242).rotateX(-Math.PI/2).translate(-120,0,-80)
  const pos=ground.attributes.position
- for(let i=0;i<pos.count;i++)pos.setY(i,terrainHeight(pos.getX(i),pos.getZ(i)))
+ for(let i=0;i<pos.count;i++){
+   let x=pos.getX(i),z=pos.getZ(i)
+   if(x< -640||x>400)x+=Math.sign(x)*4200
+   if(z< -560||z>400)z+=Math.sign(z)*4200
+   pos.setXYZ(i,x,terrainHeight(x,z),z)
+   ground.attributes.uv.setXY(i,(x+640)/1040,(400-z)/960)
+ }
  ground.computeVertexNormals()
  const material=new T.MeshLambertMaterial({map})
  material.onBeforeCompile=shader=>{
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
      #include <map_fragment>
+     vec2 outside=max(abs(vMapUv-.5)-.5,0.);
+     float fade=smoothstep(0.,.015,length(outside));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.315,.09),fade);
      vec2 cell=floor(vMapUv*33000.);
      float grain=fract(52.982*fract(dot(cell,vec2(.06711,.00584))));
      diffuseColor.rgb*=1.+(grain-.5)*.31*smoothstep(0.,.09,gl_FragCoord.w);
@@ -90,7 +101,7 @@ function mailboxes(scene,map){
    return mesh
  })
  const previous=[]
- scene.userData.updateMailboxes=({fallen})=>{
+ scene.userData.updateMailboxes=({fallen=[]})=>{
    let changed=false
    boxes.forEach(({x,z,yaw},i)=>{
      const hit=fallen[i],angle=hit?.tilt??0
@@ -209,9 +220,9 @@ function homeGarage(scene,map){
    return [-11.85+radius*(1-Math.cos(theta))+Math.max(0,s-2.16-arc),
      Math.min(s,2.16)+radius*Math.sin(theta)]
  }
- scene.userData.updateGarage=({garageLift,spec})=>{
-   for(const {id,root,shadow} of parked)root.visible=shadow.visible=id!==spec.id
-   inside.visible=garageLift>0||parked.some(car=>car.id===spec.id)
+ scene.userData.updateGarage=({garageLift=0,spec})=>{
+   for(const {id,root,shadow} of parked)root.visible=shadow.visible=id!==spec?.id
+   inside.visible=garageLift>0||parked.some(car=>car.id===spec?.id)
    light.intensity=inside.visible?19:0
    panels.forEach((panel,i)=>{
      const s=garageLift*2.88+i*.5

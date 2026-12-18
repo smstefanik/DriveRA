@@ -27,7 +27,8 @@ export function createScene(canvas){
    renderer.toneMapping=session.free?T.NoToneMapping:T.NeutralToneMapping
    renderer.toneMappingExposure=1.05
    if(session.free)renderer.shadowMap.enabled=false
-   const draw=session.player?.map?(brook??=buildScene(renderer,true,session.player.map)):session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
+   const map=session.player?.map??session.map
+   const draw=map?(brook??=buildScene(renderer,true,map)):session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
    draw(session,cockpit,dt,high)
  }
 }
@@ -167,7 +168,12 @@ function buildScene(renderer,free,map){
    const flying=!!session.flight
    trails(session,dt)
    if(flying){
-     scene.userData.updateMarkers(session,camera)
+     if(map){
+       const altitude=session.altitude
+       scene.fog.density=Math.min(.004,.26/altitude)
+       scene.userData.updateMailboxes(session)
+       scene.userData.updateGarage(session)
+     }else scene.userData.updateMarkers(session,camera)
      if(crew)crew(session)
      sparks.visible=false
      for(const car of cars)car.root.visible=false
@@ -175,14 +181,15 @@ function buildScene(renderer,free,map){
      camera.rotation.set(session.pitch,session.yaw,0,'YXZ')
      camera.fov=Math.max(62,session.overview?2*Math.atan(.78/camera.aspect)*180/Math.PI:62);camera.near=.36
      camera.updateProjectionMatrix()
-     particles(session,null,dt)
-     daylight(camera,dt,true)
+     particles?.(session,null,dt)
+     daylight?.(camera,dt,true)
      for(const section of sections)section.child.visible=true
      sky.position.copy(camera.position)
      renderer.render(scene,camera)
      return
    }
    if(map){
+     scene.fog.density=.004
      scene.userData.updateMailboxes(session)
      scene.userData.updateGarage(session)
    }

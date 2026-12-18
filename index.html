@@ -58,6 +58,7 @@
 <div class="modes">
 <button id="race" aria-pressed="true"><svg><use href="#flag"/></svg><span>Race<small>3 laps · Pit lap 2</small></span></button>
 <button id="trial" aria-pressed="false"><svg><use href="#watch"/></svg><span>Time Trial<small id="pb">Unlimited laps</small></span></button>
+<button id="drive" hidden><svg><use href="#auto"/></svg><span>Free Drive<small>Explore streets</small></span></button>
 <button id="fly" aria-pressed="false"><svg><use href="#flightIcon"/></svg><span>Free Flight<small>Explore track</small></span></button>
 </div>
 <div id="freeInfo" hidden>Free Drive<small>Hold the brake to reverse</small></div>
@@ -116,7 +117,7 @@
 <section id="flight" hidden>
 <div class="top">
 <div class="flightPanel"><svg><use href="#flightIcon"/></svg><span>Free Flight</span>
-<select id="jump" aria-label="Jump to a viewpoint"><option disabled value="">Jump to…</option><option value="pits">Pit straight</option><option value="overview">Whole circuit</option></select></div>
+<select id="jump" aria-label="Jump to a viewpoint"><option disabled value="">Jump to…</option></select></div>
 <nav><button id="exitFly">Exit<span> flight</span></button></nav>
 </div>
 <div id="flightMap"><svg viewBox="-100 -60 1500 1100"><use href="#track"/><path id="pointer" d="M0 -89 54 58 0 31 -54 58Z"/></svg><div id="altitude"></div></div>

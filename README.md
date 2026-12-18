@@ -63,7 +63,7 @@ Choose Oscar Piastri’s #81 McLaren MCL40 or Max Verstappen’s #3 Red Bull RB2
 
 ## Free Flight
 
-Choose **Free Flight** and **Start Free Flight** to explore without a car. The **Jump to** menu takes you to the pit straight, any of the 14 turns, or an overview of the whole course. The map arrow shows your location and heading. AGL is height above the terrain.
+Choose **Free Flight** and **Start Free Flight** to explore without a car. At Road America, **Jump to** takes you to the pit straight, any of the 14 turns, or an overview of the whole course. At Crestview Circle, choose from ten street viewpoints or **Whole neighborhood**. The map arrow shows your location and heading. AGL is height above the terrain.
 
 | Action | Keyboard and mouse | Touch |
 |---|---|---|

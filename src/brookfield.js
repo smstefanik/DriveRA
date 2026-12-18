@@ -8,6 +8,19 @@ import {clamp} from './course.js'
 
 export {streets,buildings}
 // Coordinates in metres, east and south of 43.085 N, 88.09 W.
+// Camera positions in local metres, altitude above ground, then look target.
+export const viewpoints={
+ 'Crestview Circle':[-338,91,49,-248,16],
+ 'Westwood Drive':[-303,139,56,-345,58],
+ 'Westview Court':[-159,73,65,-220,145],
+ 'Hyland Drive':[-502,-190,78,-310,-190],
+ 'Woodmount Drive':[-278,-174,68,-275,-280],
+ 'North 144th Street':[-171,-179,74,-173,-337],
+ 'Newell Drive':[-123,-350,79,60,-354],
+ 'Chesterwood Drive':[-49,245,66,-49,119],
+ 'Lindsay Drive':[212,234,59,68,225],
+ 'Emberwood Drive':[89,110,54,97,-38]
+}
 export const closures=[[-175,-477,16,1,0],[260,-354,16,1,Math.PI/2],
  [260,-195,16,1,Math.PI/2],[243,123,16,1,Math.PI/2]]
 export const bulbs=[[-448,-338],[205,231],[-170,107],[-234,333],[-54,93],[96,-44]]
@@ -151,7 +164,7 @@ export function neighborhood(){
    trees.push([x,z,8+11*rng()])
  }
  return {
-   spawn,bays,local,world,floor,terrainHeight,nearGarage,mailboxes:roadsidePosts(drives,blocked),trees,drives,surface,blocked,
+   viewpoints,spawn,bays,local,world,floor,terrainHeight,nearGarage,mailboxes:roadsidePosts(drives,blocked),trees,drives,surface,blocked,
    grass:(x,z)=>!nearGarage(x,z,false)&&edge(x,z)>0&&nearest(x,z,drives).d>2.5,
    // Close off the shoulders as well, including both branches at Chesterwood.
    outside:(x,z)=>x< -565||z>390||x>260||z< -477||(x>243&&Math.abs(z-123)<22)

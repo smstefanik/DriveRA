@@ -130,6 +130,8 @@ dialog a{color:inherit}
 .modes{gap:2%}
 .modes button{width:32%;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.3em;padding:0;font-size:clamp(14px,min(1.25vw,2.1vh),24px);height:clamp(72px,10.8vh,116px);white-space:nowrap}
 .modes small{font-size:.76em}
+.cinema .modes button{width:49%}
+#flightMap #streetMap{height:auto;stroke:none}
 .modes svg{width:1.2em;height:1.2em}
 #pit{padding:0 12px;min-width:48px}
 #pit[aria-pressed=true],#boost[aria-pressed=true]{background:var(--orange);color:#101215}

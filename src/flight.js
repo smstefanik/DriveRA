@@ -3,14 +3,26 @@ import {clamp,sample,turns} from './course.js'
 import {groundAt} from './terrain.js'
 
 export class Flight {
- constructor(){
+ constructor(map=null){
+   this.map=map
+   this.free=!!map
    this.flight=true
    this.position=new Vector3()
-   this.jump('pits')
+   this.jump(map?'Crestview Circle':'pits')
  }
  jump(where){
    this.overview=where==='overview'
-   if(this.overview){
+   if(this.map){
+     if(this.overview){
+       this.position.set(-120,825,-75)
+       this.yaw=0;this.pitch=-1.565
+     }else{
+       const [x,z,height,tx,tz]=this.map.viewpoints[where]
+       this.position.set(x,this.map.surface(x,z)+height,z)
+       this.yaw=Math.atan2(x-tx,z-tz)
+       this.pitch=Math.atan2(this.map.surface(tx,tz)-this.position.y,Math.hypot(tx-x,tz-z))
+     }
+   }else if(this.overview){
      this.position.set(0,1210,-543)
      this.yaw=0;this.pitch=-1.565
    }else{
@@ -32,11 +44,11 @@ export class Flight {
    this.look(axis('ArrowRight','ArrowLeft')*dt*1.6,axis('ArrowDown','ArrowUp')*dt*1.25)
    const side=clamp(axis('KeyD','KeyA')+stick.x,-1,1),forward=clamp(axis('KeyW','KeyS')-stick.y,-1,1)
    const distance=dt*((boost||held.has('ShiftLeft')||held.has('ShiftRight'))?165:40)
-   const {position:p,yaw}=this
+   const {position:p,yaw,map}=this
    const sin=Math.sin(yaw),cos=Math.cos(yaw)
-   p.x=clamp(p.x+(side*cos-forward*sin)*distance,-1060,1060)
-   p.z=clamp(p.z-(forward*cos+side*sin)*distance,-1440,435)
-   const floor=groundAt(p.x,p.z)+1.75
+   p.x=clamp(p.x+(side*cos-forward*sin)*distance,map?-565:-1060,map?280:1060)
+   p.z=clamp(p.z-(forward*cos+side*sin)*distance,map?-490:-1440,map?390:435)
+   const floor=(map?map.surface:groundAt)(p.x,p.z)+1.75
    p.y=clamp(p.y+axis('KeyE','KeyQ')*distance*.8,floor,1250)
    this.altitude=p.y-floor+1.75
  }
