@@ -650,6 +650,40 @@ function fly(dt){
  render(session,false,dt)
 }
 selectVehicle(selected);requestAnimationFrame(loop)
-if(location.protocol!=='file:'&&window.isSecureContext&&'serviceWorker' in navigator){
- navigator.serviceWorker.register('./offline.js').catch(()=>console.warn('Offline caching unavailable'))
+const hosted=location.protocol!=='file:'
+const register=()=>navigator.serviceWorker.register('./offline.js',{updateViaCache:'none'})
+const canCache=hosted&&window.isSecureContext&&'serviceWorker' in navigator
+if(canCache)register().catch(()=>console.warn('Offline caching unavailable'))
+
+// Wait for installation to finish so reload cannot land on the previous cache.
+async function checkBuild(){
+ const registration=await register()
+ await registration.update()
+ const worker=registration.installing||registration.waiting||registration.active
+ await new Promise((resolve,reject)=>{
+   function changed(){
+     if(worker.state==='activated')resolve()
+     else if(worker.state==='redundant')reject(new Error('Update failed'))
+     else return
+     worker.removeEventListener('statechange',changed)
+   }
+   worker.addEventListener('statechange',changed)
+   changed()
+ })
+}
+const reloadButton=$('refresh'),updateStatus=$('updateStatus')
+let statusTimer
+reloadButton.onclick=async()=>{
+ clearTimeout(statusTimer)
+ reloadButton.disabled=true
+ updateStatus.textContent='Checking for updates…'
+ try{
+   if(canCache)await checkBuild()
+   if(phase==='menu'&&!panel.open&&!$('garage').open)return location.reload()
+   updateStatus.textContent='Ready to reload. Tap refresh again.'
+ }catch{
+   updateStatus.textContent='Couldn’t check for updates. Keeping this version.'
+ }
+ reloadButton.disabled=false
+ statusTimer=setTimeout(()=>updateStatus.textContent='',4500)
 }

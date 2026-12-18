@@ -7,15 +7,13 @@ body{background:#08090c;color:#fff;margin:0;font:16px Body,Arial,sans-serif;over
 [hidden],.sprites{display:none!important}
 canvas,main,#hud{position:fixed;inset:0;width:100%;height:100%}
 main{background:url(assets/garage.jpg) 64% 50%/cover no-repeat #07090c}
-main::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040608ef,transparent 23%,transparent 85%,#03050750),linear-gradient(90deg,#07090cf5,#07090cda 18%,#07090c8c 32%,transparent 58%)}
+main::before{content:"";z-index:-1;pointer-events:none;position:absolute;inset:0;background:linear-gradient(0deg,#040608ef,transparent 23%,transparent 85%,#03050750),linear-gradient(90deg,#07090cf5,#07090cda 18%,#07090c8c 32%,transparent 58%)}
 header,footer,.top,nav,.driver,.modes,.location,.stats,.brand,button,.label,.readouts,#touch,#touch>div{display:flex;align-items:center}
 header,footer,.top,#touch{justify-content:space-between;position:absolute;left:var(--pad);right:var(--pad)}
 header{top:5%}
 #buildTime{margin:0 auto 0 3vw;color:#e1e4ea;font-size:clamp(12px,1vw,16px);text-shadow:0 1px 4px #000}
 @media(max-width:740px) and (orientation:landscape){
  #buildTime{max-width:135px;font-size:11px}
-}
-@media(max-width:650px) and (orientation:landscape){
  #controls span{display:none}#controls{padding:0}
 }
 @media(orientation:portrait){
@@ -108,14 +106,14 @@ strong{font:30px/1.15 Display;letter-spacing:0;color:white;display:block}
  header{top:4%}
  nav{gap:7px}nav button{min-width:38px;height:38px}#controls{padding:0}#controls span{display:none}
  #setup{display:contents}
- h1,.location,.stats,.modes,#start{position:absolute;left:var(--pad);margin:0}
- .location{top:13%;font-size:min(2.75vw,1.65vh)}
- h1{top:16%;font-size:min(14.2vw,8.8vh)}
+ h1,.location,.stats,.modes,#start{margin:0}
+ .location{font-size:min(2.75vw,1.65vh)}
+
  .label{display:none}
- .stats{top:61%;font-size:min(2.95vw,1.7vh)}
- .modes,#start{width:calc(100% - 2 * var(--pad))}
- .modes{top:66%}.modes button{height:9vh;font-size:min(4.5vw,2.6vh)}
- #start{top:77%;height:7.6vh}
+ .stats{font-size:min(2.95vw,1.7vh)}
+
+
+ #start{height:7.6vh}
  footer{bottom:4%}
  .circuit svg{width:min(19vw,11vh)}
  #touch button{font-size:13px}
@@ -259,13 +257,12 @@ dialog a{color:inherit}
 #freeInfo{font:clamp(17px,2.45vh,26px) Heavy;padding:1em;background:#21170fe6;border:1px solid var(--orange);border-radius:8px}
 @media(max-height:550px){#freeInfo{margin-top:3vh;padding:.4em}}
 @media(max-aspect-ratio:1/1){
- .cinema h1{font-size:min(11vw,7vh);top:19%}
- #freeInfo{position:absolute;top:66%;left:var(--pad);width:calc(100% - 2 * var(--pad));padding:.6em}
+ #freeInfo{padding:.5em;margin:0;font-size:min(17px,2.6vh)}
 }
 
 #hud:has(.readouts[hidden]) nav{margin-left:auto}
 #hud.openSeat:has(#condition[hidden]) #dash{display:none}
-@media(max-aspect-ratio:1/1){.location{top:12%}h1{top:18%}}
+
 
 /* Team radio and pit-box guidance */
 #radio{position:absolute;right:var(--pad);top:calc(4% + 65px);pointer-events:none;background:#050609ee;width:10em;padding:.24em .48em .48em;text-align:right;text-transform:uppercase;font:900 clamp(24px,min(2.35vw,4.4vh),38px)/.95 Arial,sans-serif;letter-spacing:-.035em;overflow:hidden}
@@ -509,8 +506,8 @@ dialog a{color:inherit}
 .spinBar{position:absolute;top:88%;width:100%;display:flex;align-items:center;justify-content:center;gap:1em;font:clamp(16px,1.5vw,25px) Heavy}
 #spin{height:38px;padding:0 12px;gap:6px;border-radius:24px;font:14px Heavy}
 #spin svg{color:var(--orange);width:16px}
-.choices{display:flex;gap:3%;margin-top:3vh}
-.switch{position:relative;display:flex;align-items:center;justify-content:center;gap:.55em;width:48.5%;height:clamp(44px,6.4vh,70px);background:#20252d;border:1px solid #ffffff66;border-radius:8px;font:clamp(14px,1.25vw,23px) Heavy;white-space:nowrap;cursor:pointer}
+.choices{display:flex;gap:3%;margin-bottom:2.5vh}
+.switch{position:relative;display:flex;align-items:center;justify-content:center;gap:.55em;width:48.5%;height:clamp(44px,6.4vh,70px);background:#20252d;border:1px solid #ffffff66;border-radius:8px;font:clamp(14px,min(1.25vw,2.15vh),23px) Heavy;white-space:nowrap;cursor:pointer}
 .switch:is(:hover,:focus-within){background:#35393e;border-color:var(--orange)}
 .switch:focus-within{outline:2px solid white;outline-offset:3px}
 .switch svg{width:1.35em;height:1.35em;color:var(--orange)}
@@ -521,7 +518,9 @@ dialog a{color:inherit}
 @media(max-width:1050px){#stage{left:44%}.switch{gap:.3em;font-size:14px}}
 @media(max-height:620px) and (orientation:landscape){
  #stage{left:48%;top:13%;height:61%}
- .choices,.modes{margin-top:2vh}
+ .choices{margin-bottom:2vh}.modes{margin-top:2vh}
+ #setup h1{font-size:min(13vh,10vw)}
+ .cinema #setup h1{font-size:min(9.5vh,7vw)}
  .switch{height:clamp(34px,10vh,44px);font-size:clamp(12px,3.5vh,16px)}
  #start{min-height:0;height:12vh}
  .spinBar{top:85%;font-size:14px}
@@ -529,17 +528,37 @@ dialog a{color:inherit}
 }
 @media(max-aspect-ratio:1/1){
  #menu:has(#stage:not([hidden])){background:radial-gradient(ellipse 80% 23% at 50% 43%,#566271,#212730 58%,transparent),#090c10}
- #stage{left:0;top:26%;height:32%}
- .spinBar{top:86%;font-size:16px}
- #spin{height:34px}
- .choices{position:absolute;left:var(--pad);right:var(--pad);top:11.5%;margin:0}
- .switch{height:clamp(38px,5.8vh,55px);font-size:clamp(14px,3.7vw,19px)}
- #setup h1{top:20%;font-size:min(10vw,6.4vh);margin:0}
+ #menu{
+   display:grid;grid-template-columns:minmax(0,1fr);
+   grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto auto;
+   padding:max(2.5dvh,env(safe-area-inset-top)) var(--pad) max(4dvh,env(safe-area-inset-bottom));
+   row-gap:1.4dvh;height:100dvh
+ }
+ #menu header,#menu footer,#stage{position:relative;inset:auto}
+ #menu header{grid-row:1}
+ .choices{grid-row:2;margin:0}
+ .switch{height:clamp(40px,5.8dvh,55px);font-size:clamp(14px,3.7vw,19px)}
+ #setup h1{grid-row:3;font-size:min(10vw,6.4dvh);margin:.15em 0 0}
  h1 br{display:none}h1 em{margin-left:.2em}
- .location{top:28%}
- .stats{top:61.5%}
+ .location{grid-row:4}
+ #stage{grid-row:5;height:auto;display:flex;flex-direction:column;min-height:0}
+ #turntable{min-height:0;flex:1;height:0}
+ .spinBar{position:static;font-size:16px}
+ #spin{height:34px}
+ .stats{grid-row:6}
+ .modes,#freeInfo{grid-row:7}
+ #start{grid-row:8}
+ #menu footer{grid-row:9}
 }
 @media(max-width:690px) and (orientation:landscape){
  .switch svg:first-child{display:none}
  .switch{font-size:12px}
+}
+
+#updateStatus:empty{display:none}
+#updateStatus:not(:empty){position:fixed;z-index:3;top:12%;right:var(--pad);max-width:90vw;background:#20252d;border:var(--border);padding:12px;border-radius:8px}
+@media(max-width:370px){
+ header nav button{min-width:32px;height:34px}
+ .brand{font-size:17px}
+ .switch{gap:.25em;font-size:13px}
 }

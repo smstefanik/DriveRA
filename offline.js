@@ -1,9 +1,12 @@
 // The build inserts a content hash and the list of files needed for a full lap.
 const prefix='drive-ra-'+self.registration.scope+'-'
-const cacheName=prefix+'edfa39262b047c75287e3a28aacd951267ffa59d0d68e92261e1fa1bd2e47fae'
+const cacheName=prefix+'7a29ddee7da3ba961c2cd950c7daf676194655bcbdac60a40357c69822499b3f'
 const files=["index.html","drive.js","style.css","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png","assets/title.woff2","assets/body.woff2","assets/bold.woff2","assets/garage.jpg","assets/redbull.jpg","assets/passat.jpg","assets/atlas.jpg","assets/odyssey.jpg","assets/element.jpg","assets/camry.jpg","assets/tempo.jpg","assets/prizm.jpg","assets/crown.jpg"]
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)))
+ // Activate only after the full build is available, even with an older tab open.
+ event.waitUntil(caches.open(cacheName)
+   .then(cache=>cache.addAll(files.map(file=>new Request(file,{cache:'reload'}))))
+   .then(()=>self.skipWaiting()))
 })
 self.addEventListener('activate',event=>{
  event.waitUntil(caches.keys().then(keys=>Promise.all(keys

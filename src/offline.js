@@ -3,7 +3,10 @@ const prefix='drive-ra-'+self.registration.scope+'-'
 const cacheName=prefix+'BUILD_HASH'
 const files=BUILD_FILES
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files)))
+ // Activate only after the full build is available, even with an older tab open.
+ event.waitUntil(caches.open(cacheName)
+   .then(cache=>cache.addAll(files.map(file=>new Request(file,{cache:'reload'}))))
+   .then(()=>self.skipWaiting()))
 })
 self.addEventListener('activate',event=>{
  event.waitUntil(caches.keys().then(keys=>Promise.all(keys
