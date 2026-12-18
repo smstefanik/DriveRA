@@ -16,13 +16,13 @@ To regenerate the local data, save the [OSM extract](https://api.openstreetmap.o
 
 ## Driving on a phone
 
-Start in landscape with **Time Trial**. Hold Gas with your right thumb. Tap the left or right arrow for a small correction, hold to turn tighter, or slide across to switch direction. Lift to straighten. Hold Brake after stopping to reverse.
+Start in landscape with **Time Trial**. Hold Gas with your right thumb. Slide the wheel left or right with your left thumb. Move farther from center for tighter turns. Hold it steady to keep a gentle curve. Lift to straighten. Hold Brake after stopping to reverse.
 
 Choose a difficulty in **Controls** or while paused. The camera button cycles through low chase, high chase and cockpit.
 
 | Difficulty | Touch steering | Straightening | Rear grip |
 | --- | --- | --- | --- |
-| Easy (phone default) | Gentle taps, gradual turns | Strong | High |
+| Easy (phone default) | Fine control near center | Strong | High |
 | Medium (desktop default) | Quicker response | Light | Medium |
 | Hard | Fast response | Off | Low |
 
@@ -84,7 +84,7 @@ Choose Race for three laps against seven AI cars, or Time Trial for as many solo
 | --- | --- | --- |
 | Accelerate | W or ↑ | Gas |
 | Brake / hold at a stop to reverse | S or ↓ | Brake / R |
-| Steer | A and D or ← and → | Tap or hold either steering arrow. |
+| Steer | A and D or ← and → | Slide the wheel left or right. Lift to center. |
 | Request or cancel a pit stop | B | Pit |
 | Low chase, high chase or cockpit | C | Camera |
 | Pause or resume | Esc or P | Pause and Resume |
@@ -126,7 +126,7 @@ Run `npm start` from the project directory and open [the local game](http://127.
 The editable code is in `src/`, `index.html` and `style.css`. Run `npm ci` if dependencies are missing. Run `npm run build` after editing to rebuild the browser script, service worker and offline file. The server serves only the game files. No publishing or remote service is required.
 
 - `npm test` checks the circuit, grades, camera pitch, pit lane, lap counting, AI and game balance.
-- `node tests/mobile.mjs` checks the cached app offline, fullscreen help, arrow steering, difficulty, independent assists and all three cameras with a mobile Chrome viewport and the local server.
+- `node tests/mobile.mjs` checks the cached app offline, fullscreen help, analog steering, difficulty, independent assists and all three cameras with a mobile Chrome viewport and the local server.
 - `npm run test:browser` uses Chrome and the local server on port 8181 for offline launch, simulated touch and keyboard controls, restart, lap storage and results. Set `CHROME_PATH` if needed. The final two checks use an abbreviated run to the timing stripe.
 - `node tests/garage.mjs` checks car selection, saved preferences, cockpit and chase views, and all eight markers on the race map. It uses Chrome and the local server.
 - `node tests/pit.mjs` renders braking and pit service stages in Chrome using the local server. `node tests/audio.mjs` checks the synthesized engine at idle, near redline and muted.

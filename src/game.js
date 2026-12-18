@@ -31,11 +31,17 @@ const panel=$('panel')
 let updateTower
 let mode='race',sound=true,best=0,render,session,phase='menu',count=0,last=0,delay=0
 const held=new Set(),fingers=new Map()
-let arrowTime=0,touchSteer=0,steeringId=null,pedalId=null
+let touchSteer=0,steeringId=null,pedalId=null
 function resetSteering(){
  steeringId=null
- touchSteer=arrowTime=0
- for(const button of $('steering').children)button.classList.remove('pressed')
+ $('steering').classList.remove('pressed')
+ setSteering(0)
+}
+function setSteering(position){
+ touchSteer=Math.max(-1,Math.min(1,position))
+ const pad=$('steering')
+ pad.style.setProperty('--position',50+50*touchSteer+'%')
+ pad.setAttribute('aria-valuenow',Math.round(100*touchSteer))
 }
 function clear(){resetSteering();pedalId=null;held.clear();fingers.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}
 function handlingPicker(options=false){
@@ -164,7 +170,7 @@ function show(title,body,actions){
  refresh()
 }
 function controls(){
- const touchHelp='<p>Tap an arrow to nudge the car. Hold to turn tighter, slide across to change direction or lift to straighten. Slide between Gas and Brake with your other thumb. Tap the camera to switch views.</p>'+
+ const touchHelp='<p>Slide the steering wheel left or right. Move farther for tighter turns. Hold steady to keep the same angle or lift to straighten. Slide between Gas and Brake with your other thumb. Tap the camera to switch views.</p>'+
    (free()?'':'<p>Auto acceleration starts at GO. Auto braking slows you for corners. Both switch off in the pits. The racing line shows when to accelerate (green), ease off (yellow) or brake (red).</p>')
  if(brook()&&flying()){
    show('Free Flight','<p>Use WASD or the joystick to move. Drag or use the arrow keys to look around. Q and E or the height arrows move down and up.</p><p>Hold Shift or tap Fast to speed up. Jump to a street or the whole neighborhood from the viewpoint menu. Press Esc or tap Exit to return.</p>',[['Back',closePanel,'start']])
@@ -486,9 +492,8 @@ function loop(now){
  if(phase==='flying')return fly(dt)
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
  const keySteer=+down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')
- if(touchSteer)arrowTime+=dt
  const raw={gas:down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),
-   steer:keySteer||touchSteer*steeringResponse(arrowTime,session.player.v,settings.difficulty)}
+   steer:keySteer||steeringResponse(touchSteer,session.player.v,settings.difficulty)}
  const prev=count;count-=dt
  if(session.race&&prev>0)session.revOnGrid(4.5+delay-Math.max(0,count))
  const tick=v=>session.race?Math.max(0,Math.ceil(v-delay)):Math.ceil(v)
@@ -574,6 +579,11 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>held.delete(e.code))
 window.addEventListener('blur',()=>{clear();resetStick();pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+// Safari can still zoom on repeated taps. These controls use pointer events
+// exclusively, so we can suppress native tap gestures without losing clicks elsewhere.
+for(const control of document.querySelectorAll('#steering,#pedals,#stick,#flight [data-key]')){
+ control.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})
+}
 // Each thumb owns its control until release, even when it drifts outside.
 for(const pad of [$('steering'),$('pedals')]){
  const steering=pad===$('steering')
@@ -590,16 +600,12 @@ for(const pad of [$('steering'),$('pedals')]){
    if(!owns(e))return
    const rect=pad.getBoundingClientRect()
    const x=(e.clientX-rect.left)/rect.width-.5
-   const [left,right]=pad.children
    if(steering){
-     // Ignore small thumb movements over the gap between the two arrows.
-     if(touchSteer&&Math.abs(x)<.045)return
-     const side=x<0?-1:1
-     if(side!==touchSteer)arrowTime=0
-     touchSteer=side
-     left.classList.toggle('pressed',touchSteer<0)
-     right.classList.toggle('pressed',touchSteer>0)
+     pad.classList.add('pressed')
+     // The wheel stops 24 pixels inside each edge of the pad.
+     setSteering(x*rect.width/Math.max(1,rect.width/2-24))
    }else{
+     const [left,right]=pad.children
      const brake=x<0||$('hud').classList.contains('autoGas')
      const key=(brake?left:right).dataset.key
      if(fingers.get(pedalId)===key)return

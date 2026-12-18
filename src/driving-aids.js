@@ -1,9 +1,9 @@
 import {clamp} from './course.js'
 
 export const levels={
- easy:{name:'Easy',straight:2,ramp:.68,initial:.18,description:'Gentle taps, strong straightening and extra rear grip.'},
- normal:{name:'Medium',straight:1,ramp:.44,initial:.26,description:'Quicker steering, light straightening and moderate grip.'},
- hard:{name:'Hard',straight:0,ramp:.23,initial:.42,description:'Fast steering, less rear grip and no straightening help.'}
+ easy:{name:'Easy',straight:2,curve:1.55,description:'Fine steering control, strong straightening and extra rear grip.'},
+ normal:{name:'Medium',straight:1,curve:1.25,description:'Quicker steering, light straightening and moderate grip.'},
+ hard:{name:'Hard',straight:0,curve:1,description:'Fast steering, less rear grip and no straightening help.'}
 }
 
 // Counter small lateral drift without pulling the driver toward the center.
@@ -16,14 +16,13 @@ export function straightCorrection(p,k,level,load,lock){
  return weight*clamp(load-p.side*(level===2?5:3.2),-limit,limit)
 }
 
-// A tap nudges the car. A sustained press always reaches full lock.
-// Slow the initial response at racing speeds without sacrificing tight turns.
-export function steeringResponse(held,speed,difficulty){
- const {ramp,initial}=levels[difficulty]
+// Leave a small neutral zone for thumb jitter. At speed, soften the
+// response near center while keeping full lock available at both ends.
+export function steeringResponse(position,speed,difficulty){
+ const amount=clamp((Math.abs(position)-.06)/.94,0,1)
+ if(!amount)return 0
  const fast=clamp((speed-12)/55,0,1)
- const progress=clamp(held/(ramp*(.72+.28*fast)),0,1)
- const start=initial*(1-.48*fast)
- return start+(1-start)*progress**(1+.7*fast)
+ return Math.sign(position)*amount**(levels[difficulty].curve+.45*fast)
 }
 
 export function cornerSpeed(session,s){

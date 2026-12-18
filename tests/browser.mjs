@@ -45,8 +45,8 @@ try{
  await page.keyboard.up('s')
  await page.waitForFunction(()=>document.getElementById('gear').textContent==='1'&&document.getElementById('speed').textContent==='0')
  const cdp=await page.context().newCDPSession(page)
- const pts=await page.locator('[data-key="ArrowRight"],[data-key="ArrowUp"]').evaluateAll(els=>els.map((el,id)=>{
-   const b=el.getBoundingClientRect();return {id,x:b.x+b.width/2,y:b.y+b.height/2}
+ const pts=await page.locator('#steering,[data-key="ArrowUp"]').evaluateAll(els=>els.map((el,id)=>{
+   const b=el.getBoundingClientRect();return {id,x:b.x+b.width*(id===0?.7:.5),y:b.y+b.height/2}
  }))
  const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
  await touch('touchStart',pts)
@@ -54,12 +54,12 @@ try{
  assert.equal(await page.locator('.pressed').count(),2)
  await screenshot('touch')
  const rail=await page.locator('#steering').boundingBox()
- assert.equal(await page.locator('#steering .pressed').getAttribute('aria-label'),'Steer right')
+ assert.ok(Number(await page.getAttribute('#steering','aria-valuenow'))>0)
  assert.equal(await page.locator('#pedals .pressed').textContent(),'Gas')
  pts[0].x=rail.x+5
  pts[1].x=(await page.locator('#pedals').boundingBox()).x+30
  await touch('touchMove',pts)
- await page.waitForSelector('#steering [data-key=ArrowLeft].pressed')
+ assert.equal(await page.getAttribute('#steering','aria-valuenow'),'-100')
  await page.waitForSelector('#pedals [data-key=ArrowDown].pressed')
  assert.match(await page.locator('#pedals .pressed').textContent(),/Brake/)
  await touch('touchEnd',[])

@@ -48,10 +48,13 @@ test('braking follows track curvature and vehicle grip, leaving the main straigh
    assert.deepEqual(assistedInput(game,neutral,true),neutral)
  }
 })
-test('a short tap is gentlest on Easy and a long press always reaches full lock',()=>{
+test('analog steering is symmetric with a neutral center and full lock at either end',()=>{
  for(const level in levels){
    assert.ok(steeringResponse(.1,80,level)<steeringResponse(.1,10,level))
    assert.equal(steeringResponse(1,90,level),1)
+   assert.equal(steeringResponse(-1,90,level),-1)
+   assert.equal(steeringResponse(-.05,40,level),0)
+   assert.equal(steeringResponse(-.5,40,level),-steeringResponse(.5,40,level))
    assert.ok(steeringResponse(.1,55,level)<steeringResponse(.2,55,level))
  }
  assert.ok(steeringResponse(.1,70,'easy')<steeringResponse(.1,70,'normal'))

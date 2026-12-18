@@ -39,12 +39,31 @@ try{
  const pad=page.locator('#steering')
  const b=await pad.boundingBox()
  const touch=(type,dx)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:dx==null?[]:[{id:0,x:b.x+dx,y:b.y+40}]})
+ await page.evaluate(()=>{
+   window.steeringTaps=[]
+   document.addEventListener('touchstart',e=>{
+     if(e.target.closest('#steering'))window.steeringTaps.push(e.defaultPrevented)
+   })
+ })
+ for(let i=0;i<2;i++){
+   await touch('touchStart',35)
+   assert.equal(await pad.evaluate(el=>el.classList.contains('pressed')),true)
+   await touch('touchEnd')
+   assert.equal(await pad.getAttribute('aria-valuenow'),'0')
+ }
+ assert.deepEqual(await page.evaluate(()=>window.steeringTaps),[true,true])
+ assert.equal(await page.evaluate(()=>visualViewport.scale),1)
  await touch('touchStart',35)
- await pad.locator('[data-key=ArrowLeft].pressed').waitFor()
+ assert.ok(Number(await pad.getAttribute('aria-valuenow'))<0)
+ await touch('touchMove',b.width/2)
+ assert.equal(await pad.getAttribute('aria-valuenow'),'0')
+ await touch('touchMove',b.width*.65)
+ const partial=Number(await pad.getAttribute('aria-valuenow'))
+ assert.ok(partial>0&&partial<60)
  await touch('touchMove',b.width-34)
- await pad.locator('[data-key=ArrowRight].pressed').waitFor()
+ assert.ok(Number(await pad.getAttribute('aria-valuenow'))>0)
  await touch('touchEnd')
- assert.equal(await pad.locator('.pressed').count(),0)
+ assert.equal(await pad.getAttribute('aria-valuenow'),'0')
  for(const view of ['Cockpit','Low chase','High chase']){
    await page.tap('#cam')
    await page.locator('#cam[title^="'+view+'"]').waitFor()
@@ -59,7 +78,7 @@ try{
  await page.getByText('Resume',{exact:true}).tap()
  await page.waitForSelector('#hud:not(.autoGas)')
  await touch('touchStart',34)
- await pad.locator('[data-key=ArrowLeft].pressed').waitFor()
+ assert.ok(Number(await pad.getAttribute('aria-valuenow'))<0)
  await touch('touchEnd')
  await page.setViewportSize({width:667,height:295})
  await snap('compact')
@@ -89,5 +108,5 @@ try{
    assert.ok(await page.isVisible('#tower li.player'))
  }
  assert.deepEqual(errors,[])
- console.log('Offline app, fullscreen help, independent aids, saved difficulty, three cameras and arrows passed')
+ console.log('Offline app, fullscreen help, independent aids, saved difficulty, three cameras and analog steering passed')
 }finally{await browser.close()}
