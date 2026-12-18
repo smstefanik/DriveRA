@@ -1,3 +1,5 @@
+import facades from '../data/brookfield-facades.json' with {type:'json'}
+
 // Approximate elevations from street-level views. Each row identifies an
 // OSM footprint by its centre, then describes the facade from the street.
 // Garage position is left (-1) or right (1) as seen from the curb.
@@ -29,7 +31,7 @@ const westwood=[
  [-323.9,173,'side',1,0x858b90,0x48494e,0xe3ded7],
  [-247.4,177.7,'cross',-1,0x684b38,0x795d48,0xe2dcca],
  [-300.3,224.2,'gable',-1,0x9b614a,0x494544,0xe8e9e4],
- [-287,269.1,'twin',-1,0x905e49,0x595453,0xe2ded6],
+ [-287,269.1,'cottage',-1,0x905e49,0x595453,0xe2ded6],
  [-216.1,275.6,'raised',-1,0xbca787,0x5b615e,0xddd6bd],
  [-275.2,315,'colonial',1,0xe3e4de,0x51565c,0xe1e3df],
  [-269.9,354.5,'tower',-1,0xa5a598,0x585858,0xd3cfc3],
@@ -40,105 +42,227 @@ const westwood=[
 // Local +Z points toward the viewer, local +X to the viewer's right.
 export function elevations(buildings,streets,nearest){
  const result=new Map()
- for(const [name,rows] of [['Crestview Circle',crestview],['Westwood Drive',westwood]]){
-   const points=streets.find(([street])=>name===street)[1]
-   const segments=points.slice(1).map(([x,z],i)=>{
-     const [a,b]=points[i],u=x-a,v=z-b
-     return [a,b,u,v,u*u+v*v]
-   })
-   for(const [cx,cz,style,side,wall,tile,door] of rows){
+ // Lilly is visible beyond the boundary but isn't a playable street.
+ const roads=[...streets,['Lilly Road',[[278,-511],[282,29],[283,290]]]]
+ const groups=[['Crestview Circle',crestview],['Westwood Drive',westwood],...Object.entries(facades)]
+ for(const [name,rows] of groups){
+   const segments=roads.filter(([street])=>street===name).flatMap(([,points])=>
+     points.slice(1).map(([x,z],i)=>{
+       const [a,b]=points[i],u=x-a,v=z-b
+       return [a,b,u,v,u*u+v*v]
+     }))
+   for(const [cx,cz,style,side,wall,tile,door,feature=style==='tudor'?'timber':style==='hip'?'bay':style==='colonial'?'porch':'classic'] of rows){
      const house=buildings.find(([x,z])=>Math.hypot(x-cx,z-cz)<1)
      if(!house)continue
      const [x,z,w,d,a]=house,road=nearest(x,z,segments)
      const turns=Math.round((Math.atan2(road.x-x,road.z-z)-a)/(Math.PI/2))
      const angle=a+turns*Math.PI/2,width=turns%2?d:w,depth=turns%2?w:d
-     const garage=Math.min(6.6,width*.37),u=side*(width-garage)/2
-     const sideEntry=['side','twin','brick','tudor'].includes(style)||wall===0x33485e
+     const garage=style==='cottage'?0:style==='shed'?width:Math.min(feature==='triple'?9.2:6.6,width*.39)
+     const u=side*(width-garage)/2
+     const sideEntry=(['side','twin','brick','tudor','manor'].includes(style)&&feature!=='triple')||wall===0x33485e
      const point=(i,j)=>[x+Math.cos(angle)*i+Math.sin(angle)*j,z-Math.sin(angle)*i+Math.cos(angle)*j]
      const front=depth/2,outer=side*(width/2+4.6)
      const path=sideEntry?[point(side*width/2,front-3.4),point(outer,front-3.4),point(outer,front+2)]:[point(u,front-.3)]
      const roadPoint=nearest(...path.at(-1),segments)
      path.push([roadPoint.x,roadPoint.z])
-     result.set(house,{angle,width,depth,style,side,wall,tile,door,garage,sideEntry,path})
+     // Detached garages own their drive. No second drive through the house.
+     if(style==='cottage'||(style==='shed'&&roadPoint.d>42))path.length=0
+     const main=width-garage,center=-side*garage/2
+     const cross=['cross','twin','split','tudor','tower','manor'].includes(style)
+     const face=front-(style==='court'?6:cross?1.6:.72)
+     const entry=center+side*(cross?main*.16:0)
+     const walk=path.length&&style!=='shed'?[point(entry,face),point(entry,front+2.2),point(sideEntry?outer:u,front+3.5)]:[]
+     result.set(house,{entry,face,cross,walk,street:name,angle,width,depth,style,side,wall,tile,door,garage,sideEntry,path,feature,
+       variant:Math.abs(Math.round(x*101+z*43))})
    }
  }
  return result
 }
 
-// All pieces stay inside the fitted footprint apart from trim and eaves.
-// Separate wings give the garage and living rooms independent roof heights.
-export function neighborHouse(part,profile,{hip,roof,gable,leaves}){
- const {width:w,depth:d,style,side,wall,tile,door,garage:g}=profile
- const main=w-g,center=-side*g/2,bay=side*main/2
- const tall=['colonial','tower','brick','tudor','raised'].includes(style)
- const cross=['cross','twin','split','tudor','tower'].includes(style)
- const h=tall?5.8:3.18,front=d/2,face=front-(style==='court'?6:cross?1.6:.72)
- const trim=style==='twin'||style==='tudor'?0x574236:0xece7dc
+// A separate garage wing, living rooms and projecting bays share a local
+// frame with the driveway, paths, front steps and rear patio.
+export function neighborHouse(part,profile,{hip,roof,gable,leaves,arch,knob,brick,clapboard,stone}){
+ const {width:w,depth:d,style,side,wall,tile,door,garage:g,feature,variant,face,entry,cross}=profile
+ const main=w-g,center=-side*g/2,bay=side*main/2,front=d/2
+ const tall=['colonial','tower','brick','tudor','raised','manor'].includes(style)
+ const h=tall?5.82:style==='flat'?2.98:3.18
+ const trim=style==='tudor'||feature==='timber'?0x574236:0xede9dc
  const shutters=style==='brick'?0x212829:0x353d43
+ const masonry=feature==='stone'||feature==='arch'||style==='manor'?stone:brick
+ const finish=['brick','chimney','arch','stone'].includes(feature)||['brick','twin','manor'].includes(style)?masonry:clapboard
+ const glass=[0x33424b,0x49585a,0x324043,0x3c515b][variant%4]
+ const pitch=style==='flat'?.055:style==='cape'||style==='manor'?.36:style==='hip'?.17:.22
+ const {grade=()=>0}=profile
  function cap(x,y,z,b,l,shape){
+   const rise=Math.min(3.9,(shape===gable?b:l)*pitch)
    part(trim,x,y,z,b+.68,.17,l+.68)
-   part(tile,x,y+.08,z,b+.8,Math.min(2.6,(shape===gable?b:l)*.21),l+.8,shape)
+   part(tile,x,y+.08,z,b+.8,rise,l+.8,shape)
+   if(shape===gable&&rise>.6){
+     part(trim,x,y+.065,z,b+.52,rise-.08,l+.82,gable)
+     part(wall,x,y+.065,z,b+.08,rise-.19,l+.84,gable)
+     if(rise>1.15)for(let i=0;i<3;i++)part(trim,x,y+.4+i*.098,z+l/2+.44,.54,.056,.065)
+   }
  }
- function pane(x,y,z,b,shutter=false){
-   part(trim,x,y,z+.06,b+.2,1.55,.14)
-   part(0x33424b,x,y,z+.15,b,1.34,.06)
-   part(trim,x,y,z+.2,.055,1.37,.05)
-   part(trim,x,y-.8,z+.15,b+.35,.09,.32)
-   part(trim,x,y+.2,z+.2,b,.05,.05)
-   if(shutter)for(const f of [-1,1])part(shutters,x+f*(b/2+.26),y,z+.08,.32,1.5,.12)
+ function pane(x,y,z,b,shutter=false,round=false){
+   const height=feature==='ribbon'&&b<2? .91:1.42
+   part(trim,x,y,z+.06,b+.2,height+.18,.14)
+   part(glass,x,y,z+.15,b,height,.06)
+   const n=b>2.1?3:2
+   for(let i=1;i<n;i++)part(trim,x+b*(i/n-.5),y,z+.2,.055,height,.05)
+   part(trim,x,y-height/2-.09,z+.15,b+.36,.09,.32)
+   part(trim,x,y+.16,z+.2,b,.045,.05)
+   if(shutter)for(const f of [-1,1])part(shutters,x+f*(b/2+.26),y,z+.08,.32,height+.12,.12)
+   if(round){
+     part(trim,x,y+.78,z+.095,b+.22,.87,.12,arch)
+     part(glass,x,y+.78,z+.17,b,.75,.06,arch)
+     part(trim,x,y+1.14,z+.22,.055,.75,.06)
+   }
+ }
+ function overhead(x,width,y){
+   part(0x463934,x,y+1.2,front+.04,width,2.62,.16)
+   for(let i=0;i<5;i++)part(door,x,y+.22+i*.49,front+.16,width-.15,.46,.09)
+   if(style==='hip'||style==='tower'||feature==='triple'){
+     const n=Math.max(2,Math.round(width/.95))
+     for(let j=0;j<n;j++)part(glass,x+((j+.5)/n-.5)*width,y+2.18,front+.23,width/n*.74,.24,.05)
+   }
+   part(0x3f3b35,x,y+.86,front+.24,.29,.045,.075)
+ }
+ if(g){
+   const sill=profile.sideEntry?grade(side*w/2,front-3.4):grade(bay,front)
+   const gh=style==='raised'?h:Math.max(3.04,sill+2.86),gd=style==='shed'?d:Math.min(d,11)
+   part(style==='court'?0x546879:wall,bay,gh/2-.8,front-gd/2,g,gh+1.6,gd,finish)
+   cap(bay,gh,front-gd/2,g,gd,style==='hip'||style==='brick'?hip:style==='colonial'?roof:gable)
+   if(profile.sideEntry){
+     pane(bay,1.65,front,g*.48,true,feature==='arch')
+     part(0x473932,side*(w/2+.04),sill+1.18,front-3.4,.13,2.5,5.4)
+     for(let i=0;i<5;i++)part(door,side*(w/2+.15),sill+.21+i*.48,front-3.4,.1,.44,5.2)
+   }else{
+     const n=feature==='triple'?3:feature==='double'?2:1
+     const span=feature==='single'?Math.min(g-.48,3.65):g-.48
+     for(let j=0;j<n;j++)overhead(bay+((j+.5)/n-.5)*span,span/n-.14,sill)
+   }
+   if(style==='raised')pane(bay,4.38,front,g*.48)
+   if(style==='shed')return
  }
  const livingDepth=face+front
- part(wall,center,h/2-.8,(face-front)/2,main,h+1.6,livingDepth)
- cap(center,h,(face-front)/2,main,livingDepth,style==='hip'||style==='brick'?hip:roof)
- // Lower garage wing, often with a street-facing gable.
- const garageHeight=style==='raised'?h:3.04
- const garageDepth=Math.min(d,11)
- part(style==='court'?0x546879:wall,bay,garageHeight/2-.8,front-garageDepth/2,g,garageHeight+1.6,garageDepth)
- cap(bay,garageHeight,front-garageDepth/2,g,garageDepth,style==='hip'||style==='brick'?hip:style==='colonial'?roof:gable)
- if(profile.sideEntry){
-   pane(bay,1.65,front,g*.53,true)
-   // Side-entry garages have a blank or windowed street wall.
-   part(0x473932,side*(w/2+.04),1.18,front-3.4,.13,2.5,5.4)
-   for(let i=0;i<5;i++)part(door,side*(w/2+.15),.21+i*.48,front-3.4,.1,.44,5.2)
- }else{
-   part(0x493d35,bay,1.16,front+.05,g-.58,2.62,.15)
-   for(let i=0;i<5;i++)part(door,bay,.2+i*.49,front+.16,g-.82,.46,.09)
-   if(style==='hip'||style==='tower')for(let i=-2;i<=2;i++)part(0x343833,bay+i*(g-.9)/5,2.1,front+.23,(g-.9)/6,.24,.06)
+ if(feature==='wood')for(let u=-main/2+.2;u<main/2;u+=.29){
+   part(0x583c2d,center+u,h/2,face+.035,.03,h,.036)
  }
- if(style==='raised')pane(bay,4.38,front,1.8)
- const feature=Math.min(6,main*.43),wing=center-side*(main-feature)/2
+ part(wall,center,h/2-.8,(face-front)/2,main,h+1.6,livingDepth,finish)
+ cap(center,h,(face-front)/2,main,livingDepth,['hip','brick','manor'].includes(style)?hip:roof)
+ if(feature==='siding'||style==='raised'||style==='tudor'||feature==='ribbon'){
+   const band=tall?2.55:.84
+   part(feature==='ribbon'?0xbfa183:0x996f54,center,band/2-.33,(face-front)/2,main+.06,band+.66,livingDepth+.06,masonry)
+ }
+ const b=Math.min(6,main*.43),wing=center-side*(main-b)/2
  if(cross){
    const top=style==='split'?4.36:h
-   part(wall,wing,top/2-.45,face+.78,feature,top+.9,1.64)
-   if(style==='split')part(0xbda37f,wing,.12,face+.79,feature+.03,1.83,1.7)
-   cap(wing,top,face-.92,feature,5.1,gable)
-   pane(wing,style==='split'?2.62:1.65,front,feature*.58)
-   if(tall)pane(wing,4.4,front,1.75)
+   part(wall,wing,top/2-.45,face+.78,b,top+.9,1.64,finish)
+   if(style==='split'){
+     part(0xbda37f,wing,.12,face+.79,b+.03,1.83,1.7,brick)
+     part(glass,wing,.59,front+.1,b*.5,.52,.06)
+   }
+   cap(wing,top,face-.92,b,5.1,gable)
+   pane(wing,style==='split'?2.62:1.65,front,b*.55,false,feature==='arch')
+   if(tall)pane(wing,4.4,front,b*.37,true)
+   if(style==='tudor'){
+     for(const f of [-1,1])part(trim,wing+f*(b/2-.16),4.23,front+.1,.14,3.1,.14)
+     part(trim,wing,2.84,front+.12,b,.16,.16)
+   }
  }
- if(style==='brick'){
-   part(0x875141,-w/2+.8,4.37,-1,1.09,6,1.37)
-   part(0xbeb5a7,-w/2+.8,7.37,-1,1.21,.18,1.47)
+ if(style==='brick'||feature==='chimney'||variant%4===0){
+   const x=center-side*(main/2-1.1),top=h+Math.min(4,livingDepth*pitch)+.6
+   part(0x93634c,x,top/2,-.44,1.08,top,1.23,masonry)
+   part(0xbeb5a7,x,top,-.44,1.24,.18,1.42)
  }
- const entry=center+side*(cross?main*.16:0)
+ if(feature==='dormers'||feature==='loft'){
+   const n=main>14?3:2
+   for(let i=0;i<n;i++){
+     const x=center+main*((i+.5)/n-.5),z=face-1.28
+     part(trim,x,h+.82,z,1.62,1.65,2.55,clapboard)
+     part(glass,x,h+.92,z+1.32,.87,1.13,.15)
+     part(trim,x,h+.93,z+1.41,.04,1.15,.04)
+     cap(x,h+1.69,z,1.64,2.52,gable)
+   }
+ }
+ const doorPaint=[0x4c3327,0x702f2b,0x233a38,0x263747,0x544537,0x323331][variant%6]
  part(trim,entry,1.16,face+.08,1.52,2.48,.2)
- part(style==='brick'?0x242628:0x604334,entry,1.1,face+.22,1.15,2.26,.14)
- part(0xd5cabb,entry,.03,face+.48,2.35,.28,1.14)
- if(tall||style==='cross'){
-   cap(entry,2.55,face+.47,2.24,1.21,gable)
-   for(const f of [-1,1])part(trim,entry+f*.98,1.26,face+1,.12,2.6,.12)
+ part(doorPaint,entry,1.1,face+.22,1.15,2.26,.14)
+ part(glass,entry,1.67,face+.3,.76,.71,.045)
+ for(const f of [-1,1])part(doorPaint,entry+f*.22,.67,face+.31,.37,.86,.065)
+ part(0xcaa04b,entry+.4,1.05,face+.39,.072,.072,.072,knob)
+ part(0xb18a4d,entry,.21,face+.32,1.04,.18,.04)
+ for(const f of [-1,1]){
+   part(0x3d3933,entry+f*.92,1.96,face+.13,.17,.37,.18)
+   part(0xffe0a7,entry+f*.92,1.96,face+.21,.135,.24,.13)
+ }
+ const porch=feature==='porch'||feature==='rail',span=porch?Math.min(main*.67,6.6):2.43
+ const steps=Math.max(1,Math.ceil((.14-grade(entry,face+2))/.18))
+ part(0xbeb4a3,entry,-.51,face+.78,span,1.3,1.62)
+ for(let i=0;i<steps;i++){
+   part(0xbeb4a3,entry,-.63-i*.16,face+1.77+i*.34,2,1.25,.35)
+ }
+ if(tall||style==='cross'||porch||feature==='arch'){
+   const top=feature==='arch'&&tall?4.96:2.67
+   cap(entry,top,face+.73,span,1.46,porch?hip:gable)
+   for(const f of [-1,1])part(trim,entry+f*(span/2-.15),top/2,face+1.35,.17,top,.17)
+   if(top>4)pane(entry,3.55,face,1.36,false,true)
+ }
+ if(feature==='rail'){
+   for(const f of [-1,1]){
+     const width=span/2-.94
+     part(trim,entry+f*(.87+width/2),.91,face+1.33,width,.1,.11)
+     for(let j=0;j<7;j++)part(trim,entry+f*(.87+width*j/7),.52,face+1.33,.055,.86,.055)
+   }
  }
  const count=Math.max(3,Math.floor(main/3.4))
  for(let i=0;i<count;i++){
    const x=center+main*((i+.5)/count-.5)
-   if(cross&&Math.abs(x-wing)<feature/2+.45)continue
-   if(Math.abs(x-entry)>1.65)pane(x,1.62,face,Math.min(2.35,main/count-.92),tall)
-   if(tall)pane(x,4.38,face,1.22,true)
+   if(cross&&Math.abs(x-wing)<b/2+.45)continue
+   const gap=Math.abs(x-entry)
+   const width=Math.min(2.57,main/count-1,(gap-1.24)*2)
+   if(width>.82){
+     const bayWindow=feature==='bay'&&i===0
+     if(bayWindow){
+       part(wall,x,1.13,face+.27,width+.36,2.65,.58,finish)
+       cap(x,2.48,face+.26,width+.44,.76,hip)
+     }
+     pane(x,1.62,face+(bayWindow?.56:0),width,tall||feature==='shutters',feature==='arch')
+   }
+   if(tall&&(feature!=='arch'||Math.abs(x-entry)>1.5))pane(x,4.38,face,1.22,true)
  }
- for(let x=center-main/2+1;x<center+main/2;x+=1.23){
-   if(Math.abs(x-entry)<1.55)continue
-   part(0x3b5e2d,x,.45,(cross&&Math.abs(x-wing)<feature/2?front:face)+.71,.95,.71,.8,leaves)
+ // Side returns and backyards are visible from the drivable lawns.
+ for(let z=-front+1.9;z<face-1;z+=4)for(let y=1.7;y<h;y+=2.85){
+   for(const f of [-1,1]){
+     if(g&&f===side&&z>front-12)continue
+     const x=center+f*(main/2+.06)
+     part(trim,x,y,z,.16,1.48,1.63)
+     part(glass,x+f*.1,y,z,.08,1.3,1.45)
+     part(trim,x+f*.16,y,z,.05,1.3,.055)
+   }
  }
- for(let z=-front+2;z<face-1;z+=4){
-   for(let y=1.7;y<h;y+=2.85)part(0x405160,-side*(w/2+.04),y,z,.13,1.36,1.68)
+ const deck=Math.min(5.6,main*.72)
+ part(trim,center,1.24,-front-.08,2.9,2.5,.15)
+ for(const f of [-1,1])part(glass,center+f*.68,1.25,-front-.19,1.29,2.22,.085)
+ for(let i=0;i<count;i++){
+   const x=center+main*((i+.5)/count-.5)
+   for(let y=1.68;y<h;y+=2.78)if(y>3||Math.abs(x-center)>2.4){
+     part(trim,x,y,-front-.09,1.88,1.54,.16)
+     part(glass,x,y,-front-.18,1.69,1.36,.07)
+     part(trim,x,y,-front-.23,.06,1.35,.05)
+   }
+ }
+ part(variant%2?0x9e8063:0xbeb7aa,center,-.52,-front-1.38,deck,1.32,2.8)
+ if(variant%2){
+   for(const f of [-1,1]){
+     part(0x785941,center+f*deck/2,1.01,-front-1.38,.11,.11,2.8)
+     for(let i=1;i<=6;i++)part(0x89694b,center+f*deck/2,.59,-front-.45*i,.065,.92,.065)
+   }
+ }
+ for(let x=center-main/2+1;x<center+main/2;x+=1.3){
+   if(Math.abs(x-entry)<span/2+.35)continue
+   const z=(cross&&Math.abs(x-wing)<b/2?front:face)+1.07,ground=grade(x,z)
+   part(variant%2?0x405c29:0x365633,x,ground+.43,z,.86,feature==='hedge'?1.14:.66,.74,leaves)
+   if(variant%3===1)part(0xd68892,x,ground+.58,z+.6,.29,.22,.27,leaves)
  }
 }

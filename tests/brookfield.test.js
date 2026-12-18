@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {FreeDrive,lotFrame} from '../src/free-drive.js'
 import {vehicles} from '../src/vehicles.js'
-import {neighborhood,streets,closures,edge,nearest,neighbors} from '../src/brookfield.js'
+import {neighborHouse} from '../src/neighbors.js'
+import {neighborhood,streets,closures,edge,nearest,neighbors,buildings,home} from '../src/brookfield.js'
 
 const map=neighborhood()
 test('Crestview starts in the driveway facing Westwood on sampled terrain',()=>{
@@ -81,13 +82,46 @@ test('mailbox impacts work in either direction, settle and reset',()=>{
  }
 })
 
-test('Crestview and Westwood profiles have connected driveways',()=>{
- assert.equal(neighbors.size,30)
- for(const {path} of neighbors.values()){
-   assert.ok(edge(...path.at(-1))<0)
-   for(const [x,z] of path){
+test('residential footprints have detailed street and backyard elevations',()=>{
+ const pieces=Object.fromEntries(['roof','hip','gable','brick','clapboard','stone','knob','leaves','arch'].map(k=>[k,k]))
+ let houses=0,garages=0
+ for(const building of buildings){
+   if(building===home)continue
+   const profile=neighbors.get(building)
+   if(!profile){
+     assert.ok(building[1]< -415,'only the Capitol commercial strip may use storefronts')
+     continue
+   }
+   const parts=[]
+   neighborHouse((color,x,y,z,w,h,d,shape)=>{
+     assert.ok([x,y,z,w,h,d].every(Number.isFinite)&&Math.min(w,h,d)>0)
+     parts.push({x,y,z,shape})
+   },profile,pieces)
+   if(profile.style==='shed'){garages++;continue}
+   houses++
+   assert.ok(parts.some(p=>p.shape==='knob'))
+   assert.ok(parts.some(p=>p.z< -profile.depth/2&&p.y>1))
+   assert.ok(parts.some(p=>['roof','gable','hip'].includes(p.shape)))
+ }
+ assert.equal(houses,176)
+ assert.equal(garages,6)
+})
+
+test('driveways connect to their assigned streets without crossing solid buildings',()=>{
+ for(const {path,street,style} of neighbors.values()){
+   if(!path.length){
+     assert.ok(style==='cottage'||style==='shed')
+     continue
+   }
+   if(street==='Lilly Road')assert.ok(path.at(-1)[0]>270)
+   else assert.ok(edge(...path.at(-1))<0)
+   for(let i=1;i<path.length;i++){
+     const [x,z]=path[i-1],[a,b]=path[i],length=Math.hypot(a-x,b-z)
+     assert.ok(length>0)
      assert.ok(nearest(x,z,map.drives).d<.01)
-     assert.equal(map.outside(x,z),false)
+     for(let j=i===1?2:0;j<length;j+=.5){
+       assert.equal(map.blocked(x+(a-x)*j/length,z+(b-z)*j/length,1),false,street)
+     }
    }
  }
 })

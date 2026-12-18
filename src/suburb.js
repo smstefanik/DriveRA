@@ -3,7 +3,7 @@ import {streetCar} from './street.js'
 import * as T from 'three'
 import {box,object,paint,random,sign} from './graphics.js'
 import {daylight} from './world.js'
-import {buildings,streets,closures,bulbs,nearest,frontage,home,apron,neighbors} from './brookfield.js'
+import {buildings,streets,closures,bulbs,nearest,home,apron,neighbors} from './brookfield.js'
 
 // Draw the connected pavement in one layer so junctions follow the same
 // terrain as lawns and driveways, without seams or overlapping triangles.
@@ -23,6 +23,7 @@ function landscape(scene,{terrainHeight,trees,drives}){
      c.strokeStyle=color;c.lineWidth=width;c.stroke()
    }
    for(const [x,z,u,v] of drives)line([[x,z],[x+u,z+v]],5,rng()<.55?'#908d83':'#bdb7a9')
+   for(const {walk} of neighbors.values())if(walk.length)line(walk,1.16,'#c9c0b1')
    line(apron,5.6,'#cec6b5')
    line(apron.slice(0,3),8.4,'#cec6b5')
    line([[-301,99.4],apron.at(-1)],5.6,'#898581')
@@ -221,6 +222,43 @@ function homeGarage(scene,map){
  }
 }
 
+// Tile the surface in metres, even on differently scaled instances. Each
+// finish shares one grayscale texture, tinted by the individual house color.
+function finishMaterial(kind){
+ const rng=random(47),map=paint(512,512,c=>{
+   c.fillStyle=kind==='clapboard'?'#898989':'#dddddd'
+   c.fillRect(0,0,512,512)
+   const rows=kind==='brick'?24:kind==='stone'?10:12
+   for(let j=0;j<rows;j++){
+     const h=512/rows,y=j*h
+     if(kind==='clapboard'){
+       const gradient=c.createLinearGradient(0,y,0,y+h)
+       gradient.addColorStop(0,'#b6b6b6');gradient.addColorStop(.16,'#eeeeee');gradient.addColorStop(1,'white')
+       c.fillStyle=gradient;c.fillRect(0,y,512,h-1)
+     }else{
+       const w=kind==='brick'?512/9:512/(4+j%3)
+       for(let x=-(j%2)*w/2;x<512;x+=w){
+         const shade=Math.round(216+rng()*39)
+         c.fillStyle='rgb('+[shade,shade,shade]+')'
+         c.fillRect(x+1,y+1,w-2,h-2)
+         c.fillStyle='#0002';c.fillRect(x+1,y+1,w-2,1.5)
+       }
+     }
+   }
+ })
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ const material=new T.MeshLambertMaterial({map})
+ material.onBeforeCompile=shader=>{
+   shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+     #include <uv_vertex>
+     vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+     vec2 span=abs(normal.x)>.5?size.zy:abs(normal.y)>.5?size.xz:size.xy;
+     vMapUv=uv*span/2.1;
+   `)
+ }
+ return material
+}
+
 export function suburb(scene,map){
  const sky=daylight(scene),rng=random(364),y=map.surface
  scene.fog.density=.004
@@ -235,6 +273,16 @@ export function suburb(scene,map){
  shape.moveTo(-.5,0);shape.lineTo(0,1);shape.lineTo(.5,0);shape.closePath()
  const roof=new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateY(Math.PI/2)
  const gable=roof.clone().rotateY(Math.PI/2)
+ const fan=new T.Shape()
+ fan.absarc(0,0,.5,0,Math.PI,false)
+ fan.closePath()
+ const arch=new T.ExtrudeGeometry(fan,{depth:1,bevelEnabled:false,curveSegments:8}).scale(1,2,1).translate(0,0,-.5)
+ const parts={roof,hip,gable,leaves,arch,knob:new T.IcosahedronGeometry(1)}
+ const finishes=new Map()
+ for(const name of ['brick','stone','clapboard']){
+   parts[name]=cube.clone()
+   finishes.set(parts[name],finishMaterial(name))
+ }
  function put(geo,color,x,h,z,w,b,d,a=0){
    // Batch by block so offscreen trees and facades can be culled.
    const block=Math.floor(x/160)+100*Math.floor(z/160)
@@ -247,52 +295,28 @@ export function suburb(scene,map){
  const pick=values=>values[Math.floor(rng()*values.length)]
  for(const house of buildings){
    const [x,z,w,d]=house,profile=neighbors.get(house),a=profile?.angle??house[4]
-   const base=y(x,z),commercial=z< -415,h=commercial?5:rng()<.27?6:3.45
-   const wall=pick([0xe4dfcc,0xb5c2c7,0xb68466,0xd3bda4,0x9a6956,0x939c90])
-   const tile=pick([0x48484b,0x584839,0x4f565b,0x654f46])
    const c=Math.cos(a),s=Math.sin(a)
+   const level=(u,t)=>y(x+u*c+t*s,z-u*s+t*c)
+   const base=profile?level(profile.entry,profile.face+.6):y(x,z)
    function part(color,u,v,t,width,height,depth,geo=cube){
      put(geo,color,x+u*c+t*s,base+v,z-u*s+t*c,width,height,depth,a)
    }
    if(profile){
-     neighborHouse(part,profile,{roof,hip,gable,leaves})
+     neighborHouse(part,{...profile,grade:(u,t)=>level(u,t)-base},parts)
      continue
    }
    if(house===home){
      cornerHouse(part,hip,leaves)
      continue
    }
-   part(wall,0,h/2-.8,0,w,h+1.6,d)
-   if(h>5&&!commercial)part(0xd5d1bd,0,4.55,0,w+.35,2.85,d+.34)
-   part(0x716a61,0,-.52,0,w+.12,1.55,d+.12)
-   part(0xeee9d8,0,h,0,w+.85,.24,d+.85)
-   if(!commercial){
-     part(tile,0,h+.1,0,w+1,Math.min(4,d*.21),d+1,rng()<.52?hip:roof)
-     if(rng()<.6)part(0x925b4c,-w*.28,h+1.2,d*.16,1.1,4,1.15)
-   }
-   const {side}=frontage([x,z,w,d,a])
+   // Remaining footprints belong to the commercial strip on Capitol.
+   const wall=pick([0xc1ac96,0x9c6750,0xc4b9aa])
+   part(wall,0,1.65,0,w,6.3,d,parts.brick)
+   part(0x474643,0,4.78,0,w+.55,.32,d+.55)
    for(const f of [-1,1]){
-     for(let floor=0;floor<h-2;floor+=3){
-       for(let u=-w/2+2;u<w/2-1;u+=3.7){
-         if(!floor&&f===side&&u< -w/2+7)continue
-         part(0xfbf6e5,u,floor+1.8,f*(d/2+(floor?.21:.04)),2.05,1.65,.12)
-         for(const offset of [-.46,.46])part(0x354956,u+offset,floor+1.8,f*(d/2+(floor?.29:.12)),.83,1.4,.08)
-       }
-       for(let t=-d/2+2;t<d/2-1;t+=4){
-         part(0xebe8d9,f*(w/2+(floor?.22:.05)),floor+1.8,t,.14,1.65,1.85)
-         part(0x354956,f*(w/2+(floor?.31:.14)),floor+1.8,t,.08,1.4,1.6)
-       }
-     }
-   }
-   if(w>9){
-     part(0x50473d,-w/2+3.4,1.25,side*(d/2+.06),5.6,2.8,.18)
-     for(let i=0;i<5;i++)part(0xe8e4db,-w/2+3.4,i*.51+.22,side*(d/2+.18),5.28,.46,.1)
-     const door=7.25-w/2
-     part(0x543931,door,1.2,side*(d/2+.12),1.2,2.4,.18)
-     part(0xeee9d8,door,2.66,side*(d/2+.76),2.7,.21,1.65)
-     for(const j of [-1,1])part(0xeee9d8,door+j*1.14,1.17,side*(d/2+1.43),.14,2.9,.14)
-     for(let u=door+2;u<w/2;u+=1.2){
-       part(pick([0x344c29,0x46632d,0x576c34]),u,.46,side*(d/2+.67),.95,.52+rng()*.42,.87,leaves)
+     for(let u=-w/2+2;u<w/2-1;u+=3.2){
+       part(0xede2d1,u,1.78,f*(d/2+.04),2.78,2.71,.13)
+       part(0x394d55,u,1.78,f*(d/2+.12),2.59,2.52,.09)
      }
    }
  }
@@ -349,7 +373,7 @@ export function suburb(scene,map){
  }
  const material=new T.MeshLambertMaterial()
  for(const batch of groups.values())for(const [geometry,items] of batch){
-   const mesh=new T.InstancedMesh(geometry,material,items.length)
+   const mesh=new T.InstancedMesh(geometry,finishes.get(geometry)??material,items.length)
    items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)})
    scene.add(mesh)
  }

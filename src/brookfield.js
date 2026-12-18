@@ -26,13 +26,6 @@ export function nearest(x,z,lines=segments){
 }
 export const neighbors=elevations(buildings,streets,nearest)
 
-// Start the driveway at the garage bay on the street-facing wall.
-export function frontage([x,z,w,d,a]){
- const road=nearest(x,z),s=Math.sin(a),c=Math.cos(a)
- const side=Math.sign((road.x-x)*s+(road.z-z)*c)||1
- const u=w>9?3.4-w/2:0,t=side*(d/2-.25)
- return {side,bayX:x+c*u+s*t,bayZ:z-s*u+c*t}
-}
 export function edge(x,z){
  let d=nearest(x,z).d-4.2
  for(const [a,b] of bulbs)d=Math.min(d,Math.hypot(a-x,b-z)-11)
@@ -140,15 +133,11 @@ export function neighborhood(){
      }
    }else add(house)
    const path=house===home?apron:neighbors.get(house)?.path
-   if(path){
-     for(let i=1;i<path.length;i++){
-       const [x,z]=path[i-1],[a,b]=path[i]
-       drives.push([x,z,a-x,b-z,(a-x)**2+(b-z)**2])
-     }
-     continue
+   if(!path)continue
+   for(let i=1;i<path.length;i++){
+     const [x,z]=path[i-1],[a,b]=path[i]
+     drives.push([x,z,a-x,b-z,(a-x)**2+(b-z)**2])
    }
-   const {bayX:x,bayZ:z}=frontage(house),p=nearest(x,z)
-   if(p.d>0&&p.d<48)drives.push([x,z,p.x-x,p.z-z,p.d**2])
  }
  for(const tree of [[-299,74,13,0x442635],[-304,86,12,0x522c38],[-296,91,11,0x557536]]){
    trees.push(tree)
