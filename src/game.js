@@ -1,3 +1,4 @@
+import {turntable} from './turntable.js'
 import {neighborhood,streets,closures} from './brookfield.js'
 import {assistedInput,steeringResponse,cornerSpeed} from './driving-aids.js'
 import {settings,mobile,drivingPicker,persist,views} from './mobile.js'
@@ -45,6 +46,7 @@ function handlingPicker(options=false){
 function drawGame(game,dt){
  render(game,settings.view==='Cockpit',dt,settings.view==='High chase')
 }
+const display=turntable()
 let selected=formula,preview
 const bestKey=()=>selected===formula?'ra-best':'ra-best-'+selected.id
 try{
@@ -72,6 +74,7 @@ function selectVehicle(spec){
  best=0
  try{best=Number(localStorage.getItem(bestKey()))||0}catch{}
  $('menu').dataset.car=spec.id
+ display.select(spec)
  $('modelYear').textContent=spec.year||spec.number
  $('driverName').textContent=spec.driver||spec.name
  $('driverInfo').textContent=spec.year?spec.paint+' · '+spec.type:spec.team+' · '+spec.name.split(' ').at(-1)
@@ -455,6 +458,7 @@ function updateHUD(input={}){
 }
 function loop(now){
  requestAnimationFrame(loop)
+ if(phase==='menu'&&!panel.open&&!$('garage').open)return display.draw(now)
  if(phase!=='running'&&phase!=='flying'&&phase!=='coast'&&phase!=='finished')return
  // Preserve elapsed driving time through slow neighborhood frames. Still
  // limit catch-up after a stall and keep the 10 ms collision steps below.

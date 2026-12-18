@@ -31,20 +31,27 @@
 </svg>
 <canvas id="view"></canvas>
 <main id="menu">
+<div id="stage" hidden>
+<canvas id="turntable" aria-hidden="true"></canvas>
+<div class="spinBar"><span id="modelName"></span><button id="spin"></button></div>
+</div>
 <header>
 <div class="brand"><svg viewBox="0 0 50 30"><path fill="currentColor" stroke="none" d="M0 29 16 1h8L8 29zm12 0L28 1h8L20 29zm12 0L40 1h10L34 29z"/></svg>DRIVE<em>RA</em></div>
 <time id="buildTime"></time>
 <nav>
-<button id="garageBtn" aria-label="Choose car" title="Choose car"><svg><use href="#auto"/></svg>Garage</button>
 <button id="controls"><svg><use href="#keyboard"/></svg><span>Controls</span></button>
 <button class="sound" aria-label="Mute audio"><svg><use href="#sound"/></svg></button>
 <button id="full" aria-label="Toggle fullscreen"><svg><use href="#expand"/></svg></button>
 </nav>
 </header>
 <section id="setup">
-<div class="location"><svg><use href="#pin"/></svg><select id="venue" aria-label="Choose track"><option value="road">Road America</option><option value="cinema">South Shore Cinema</option><option value="brookfield">Crestview Circle</option></select><span id="town">Elkhart Lake, WI</span></div>
+<div class="location"><svg><use href="#pin"/></svg><span id="town">Elkhart Lake, WI</span></div>
 <h1>Road<br><em>America</em></h1>
 <div class="stats">4.048 miles<i></i>14 turns<i></i>172 ft drop</div>
+<div class="choices">
+<label class="switch"><svg><use href="#flag"/></svg>Change track<svg><use href="#chev"/></svg><select id="venue" aria-label="Change track"><option value="road">Road America</option><option value="cinema">South Shore Cinema</option><option value="brookfield">Crestview Circle</option></select></label>
+<button class="switch" id="garageBtn" aria-haspopup="dialog"><svg><use href="#auto"/></svg>Change car<svg><use href="#chev"/></svg></button>
+</div>
 <div class="label">Game mode</div>
 <div class="modes">
 <button id="race" aria-pressed="true"><svg><use href="#flag"/></svg><span>Race<small>3 laps · Pit lap 2</small></span></button>
