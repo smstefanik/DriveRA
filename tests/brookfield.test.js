@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {FreeDrive,lotFrame} from '../src/free-drive.js'
 import {vehicles} from '../src/vehicles.js'
+import homes from '../data/brookfield-homes.json' with {type:'json'}
 import {neighborHouse} from '../src/neighbors.js'
 import {neighborhood,streets,closures,edge,nearest,neighbors,buildings,home} from '../src/brookfield.js'
 
@@ -103,8 +104,29 @@ test('residential footprints have detailed street and backyard elevations',()=>{
    assert.ok(parts.some(p=>p.z< -profile.depth/2&&p.y>1))
    assert.ok(parts.some(p=>['roof','gable','hip'].includes(p.shape)))
  }
- assert.equal(houses,176)
+ assert.equal(houses,185)
  assert.equal(garages,6)
+})
+
+test('county additions have solid footprints and clear, paved approaches',()=>{
+ assert.equal(homes.length,9)
+ for(const {footprint,street,loop} of homes){
+   const [x,z]=footprint,profile=neighbors.get(footprint)
+   assert.equal(profile.street,street)
+   assert.ok(profile.walk.length&&profile.path.length)
+   assert.ok(map.blocked(x,z,1))
+   assert.equal(buildings.filter(([a,b])=>Math.hypot(x-a,z-b)<5).length,1)
+   if(!loop)continue
+   assert.deepEqual(loop[0],profile.path.at(-2))
+   assert.ok(edge(...loop.at(-1))<0)
+   for(let i=1;i<loop.length;i++){
+     const [a,b]=loop[i-1],[u,v]=loop[i]
+     for(let j=0;j<=20;j++){
+       const point=[a+(u-a)*j/20,b+(v-b)*j/20]
+       assert.ok(!map.grass(...point)&&!map.blocked(...point,1.25))
+     }
+   }
+ }
 })
 
 test('driveways connect to their assigned streets without crossing solid buildings',()=>{

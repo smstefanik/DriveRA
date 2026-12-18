@@ -40,11 +40,13 @@ const westwood=[
 
 // Orient the closest wall toward the named street, including on corner lots.
 // Local +Z points toward the viewer, local +X to the viewer's right.
-export function elevations(buildings,streets,nearest){
+export function elevations(buildings,streets,nearest,homes=[]){
  const result=new Map()
  // Lilly is visible beyond the boundary but isn't a playable street.
  const roads=[...streets,['Lilly Road',[[278,-511],[282,29],[283,290]]]]
  const groups=[['Crestview Circle',crestview],['Westwood Drive',westwood],...Object.entries(facades)]
+ const lots=new Map(homes.map(h=>[h.footprint,h]))
+ for(const {street,footprint,facade} of homes)groups.push([street,[[...footprint.slice(0,2),...facade]]])
  for(const [name,rows] of groups){
    const segments=roads.filter(([street])=>street===name).flatMap(([,points])=>
      points.slice(1).map(([x,z],i)=>{
@@ -55,7 +57,10 @@ export function elevations(buildings,streets,nearest){
      const house=buildings.find(([x,z])=>Math.hypot(x-cx,z-cz)<1)
      if(!house)continue
      const [x,z,w,d,a]=house,road=nearest(x,z,segments)
-     const turns=Math.round((Math.atan2(road.x-x,road.z-z)-a)/(Math.PI/2))
+     const lot=lots.get(house)
+     // The northwest corner home faces the bend onto Dixon.
+     const bearing=lot?.frontAngle??Math.atan2(road.x-x,road.z-z)
+     const turns=Math.round((bearing-a)/(Math.PI/2))
      const angle=a+turns*Math.PI/2,width=turns%2?d:w,depth=turns%2?w:d
      const garage=style==='cottage'?0:style==='shed'?width:Math.min(feature==='triple'?9.2:6.6,width*.39)
      const u=side*(width-garage)/2
@@ -64,7 +69,8 @@ export function elevations(buildings,streets,nearest){
      const front=depth/2,outer=side*(width/2+4.6)
      const path=sideEntry?[point(side*width/2,front-3.4),point(outer,front-3.4),point(outer,front+2)]:[point(u,front-.3)]
      const roadPoint=nearest(...path.at(-1),segments)
-     path.push([roadPoint.x,roadPoint.z])
+     if(lot?.approach)path.splice(1,path.length-1,...lot.approach)
+     else path.push([roadPoint.x,roadPoint.z])
      // Detached garages own their drive. No second drive through the house.
      if(style==='cottage'||(style==='shed'&&roadPoint.d>42))path.length=0
      const main=width-garage,center=-side*garage/2
@@ -72,7 +78,8 @@ export function elevations(buildings,streets,nearest){
      const face=front-(style==='court'?6:cross?1.6:.72)
      const entry=center+side*(cross?main*.16:0)
      const walk=path.length&&style!=='shed'?[point(entry,face),point(entry,front+2.2),point(sideEntry?outer:u,front+3.5)]:[]
-     result.set(house,{entry,face,cross,walk,street:name,angle,width,depth,style,side,wall,tile,door,garage,sideEntry,path,feature,
+     if(lot?.loop)walk[walk.length-1]=lot.loop[2]
+     result.set(house,{detail:lot?.detail,loop:lot?.loop,entry,face,cross,walk,street:name,angle,width,depth,style,side,wall,tile,door,garage,sideEntry,path,feature,
        variant:Math.abs(Math.round(x*101+z*43))})
    }
  }
@@ -127,6 +134,7 @@ export function neighborHouse(part,profile,{hip,roof,gable,leaves,arch,knob,bric
    }
    part(0x3f3b35,x,y+.86,front+.24,.29,.045,.075)
  }
+ const {detail}=profile
  if(g){
    const sill=profile.sideEntry?grade(side*w/2,front-3.4):grade(bay,front)
    const gh=style==='raised'?h:Math.max(3.04,sill+2.86),gd=style==='shed'?d:Math.min(d,11)
@@ -140,6 +148,16 @@ export function neighborHouse(part,profile,{hip,roof,gable,leaves,arch,knob,bric
      const n=feature==='triple'?3:feature==='double'?2:1
      const span=feature==='single'?Math.min(g-.48,3.65):g-.48
      for(let j=0;j<n;j++)overhead(bay+((j+.5)/n-.5)*span,span/n-.14,sill)
+   }
+   if(detail){
+     // Carriage lamps flank the actual opening, including side-load garages.
+     for(const f of [-1,1]){
+       const x=profile.sideEntry?side*(w/2+.22):bay+f*(g/2-.19)
+       const z=profile.sideEntry?front-3.4+f*2.94:front+.23
+       part(0x312f28,x,sill+2.07,z,.22,.48,.22)
+       part(0xffdf9b,x,sill+2.07,z,.23,.29,.23)
+       part(0x312f28,x,sill+2.33,z,.32,.08,.32)
+     }
    }
    if(style==='raised')pane(bay,4.38,front,g*.48)
    if(style==='shed')return
@@ -221,15 +239,23 @@ export function neighborHouse(part,profile,{hip,roof,gable,leaves,arch,knob,bric
    if(cross&&Math.abs(x-wing)<b/2+.45)continue
    const gap=Math.abs(x-entry)
    const width=Math.min(2.57,main/count-1,(gap-1.24)*2)
-   if(width>.82){
+   if(width>.82&&!(detail&&feature==='arch'&&gap<2.9)){
      const bayWindow=feature==='bay'&&i===0
      if(bayWindow){
        part(wall,x,1.13,face+.27,width+.36,2.65,.58,finish)
        cap(x,2.48,face+.26,width+.44,.76,hip)
      }
      pane(x,1.62,face+(bayWindow?.56:0),width,tall||feature==='shutters',feature==='arch')
+     if(detail==='planters'){
+       part(0x79533d,x,.66,face+.29,width+.13,.32,.43)
+       for(let j=0;j<5;j++){
+         const u=x+width*(j-2)/5
+         part(0x496933,u,.88,face+.32,width*.26,.28,.41,leaves)
+         part(j%2?0xffd4ba:0xb44548,u,.99,face+.47,.17,.15,.18,leaves)
+       }
+     }
    }
-   if(tall&&(feature!=='arch'||Math.abs(x-entry)>1.5))pane(x,4.38,face,1.22,true)
+   if(tall&&(feature!=='arch'||gap>(detail?2.9:1.5)))pane(x,4.38,face,1.22,true)
  }
  // Side returns and backyards are visible from the drivable lawns.
  for(let z=-front+1.9;z<face-1;z+=4)for(let y=1.7;y<h;y+=2.85){
@@ -241,7 +267,23 @@ export function neighborHouse(part,profile,{hip,roof,gable,leaves,arch,knob,bric
      part(trim,x+f*.16,y,z,.05,1.3,.055)
    }
  }
+ if(detail==='lanterns'){
+   for(const f of [-1,1]){
+     const x=entry+f*1.48,z=front+1.9,y=grade(x,z)
+     part(0x403b36,x,y+.55,z,.12,1.1,.12)
+     part(0xffdb93,x,y+1.24,z,.22,.32,.22)
+     part(0x383637,x,y+1.44,z,.34,.09,.34)
+   }
+ }
  const deck=Math.min(5.6,main*.72)
+ if(detail==='pergola'){
+   for(const f of [-1,1]){
+     const x=center+f*(deck/2-.18)
+     part(0x896345,x,1.47,-front-2.55,.17,2.75,.17)
+     part(0x896345,x,2.84,-front-1.58,.16,.22,3.16)
+   }
+   for(let i=0;i<8;i++)part(0xb6946b,center,3.02,-front-.28-i*.39,deck+.34,.18,.12)
+ }
  part(trim,center,1.24,-front-.08,2.9,2.5,.15)
  for(const f of [-1,1])part(glass,center+f*.68,1.25,-front-.19,1.29,2.22,.085)
  for(let i=0;i<count;i++){

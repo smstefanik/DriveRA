@@ -1,12 +1,15 @@
 import {roadCars} from './vehicles.js'
 import {elevations} from './neighbors.js'
 import streets from '../data/brookfield-streets.json' with {type:'json'}
-import buildings from '../data/brookfield-buildings.json' with {type:'json'}
+import homes from '../data/brookfield-homes.json' with {type:'json'}
+import footprints from '../data/brookfield-buildings.json' with {type:'json'}
 import heights from '../data/brookfield-heights.json' with {type:'json'}
 import {random} from './graphics.js'
 import {clamp} from './course.js'
 
-export {streets,buildings}
+// Keep county footprints separate so regenerating the OSM extract preserves them.
+export const buildings=footprints.concat(homes.map(h=>h.footprint))
+export {streets}
 // Coordinates in metres, east and south of 43.085 N, 88.09 W.
 // Camera positions in local metres, altitude above ground, then look target.
 export const viewpoints={
@@ -37,7 +40,7 @@ export function nearest(x,z,lines=segments){
  }
  return {x:px,z:pz,d:Math.sqrt(d)}
 }
-export const neighbors=elevations(buildings,streets,nearest)
+export const neighbors=elevations(buildings,streets,nearest,homes)
 
 export function edge(x,z){
  let d=nearest(x,z).d-4.2
@@ -145,9 +148,10 @@ export function neighborhood(){
        add([x,z,w,d,angle])
      }
    }else add(house)
-   const path=house===home?apron:neighbors.get(house)?.path
-   if(!path)continue
-   for(let i=1;i<path.length;i++){
+   const profile=neighbors.get(house)
+   const drive=house===home?apron:profile?.path
+   if(!drive)continue
+   for(const path of [drive,profile?.loop??[]])for(let i=1;i<path.length;i++){
      const [x,z]=path[i-1],[a,b]=path[i]
      drives.push([x,z,a-x,b-z,(a-x)**2+(b-z)**2])
    }
@@ -155,11 +159,18 @@ export function neighborhood(){
  for(const tree of [[-299,74,13,0x442635],[-304,86,12,0x522c38],[-296,91,11,0x557536]]){
    trees.push(tree)
  }
+ // Keep the new lots’ central lawns and entry walks open to the street.
+ const lawns=homes.map(({footprint})=>{
+   const [x,z]=footprint,{angle,depth}=neighbors.get(footprint)
+   const u=Math.sin(angle),v=Math.cos(angle)
+   return [x+u*depth/2,z+v*depth/2,u*21,v*21,441]
+ })
  for(let i=0;i<4550;i++){
    const x=-620+rng()*960,z=-530+rng()*910
    if(x>-470&&x<280&&z<300&&rng()<.28)continue
    if(Math.hypot(x+291,z-81)<21)continue
    if(edge(x,z)<3||blocked(x,z,2)||nearest(x,z,drives).d<4)continue
+   if(nearest(x,z,lawns).d<5)continue
    if(trees.some(([a,b])=>(x-a)**2+(z-b)**2<5.3))continue
    trees.push([x,z,8+11*rng()])
  }
