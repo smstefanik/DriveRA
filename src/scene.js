@@ -1,3 +1,4 @@
+import {suburb} from './suburb.js'
 import {racingLine} from './racing-line.js'
 import {lens} from './lens.js'
 import {suspension,spray} from './driving-effects.js'
@@ -21,18 +22,18 @@ export function createScene(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
- let track,lot
+ let track,lot,brook
  return (session,cockpit,dt,high)=>{
    renderer.toneMapping=session.free?T.NoToneMapping:T.NeutralToneMapping
    renderer.toneMappingExposure=1.05
    if(session.free)renderer.shadowMap.enabled=false
-   const draw=session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
+   const draw=session.player?.map?(brook??=buildScene(renderer,true,session.player.map)):session.free?(lot??=buildScene(renderer,true)):(track??=buildScene(renderer,false))
    draw(session,cockpit,dt,high)
  }
 }
-function buildScene(renderer,free){
+function buildScene(renderer,free,map){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(63,1,.08,5800)
- const sky=free?cinema(scene):world(scene)
+ const sky=map?suburb(scene,map):free?cinema(scene):world(scene)
  const players=new Map(),fields=new Map()
  let cars=[],player,wheel,crew,active
  function selectCar(spec){
@@ -181,7 +182,11 @@ function buildScene(renderer,free){
      renderer.render(scene,camera)
      return
    }
-   if(free){
+   if(map){
+     scene.userData.updateMailboxes(session)
+     scene.userData.updateGarage(session)
+   }
+   if(free&&!map){
      scene.userData.updateDoors(session)
      scene.userData.updateLights(session)
      scene.userData.updatePosts(session)

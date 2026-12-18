@@ -20,9 +20,10 @@ function patch(session,side){
  let point,right,kind
  if(free){
    const x=p.x+lateral,z=p.z+behind
-   point=new T.Vector3(x,surface(x,z),z)
+   point=new T.Vector3(x,(p.map?.surface??surface)(x,z),z)
    right=new T.Vector3(cos,0,sin)
-   kind=lotDistance(x,z)>0||islands.some(([a,b,w,d])=>Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2)?'grass':'rubber'
+   const grass=p.map?p.map.grass(x,z):lotDistance(x,z)>0||islands.some(([a,b,w,d])=>Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2)
+   kind=grass?'grass':'rubber'
  }else{
    const s=p.s-behind,x=p.x+lateral
    const f=sample(s,x)

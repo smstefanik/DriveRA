@@ -60,7 +60,7 @@ function blocked(x,z,r){
 // Keep the chase camera on the same side of walls as the car.
 export function chaseDistance(p,dir,back){
  for(let d=.5;d<=back;d+=.2){
-   if(blocked(p.x-dir.x*d,p.z-dir.z*d,.38))return Math.max(.45,d-.25)
+   if((p.blocked??blocked)(p.x-dir.x*d,p.z-dir.z*d,.38))return Math.max(.45,d-.25)
  }
  return back
 }
@@ -88,10 +88,10 @@ export function surface(x,z){
  return y
 }
 const raised=[...islands,[0,3,16,6],[-21,1.7,26,5],[21,1.7,26,5]]
-export function lotFrame({x,z,yaw},spec){
+export function lotFrame({x,z,yaw,map},spec){
  const dx=Math.sin(yaw),dz=-Math.cos(yaw)
  const base=spec.base,track=spec.width*.84
- const tire=(i,j)=>surface(x+(i*dx*base-j*dz*track)/2,z+(i*dz*base+j*dx*track)/2)
+ const tire=(i,j)=> (map?.surface??surface)(x+(i*dx*base-j*dz*track)/2,z+(i*dz*base+j*dx*track)/2)
  const fl=tire(1,-1),fr=tire(1,1),rl=tire(-1,-1),rr=tire(-1,1)
  const dir=new Vector3(dx,(fl+fr-rl-rr)/(2*base),dz).normalize()
  const right=new Vector3(-dz,(fr+rr-fl-rl)/(2*track),dx)
@@ -99,7 +99,7 @@ export function lotFrame({x,z,yaw},spec){
  return {p:new Vector3(x,(fl+fr+rl+rr)/4,z),dir,right,k:0}
 }
 // Resolve each strike once, even when several points along the chassis overlap.
-function strikePosts(states,p,s,x,z,dx,dz){
+function strikePosts(posts,states,p,s,x,z,dx,dz){
  const half=(s.length-s.width)/2
  for(let i=0;i<posts.length;i++){
    if(states[i])continue
@@ -110,12 +110,12 @@ function strikePosts(states,p,s,x,z,dx,dz){
    if(dist>radius+s.width/2)continue
    const angle=Math.atan2(nx,nz)
    states[i]={angle,tilt:0,omega:Math.min(7,(6+p.v*1.4)/height)}
-   p.v*=kind==='sign'?.94:kind==='globe'?.8:.65
+   p.v*=kind==='mailbox'?.97:kind==='sign'?.94:kind==='globe'?.8:.65
    p.cooldown=1
  }
 }
 
-function fallPosts(states,dt){
+function fallPosts(posts,states,dt){
  for(let i=0;i<states.length;i++){
    const post=states[i]
    if(!post||post.omega===0)continue
@@ -131,21 +131,44 @@ function fallPosts(states,dt){
 
 export class FreeDrive{
  free=true
- fallen=posts.map(()=>null)
  doors=portals.map(()=>({age:null,direction:1}))
+ garageLift=0
+ garageOpen=false
  brokenCount=0
  bots=[]
  player={x:0,z:41,yaw:0,slip:0,skid:0,v:0,steer:0,cooldown:0,reverse:false}
- constructor(spec){this.spec=spec}
+ constructor(spec,map){
+   this.spec=spec
+   this.posts=map?.mailboxes??posts
+   this.fallen=this.posts.map(()=>null)
+   if(map){
+     const bay=map.bays.find(b=>b.id===spec.id)
+     this.garageOpen=!!bay
+     this.waitForDoor=!!bay
+     // The scene and map are cached across restarts. Occupancy and clearance
+     // belong to this drive, including when returning to the vacated bay.
+     const collision=(x,z,r)=>map.blocked(x,z,r,spec.id,this.garageLift*2.88>spec.height+.12)
+     Object.assign(this.player,bay?.spawn??map.spawn,{map,blocked:collision})
+   }
+ }
  update(dt,{gas,brake,steer}){
    const p=this.player,s=this.spec
-   fallPosts(this.fallen,dt)
+   if(p.map){
+     this.garageOpen=p.map.nearGarage(p.x,p.z,this.garageOpen)
+     this.garageLift=clamp(this.garageLift+dt*(this.garageOpen?.59:-.44),0,1)
+   }
+   fallPosts(this.posts,this.fallen,dt)
    for(const door of this.doors)if(door.age!==null)door.age=Math.min(2,door.age+dt)
    p.cooldown=Math.max(0,p.cooldown-dt)
    p.steer+=(steer-p.steer)*(1-Math.exp(-dt*8))
    if(!p.v)p.reverse=brake&&!gas
    p.braking=p.reverse?gas:brake
    const power=p.reverse?brake:gas
+   if(this.waitForDoor){
+     // A held pedal can pull away as soon as the roof clears the door.
+     if(this.garageLift*2.88<s.height+.15&&this.garageOpen)return
+     this.waitForDoor=false
+   }
    const accel=p.braking?-12*s.braking:power?(p.reverse?3:s.power):-1.1-.03*p.v
    p.v=clamp(p.v+dt*accel,0,p.reverse?reverseLimit:s.top)
    const heading=p.yaw-p.slip
@@ -157,26 +180,26 @@ export class FreeDrive{
    const yaw=direction+p.slip
    const dx=Math.sin(yaw),dz=-Math.cos(yaw)
    const x=p.x+Math.sin(direction)*travel,z=p.z-Math.cos(direction)*travel
-   if(lotDistance(x,z)>8){p.v=0;return}
+   if(p.map?p.map.outside(x,z):lotDistance(x,z)>8){p.v=0;return}
    // Overlapping circles along the chassis allow turning in a parking bay.
    let hit=-1
    for(let i=-2;i<=2;i++){
      const d=i*(s.length-s.width)/4
      const cx=x+d*dx,cz=z+d*dz
-     for(let j=0;j<portals.length;j++){
+     for(let j=0;!p.map&&j<portals.length;j++){
        if(this.doors[j].age!==null)continue
        const {x:a,z:b,nx,nz,panels}=portals[j]
        const normal=(cx-a)*nx+(cz-b)*nz
        const across=(cx-a)*nz-(cz-b)*nx
        if(Math.abs(across)<panels*.66&&Math.abs(normal)<s.width/2)hit=j
      }
-     if(blocked(cx,cz,s.width/2)){
+     if((p.blocked??blocked)(cx,cz,s.width/2)){
        if(p.v>2)p.cooldown=1
        p.v=0
        return
      }
    }
-   if(travel)strikePosts(this.fallen,p,s,x,z,dx,dz)
+   if(travel)strikePosts(this.posts,this.fallen,p,s,x,z,dx,dz)
    if(hit!==-1){
      const portal=portals[hit]
      const distance=(p.x-portal.x)*portal.nx+(p.z-portal.z)*portal.nz

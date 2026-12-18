@@ -10,6 +10,20 @@ export function drivingView({player:p,spec,free},cockpit,aspect,high=false){
  high=high&&!cockpit
  if(free){
    const {p:origin,dir}=lotFrame(p,spec)
+   // Keep chase views below the door tracks until the Passat clears
+   // the opening. The nose-in Atlas is viewed from out on the apron.
+   if(!cockpit&&p.map?.bays.some(b=>b.id===spec.id)){
+     const {u,t}=p.map.local(p.x,p.z)
+     if(u< -4.8&&u> -21&&Math.abs(t)<3.1){
+       const atlas=spec.id==='atlas'
+       const cameraU=atlas?u-8:Math.min(-5.2,u+7.5)
+       const eye=p.map.world(cameraU,atlas?t*.55:t*.42)
+       const pos=origin.clone().set(eye.x,p.map.floor+(atlas?2.28:2.08),eye.z)
+       const target=p.map.world(u+(atlas?1:-2),t*.76)
+       const aim=origin.clone().set(target.x,origin.y+.94,target.z)
+       return {pos,aim,fov:(atlas?50:69)+(aspect<1?15:0)}
+     }
+   }
    const back=cockpit?0:chaseDistance(p,dir,high?10:aspect<1?9:7.5)
    const pos=origin.clone().addScaledVector(dir,-back)
    pos.y=origin.y+(cockpit?1.15:high?5.4:Math.min(2.56,spec.height+1.25))

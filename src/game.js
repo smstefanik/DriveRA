@@ -1,3 +1,4 @@
+import {neighborhood,streets,closures} from './brookfield.js'
 import {assistedInput,steeringResponse,cornerSpeed} from './driving-aids.js'
 import {settings,mobile,drivingPicker,persist,views} from './mobile.js'
 import {drawPodium} from './podium.js'
@@ -104,17 +105,32 @@ $('chooseCar').onclick=()=>{
  $('garage').close()
 }
 function save(k,v){try{localStorage.setItem(k,v)}catch{}}
-const free=()=>$('venue').value==='cinema'
+const free=()=>$('venue').value!=='road'
+const brook=()=>$('venue').value==='brookfield'
+let neighborhoodMap
+function showNeighborhoodMap(active){
+ const map=$('map')
+ map.firstElementChild.style.display=active?'none':''
+ $('streetMap')?.remove()
+ if(!active)return
+ map.hidden=false
+ map.insertAdjacentHTML('beforeend',`<svg id="streetMap" viewBox="-565 -545 910 935">
+   <g stroke="white" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   ${streets.map(([,points])=>'<polyline points="'+points.join(' ')+'"/>').join('')}</g>
+   ${closures.map(([x,z])=>'<circle stroke="#321809" stroke-width="5" fill="#ff5732" cx="'+x+'" cy="'+z+'" r="21"/>').join('')}
+   <path id="here" fill="#ffb829" stroke="#13151a" stroke-width="8" d="M0 -51L34 32L0 18L-34 32Z"/></svg>`)
+}
 $('venue').onchange=refresh
 function refresh(){
  const lot=free()
  $('menu').classList.toggle('cinema',lot)
- $('town').textContent=lot?'Oak Creek, WI':'Elkhart Lake, WI'
- document.querySelector('h1').innerHTML=lot?'South Shore<br><em>Cinema</em>':'Road<br><em>America</em>'
- document.querySelector('.stats').innerHTML=lot?'Marcus Theatres<i></i>7261 S 13th St':'4.048 miles<i></i>14 turns<i></i>172 ft drop'
+ $('town').textContent=brook()?'Brookfield, WI':lot?'Oak Creek, WI':'Elkhart Lake, WI'
+ document.querySelector('h1').innerHTML=brook()?'Crestview<br><em>Circle</em>':lot?'South Shore<br><em>Cinema</em>':'Road<br><em>America</em>'
+ document.querySelector('.stats').innerHTML=brook()?'Neighborhood<i></i>4 road closures':lot?'Marcus Theatres<i></i>7261 S 13th St':'4.048 miles<i></i>14 turns<i></i>172 ft drop'
  document.querySelector('.modes').hidden=lot
  document.querySelector('.circuit').hidden=lot
  $('freeInfo').hidden=!lot
+ $('freeInfo').querySelector('small').textContent=brook()?'Map © OpenStreetMap contributors · ODbL':'Hold the brake to reverse'
  for(const k of ['race','trial','fly'])$(k).setAttribute('aria-pressed',mode===k)
  $('start').firstElementChild.textContent=lot?'Start Free Drive':mode==='fly'?'Start Free Flight':mode==='race'?'Start Race':'Start Time Trial'
  $('pb').textContent=best?'Best '+format(best):'Unlimited laps'
@@ -145,7 +161,7 @@ function controls(){
  const touchHelp='<p>Tap an arrow to nudge the car. Hold to turn tighter, slide across to change direction or lift to straighten. Slide between Gas and Brake with your other thumb. Tap the camera to switch views.</p>'+
    (free()?'':'<p>Auto acceleration starts at GO. Auto braking slows you for corners. Both switch off in the pits. The racing line shows when to accelerate (green), ease off (yellow) or brake (red).</p>')
  if(free()){
-   show('Controls',touchHelp+'<p>W / ↑ accelerates. Hold S / ↓ or the brake pedal to stop and reverse. A / D or ← / → steers.</p><p>C switches cameras. P or Esc pauses. Restart returns you to the entrance aisle.</p>',[['Back',closePanel,'start']])
+   show('Controls',touchHelp+'<p>W / ↑ accelerates. Hold S / ↓ or the brake pedal to stop and reverse. A / D or ← / → steers.</p><p>C switches cameras. P or Esc pauses. Restart returns you to '+(brook()?'your starting spot. The Atlas backs out with Brake / R. The Passat drives out forward.</p><small>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL. Elevation via AWS Terrain Tiles.</small>':'the entrance aisle.</p>'),[['Back',closePanel,'start']])
    panel.querySelector('h2').append(panel.querySelector('.start'))
    handlingPicker()
    return
@@ -176,7 +192,7 @@ function start(){
  if(mobile&&phase==='menu'&&innerWidth>innerHeight&&canExpand&&!document.fullscreenElement){
    document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})
  }
- panel.close();clear();phase='loading';$('start').firstElementChild.textContent=free()?'Loading cinema…':'Preparing grid…'
+ panel.close();clear();phase='loading';$('start').firstElementChild.textContent=free()?'Loading map…':'Preparing grid…'
  if(sound&&(free()||mode!=='fly'))initSound()
  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
    try{
@@ -197,7 +213,7 @@ function start(){
      }
      getCall=raceRadio()
      lastCall=null
-     session=free()?new FreeDrive(selected):new Session(mode==='race',selected,settings.difficulty)
+     session=free()?new FreeDrive(selected,brook()?(neighborhoodMap??=neighborhood()):null):new Session(mode==='race',selected,settings.difficulty)
      if(session.free)session.difficulty=settings.difficulty
      else session.aids=settings
      for(const el of document.querySelectorAll('.readouts,#record,#map,#pit,#hint,#center,#condition'))el.hidden=free()
@@ -208,6 +224,7 @@ function start(){
      $('placeBox').hidden=!session.race
      $('tower').hidden=!session.race
      updateTower=session.race?timingTower($('tower'),session,initials.value||defaultInitials(selected)):null
+     showNeighborhoodMap(brook())
      $('dots').innerHTML=session.bots.map(()=>'<circle r="30"/>').join('')
      delay=1+Math.random()*1.8
      count=free()?-1:session.race?4.5+delay:3.2;phase='running'
@@ -269,7 +286,7 @@ function turnPicker(){
  choice.onchange()
 }
 function pauseMenu(){
- show('Paused',session.free?'<p>South Shore Cinema · Free Drive</p>':'<p>'+(session.race?'Race':'Time Trial')+' &nbsp; / &nbsp; Lap '+session.lap+' &nbsp; / &nbsp; '+format(lapTime())+'</p>',[
+ show('Paused',session.free?'<p>'+(session.player.map?'Crestview Circle':'South Shore Cinema')+' · Free Drive</p>':'<p>'+(session.race?'Race':'Time Trial')+' &nbsp; / &nbsp; Lap '+session.lap+' &nbsp; / &nbsp; '+format(lapTime())+'</p>',[
  ['Resume',resume,'start'],
  ...(canJump()?[['Jump to turn · J',turnPicker],...(session.race||session.practice?[['Retry turn · R',()=>jumpTurn()]]:[])]:[]),
  ['Restart',start],['Controls',controls],['Sound',toggleSound,'sound'],['Main menu',menu]])
@@ -357,6 +374,7 @@ function updateHUD(input={}){
  $('hud').classList.toggle('autoGas',!!session.aids?.auto&&!session.inPit&&!session.wrongWay)
  $('hud').classList.toggle('openSeat',settings.view==='Cockpit'&&!selected.year&&!p.crash)
  if(session.free){
+   if(p.map)$('here').setAttribute('transform',`translate(${p.x} ${p.z}) rotate(${p.yaw*180/Math.PI})`)
    $('lights').hidden=true
    $('radio').hidden=true
    $('service').hidden=true
@@ -438,7 +456,9 @@ function updateHUD(input={}){
 function loop(now){
  requestAnimationFrame(loop)
  if(phase!=='running'&&phase!=='flying'&&phase!=='coast'&&phase!=='finished')return
- const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+ // Preserve elapsed driving time through slow neighborhood frames. Still
+ // limit catch-up after a stall and keep the 10 ms collision steps below.
+ const dt=Math.min(session?.player?.map ? .5 : .1,Math.max(0,(now-last)/1000));last=now
  if(phase==='coast'||phase==='finished')return afterRace(dt)
  if(phase==='flying')return fly(dt)
  const down=(a,b)=>held.has(a)||held.has(b)||[...fingers.values()].includes(a)
