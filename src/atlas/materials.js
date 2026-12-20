@@ -35,7 +35,7 @@ export function atlasReady(){
    c.fillStyle='#f5f5ea';c.fillRect(516,833,224,106)
    c.textAlign='center';c.fillStyle='#b3262b';c.font='bold 18px Arial'
    c.fillText('WISCONSIN',628,854)
-   c.fillStyle='#202938';c.font='bold 55px Arial';c.fillText('WI • 2018',628,908,210)
+   c.fillStyle='#202938';c.font='bold 55px Arial';c.fillText('U2 ZOO',628,908,210)
    c.font='bold 12px Arial';c.fillText('America’s Dairyland',628,931)
    const data=c.getImageData(0,0,w,h),p=data.data
    const heights=new Float32Array(w*h)

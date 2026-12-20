@@ -1,6 +1,6 @@
 // The build inserts a content hash and the list of files needed for a full lap.
 const prefix='drive-ra-'+self.registration.scope+'-'
-const cacheName=prefix+'1daa9a9b17a72621148fdf2f79e8c204d89d8ceac69e656ece467a4e9dc72892'
+const cacheName=prefix+'15ebd41e70f04cdf5e4ffc9018d3b493c1f93fdbee59a5abb28104be11849d4e'
 const files=["index.html","drive.js","style.css","manifest.webmanifest","assets/icon-192.png","assets/icon-512.png","assets/title.woff2","assets/body.woff2","assets/bold.woff2","assets/garage.jpg","assets/redbull.jpg","assets/passat.jpg","assets/atlas.jpg","assets/odyssey.jpg","assets/element.jpg","assets/camry.jpg","assets/tempo.jpg","assets/prizm.jpg","assets/crown.jpg"]
 self.addEventListener('install',event=>{
  // Activate only after the full build is available, even with an older tab open.
