@@ -96,12 +96,13 @@ test('radio reacts to on-track passes in both directions, excluding pits and jum
  s.player.s=10
  s.rank=1
  assert.equal(call(s),null)
- s.time+=2.5
+ s.time+=8
  assert.equal(call(s).text,'Nice pass! You’re P1 now.')
+ s.time+=37
  bot.s=20
  s.rank=2
  assert.equal(call(s),null)
- s.time+=2.5
+ s.time+=8
  assert.equal(call(s).text,'We’ve been passed. You’re P2 now.')
  s.time+=5
  bot.inPit=true
@@ -130,14 +131,15 @@ test('each event cycles through four lines without consecutive repeats',()=>{
    s.player.crash=1
    lines.crash.push(call(s).text)
    s.player.crash=0
-   s.time+=5
+   s.time+=37
    s.rank=1
    assert.equal(call(s),null)
-   s.time+=2.5
+   s.time+=8
    lines.pass.push(call(s).text)
+   s.time+=37
    s.rank=2
    assert.equal(call(s),null)
-   s.time+=2.5
+   s.time+=8
    lines.passed.push(call(s).text)
  }
  for(const group of Object.values(lines)){
@@ -159,15 +161,33 @@ test('rapid position changes produce one settled update and a trade back stays q
  assert.equal(at(3,3),null)
  assert.equal(at(5,2),null)
  assert.equal(at(7,3),null)
- assert.equal(at(9.4,3),null)
- const update=at(9.5,3)
+ assert.equal(at(14.99,3),null)
+ const update=at(15,3)
  assert.equal(update.text,'Nice pass! You’re P3 now.')
- assert.equal(at(10,3),update)
- assert.equal(at(11,4),null)
- assert.equal(at(12,3),null)
- assert.equal(at(15,3),null)
- assert.equal(at(16,4),null)
- assert.equal(at(18,5),null)
- assert.equal(at(20,5),null)
- assert.equal(at(21,5).text,'We’ve been passed. You’re P5 now.')
+ assert.equal(at(16,3),update)
+ assert.equal(at(17,4),null)
+ assert.equal(at(27,4),null)
+ assert.equal(at(28,3),null)
+ assert.equal(at(60,3),null)
+ assert.equal(at(61,4),null)
+ assert.equal(at(63,5),null)
+ assert.equal(at(70,5),null)
+ assert.equal(at(71,5).text,'We’ve been passed. You’re P5 now.')
+})
+
+test('only sustained major gains carry over from the shared cooldown',()=>{
+ for(const rank of [1,2,3,5]){
+   const start=rank===1?2:4
+   const call=raceRadio(()=>0)
+   const s={race:true,lap:1,lapStart:0,player:{s:0}}
+   const at=(time,rank)=>call(Object.assign(s,{time,rank}))
+   at(0,start-1)
+   at(1,start)
+   assert.equal(at(9,start).kind,'passed')
+   assert.equal(at(12,rank),null)
+   assert.equal(at(20,rank),null)
+   assert.equal(at(53.99,rank),null)
+   if(rank<=2)assert.equal(at(54,rank).kind,'pass')
+   else assert.equal(at(54,rank),null)
+ }
 })

@@ -63,11 +63,13 @@ const eventLines={
  ]
 }
 
+const passCooldown=45,passSettleTime=8
+
 export function raceRadio(random=Math.random){
  const messages=positionMessages[Math.floor(random()*positionMessages.length)]
  let next=0,active,until=0
  let player,rank,crashed=false,event,eventUntil=0,serial=0
- let netPasses=0,settledAt=0
+ let netPasses=0,settledAt=0,nextPassCall=0
  const ahead=new Map()
  const rotations={}
  function announce(s,kind){
@@ -121,10 +123,15 @@ export function raceRadio(random=Math.random){
    }else if(change){
      // Wait for a quiet gap after the last move and report only the net result.
      netPasses+=change
-     settledAt=s.time+2.5
+     settledAt=s.time+passSettleTime
      event=undefined
-   }else if(netPasses&&s.time>=settledAt){
-     announce(s,netPasses>0?'pass':'passed')
+   }else if(netPasses&&s.time>=settledAt&&s.time>=nextPassCall){
+     // Keep counting trades during cooldown, but only carry major gains forward.
+     const majorGain=netPasses>=2||(netPasses>0&&rank===1)
+     if(settledAt>=nextPassCall||majorGain){
+       announce(s,netPasses>0?'pass':'passed')
+       nextPassCall=s.time+passCooldown
+     }
      netPasses=0
    }
    if(checkingDriver)return event
